@@ -12,7 +12,7 @@
 <meta property="og:image" content="assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=19">
+<link rel="stylesheet" href="css/style.css?v=20">
 </head>
 <body>
 <div id="app">
@@ -119,6 +119,7 @@
     <div id="palco">
       <canvas id="tela"></canvas>
       <button id="b-reparar" hidden aria-label="Reparar todas as defesas"></button>
+      <button id="b-poder" aria-label="Poder do herói"><span><svg viewBox="0 0 100 100" overflow="visible"><use href="#ugo"/></svg></span></button>
       <button id="b-grito" aria-label="Grito do herói"><span>Grito</span></button>
     </div>
     <div id="barra"></div>
@@ -218,9 +219,9 @@
     d.textContent = 'Erro: ' + (e.message || e) + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '');
   });
 </script>
-<script src="js/sprites.js?v=19"></script>
-<script src="js/core.js?v=19"></script>
-<script src="js/game.js?v=19"></script>
+<script src="js/sprites.js?v=20"></script>
+<script src="js/core.js?v=20"></script>
+<script src="js/game.js?v=20"></script>
 <div id="aviso-menu" role="status" aria-live="polite"></div>
 </body>
 </html>

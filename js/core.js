@@ -123,7 +123,7 @@
   const PERM_COST = [10, 20, 35, 55, 80];
   function permCost(id, lv) { const p = PERM.find(x => x.id === id); return lv >= p.max ? null : (p.c || PERM_COST)[lv]; }
   function newMods() {
-    return { dmg: {}, hp: {}, shots: {}, reload: {}, allDmg: 1, hpAll: 1, hurt: 1, repair: 1, kill: 1, heroDmg: 1, heroRate: 1, gritoSec: 0, gritoMul: 1, thorns: 0, buff: 0 };
+    return { dmg: {}, hp: {}, shots: {}, reload: {}, allDmg: 1, hpAll: 1, hurt: 1, repair: 1, kill: 1, heroDmg: 1, heroRate: 1, gritoSec: 0, gritoMul: 1, poderMul: 1, thorns: 0, buff: 0 };
   }
   function applyPerm(g, p) {
     const m = g.mods = newMods(), lv = id => Math.max(0, Math.min(PERM.find(x => x.id === id).max, p[id] | 0));
@@ -185,6 +185,7 @@
     { id: 'oficina', n: 'Oficina', d: 'Reparar custa −40%', icon: 'torre', apply: g => { g.mods.repair *= .6; } },
     { id: 'heroi', n: 'Herói lendário', d: 'Herói com +40% de dano e +20% de cadência', icon: 'heroi', apply: g => { g.mods.heroDmg *= 1.4; g.mods.heroRate *= 1.2; } },
     { id: 'berro', n: 'Grande berro', d: 'O Grito recarrega 40% mais depressa', icon: 'heroi', apply: g => { g.mods.gritoMul *= .6; } },
+    { id: 'poder', n: 'Força dos antigos', d: 'O poder do herói recarrega 40% mais depressa', icon: 'heroi', apply: g => { g.mods.poderMul *= .6; } },
     { id: 'caca', n: 'Boa caça', d: '+15% de ossos por animal', icon: 'osso', apply: g => { g.mods.kill *= 1.15; } },
     { id: 'furia', n: 'Fúria', d: 'Todas as defesas com +10% de dano', icon: 'estrela', apply: g => { g.mods.allDmg *= 1.1; } }
   ];
@@ -217,7 +218,8 @@
     { id: 'build_estacas', d: 'Põe {x} estacas', x: [20, 35, 50] },
     { id: 'cartas', d: 'Escolhe {x} cartas', x: [2, 3, 5] },
     { id: 'jogos', d: 'Joga {x} partidas', x: [2, 3, 4] },
-    { id: 'chefes', d: 'Derrota {x} chefes no modo infinito', x: [1, 2, 3] }
+    { id: 'chefes', d: 'Derrota {x} chefes no modo infinito', x: [1, 2, 3] },
+    { id: 'poder', d: 'Usa o poder do herói {x} vezes', x: [3, 6, 10] }
   ];
   const MISSAO_PREMIO = [10, 15, 25];
   function dailyMissions(key) {
@@ -357,8 +359,8 @@
 
   /* ---------- heróis: o Hugo e a Alice defendem a caverna (cada um com o seu jeito) ---------- */
   const HEROIS = {
-    hugo: { n: 'Hugo', d: 'Pedradas fortes: +35% de dano', dmg: 1.35, rate: 1, range: 0 },
-    alice: { n: 'Alice', d: 'Funda rápida: atira mais depressa e mais longe', dmg: 1, rate: 1.4, range: .6 }
+    hugo: { n: 'Hugo', d: 'Pedradas fortes: +35% de dano', dmg: 1.35, rate: 1, range: 0, poder: { n: 'Pedregulho', d: 'Atira um pedregulho enorme: esmaga e atordoa tudo à volta', cd: 32 } },
+    alice: { n: 'Alice', d: 'Funda rápida: atira mais depressa e mais longe', dmg: 1, rate: 1.4, range: .6, poder: { n: 'Chuva de pedras', d: 'Faz chover pedras numa zona larga: acerta também nas aves', cd: 28 } }
   };
   const HEROI_ORDER = ['hugo', 'alice'];
 
@@ -388,7 +390,7 @@
   // força de cada onda no modo infinito: os animais ficam mais resistentes e dão menos ossos
   function infWaveCfg(c, n) {
     const L = infLevelOf(n);
-    const first = n === (L - 1) * WAVES_PER_LEVEL + 1; // os animais novos do nível só vêm a partir da 2.ª onda: dá tempo de construir a defesa nova
+    const first = L > 1 && n === (L - 1) * WAVES_PER_LEVEL + 1; // os animais novos do nível só vêm a partir da 2.ª onda: dá tempo de construir a defesa nova
     return { ...c, enemies: ENEMY_ORDER.filter(e => ENEMIES[e].from < L || (ENEMIES[e].from === L && !first)), nScale: .7, nQuad: .012, hpMul: 1 + .03 * n, wander: Math.min(.45, .12 + .012 * n) };
   }
   function ensureWaves(g) {
@@ -520,7 +522,7 @@
       cfg, rules: cfg.rules, grid, towers: [], enemies: [], projs: [], fx: [], events: [],
       bones: cfg.start || 250, lives: LIVES, maxLives: LIVES, total: cfg.waves || TOTAL_WAVES, wave: 0, score: 0, kills: 0, perfect: 0, time: 0, phase: 1,
       state: 'build', active: [], results: [], waves: [], fields: null,
-      ugo: { cd: 0, gritoCd: 0 }, over: false, won: false, nextId: 1, lastStart: -99,
+      ugo: { cd: 0, gritoCd: 0, poderCd: 8 }, over: false, won: false, nextId: 1, lastStart: -99,
       traps: new Array(N).fill(null), rr: rng(cfg.seed ^ 0x5bd1e995), heroi: HEROIS[cfg.heroi] ? cfg.heroi : 'hugo', clima: 'sol', raioT: 6
     };
     // obstáculos
@@ -846,6 +848,25 @@
     return list.slice(0, n).map(o => o.e);
   }
 
+  /* poder ativo do herói: aponta-se a um sítio do mapa */
+  function poderMax(g) { return HEROIS[g.heroi].poder.cd * (g.mods ? g.mods.poderMul : 1); }
+  function poderForca(g) { return (1 + .3 * ((g.level || g.cfg.level || 1) - 1)) * g.rules.ugoMult * (g.mods ? g.mods.heroDmg : 1); }
+  function poder(g, x, y) {
+    if (g.over || g.ugo.poderCd > 0) return false;
+    x = Math.max(0, Math.min(COLS - 1, x)); y = Math.max(0, Math.min(ROWS - 1, y));
+    g.ugo.poderCd = poderMax(g);
+    const F = poderForca(g);
+    if (g.heroi === 'alice') { // 14 pedras a cair do céu ao longo de 1,4 s
+      for (let k = 0; k < 14; k++) {
+        const a = g.rr() * 6.283, r = Math.sqrt(g.rr()) * 1.7, tx = x + Math.cos(a) * r, ty = y + Math.sin(a) * r * .8;
+        g.projs.push({ k: 'pedra', chuva: true, x: tx + .6, y: ty - 4, sx: tx + .6, sy: ty - 4, e: null, tx, ty, spd: 9, dmg: 34 * F, splash: .6, air: true, frags: 0, lv: 0, size: .3, delay: k * .1 });
+      }
+    } else { // pedregulho enorme
+      g.projs.push({ k: 'pedra', big: true, x: 3.4, y: 12.8, sx: 3.4, sy: 12.8, e: null, tx: x, ty: y, spd: 11, dmg: 170 * F, splash: 1.35, stun: 1.6, frags: 4, lv: 2, size: 1.05 });
+    }
+    g.events.push({ t: 'poder', heroi: g.heroi, x, y });
+    return true;
+  }
   function grito(g) {
     if (g.ugo.gritoCd > 0 || g.over) return false;
     g.ugo.gritoCd = gritoMax(g);
@@ -1035,7 +1056,7 @@
     }
     // o herói (Hugo ou Alice) atira pedras
     const H = HEROIS[g.heroi];
-    g.ugo.cd -= dt; if (g.ugo.gritoCd > 0) g.ugo.gritoCd -= dt;
+    g.ugo.cd -= dt; if (g.ugo.gritoCd > 0) g.ugo.gritoCd -= dt; if (g.ugo.poderCd > 0) g.ugo.poderCd -= dt;
     if (g.ugo.cd <= 0) {
       let best = null, bd = g.rules.ugoRange + H.range;
       for (const e of g.enemies) { if (e.hp <= 0) continue; const dd = Math.hypot(e.x - 4, e.y - 12.9); if (dd < bd) { bd = dd; best = e; } }
@@ -1046,7 +1067,7 @@
     }
     // projéteis
     const land = p => { // pedra a cair
-      for (const e of g.enemies) if (!e.fly && e.hp > 0 && Math.hypot(e.x - p.tx, e.y - p.ty) <= p.splash) {
+      for (const e of g.enemies) if ((!e.fly || p.air) && e.hp > 0 && Math.hypot(e.x - p.tx, e.y - p.ty) <= p.splash) {
         damage(g, e, p.dmg, true); if (p.stun) e.stun = Math.max(e.stun, p.stun);
       }
       g.fx.push({ k: p.stun ? 'onda' : 'pum', x: p.tx, y: p.ty, r: p.splash, t: 0, life: p.stun ? .6 : .4 });
@@ -1057,6 +1078,7 @@
       }
     };
     for (const p of g.projs) {
+      if (p.delay > 0) { p.delay -= dt; continue; }
       const st = p.spd * dt;
       if (p.straight) { // lança/flecha que atravessa
         p.x += p.vx * st; p.y += p.vy * st; p.left -= st; p.ang = Math.atan2(p.vy, p.vx);
@@ -1176,6 +1198,7 @@
     COLS, ROWS, N, ENTRY, EXIT, TOTAL_WAVES, LIVES, LEVELS, LEVEL_NAMES, levelConfig, levelUnlocks, maxTowersAt, towerCount, lockedNext, makeCarry, levelBonus, TOWERS, TOWER_ORDER, ENEMIES, ENEMY_ORDER, CHALLENGES, DAILY_RULES,
     TRACOS, TRACO_ORDER, CHEFES, CLIMAS, CLIMA_ORDER, HEROIS, HEROI_ORDER, WAVES_PER_LEVEL, infLevelOf, infiniteConfig, rng, hashStr, dayKey, dayNumber, dailyConfig, challengeConfig, freeConfig, newGame, canPlace, place, upgrade, upgradeCost,
     PERM, permCost, CARDS, cardChoices, applyCard, gritoMax, dentesGanhos, MISSOES, dailyMissions,
+    poder, poderMax,
     specialize, sell, sellValue, maxHpOf, hpFrac, towerEff, repairCost, repair, repairAll, repairAllCost, damagedTowers, TOWER_HP, stats, costOf, allowed, startWave, canCallNext, update, grito, currentPath, pathLength, previewPath, remainingCount, resultSquares, applyBuffs, computeFields
   };
 })(typeof window !== 'undefined' ? window : globalThis);

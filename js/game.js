@@ -94,6 +94,7 @@
     erro: () => tone(120, .12, 'square', .04),
     // rugido de chefe: grave, com ruído
     chefe: () => { tone(70, .9, 'sawtooth', .09, -30); noise(.8, .08, 300, 0, .7); later(150, () => tone(55, .8, 'sawtooth', .07, -20)); },
+    poder: h => { noise(.4, .08, 900, 0, .6); if (h === 'alice') [0, 150, 300, 450, 600].forEach(d => later(d, () => noise(.06, .06, 2500, 0, 3))); else later(350, () => { tone(60, .5, 'sine', .14, -20); noise(.3, .1, 150, 0, .7); }); },
     trovao: () => { noise(1.2, .12, 160, 0, .5); noise(.15, .08, 2500, 0, 1); later(120, () => tone(50, .6, 'sawtooth', .05, -20)); },
     clima: c => { if (c === 'chuva' || c === 'trovoada') noise(1.5, .05, 3500, 0, .5); else if (c === 'neve') [880, 1175, 1568].forEach((f, i) => later(i * 160, () => tone(f, .3, 'sine', .04))); else if (c === 'noite') [392, 330, 262].forEach((f, i) => later(i * 220, () => tone(f, .35, 'sine', .05))); else tone(300, .5, 'triangle', .04, 200); },
     chama: () => { [0, 120, 240].forEach((d, i) => later(d, () => tone(400 + i * 90, .12, 'square', .035, 300))); },
@@ -212,7 +213,7 @@
   /* ---------- modo infinito: nome e top 10 ---------- */
   function renderHerois() {
     const h = save.heroi || 'hugo';
-    $('#herois').innerHTML = U.HEROI_ORDER.map(id => `<button type="button" role="radio" aria-checked="${id === h}" class="heroi${id === h ? ' sel' : ''}" data-h="${id}">${icon(HERO_SPR[id])}<b>${U.HEROIS[id].n}</b><small>${esc(U.HEROIS[id].d)}</small></button>`).join('');
+    $('#herois').innerHTML = U.HEROI_ORDER.map(id => `<button type="button" role="radio" aria-checked="${id === h}" class="heroi${id === h ? ' sel' : ''}" data-h="${id}">${icon(HERO_SPR[id])}<b>${U.HEROIS[id].n}</b><small>${esc(U.HEROIS[id].d)}. Poder: <b class="pod">${esc(U.HEROIS[id].poder.n)}</b></small></button>`).join('');
     $('#inf-heroi').innerHTML = `<use href="#${HERO_SPR[h]}"/>`;
 
   }
@@ -382,6 +383,7 @@
     c.heroi = save.heroi || 'hugo';
     c.perm = Object.assign({}, save.perm);
     autoT = null; heroAnim.festa = -99;
+    mira = false; $('#b-poder use').setAttribute('href', c.heroi === 'alice' ? '#alice' : '#ugo');
     cfg = c; g = U.newGame(c); sel = null; buildType = null; floats = []; paused = false; speed = 1;
     $('#b-vel').textContent = '1×';
     document.querySelectorAll('.veu').forEach(v => v.hidden = true);
@@ -540,6 +542,9 @@
     const p = g.ugo.gritoCd > 0 ? 100 - g.ugo.gritoCd / U.gritoMax(g) * 100 : 100;
     $('#b-grito').style.setProperty('--p', p + '%');
     $('#b-grito').disabled = g.ugo.gritoCd > 0;
+    const pp = $('#b-poder'), pcd = g.ugo.poderCd;
+    pp.style.setProperty('--p', (pcd > 0 ? 100 - pcd / U.poderMax(g) * 100 : 100) + '%');
+    pp.classList.toggle('espera', pcd > 0); pp.classList.toggle('mira', !!mira);
     if (!force && key === lastHud) return;
     lastHud = key;
     $('#h-ossos').textContent = fmt(g.bones);
@@ -618,6 +623,15 @@
   $('#b-continuar').onclick = () => { $('#d-pausa').hidden = true; paused = !$('#d-cartas').hidden; };
   $('#b-recomecar').onclick = () => start(cfg);
   $('#b-sair').onclick = toMenu;
+  let mira = false, miraPos = null;
+  $('#b-poder').onclick = () => {
+    if (!g || g.over) return;
+    const P = U.HEROIS[g.heroi].poder;
+    if (g.ugo.poderCd > 0) { toast(`${P.n} a recarregar: ${Math.ceil(g.ugo.poderCd)} s`, 1500); SFX.erro(); return; }
+    mira = !mira; buildType = null; sel = null; closeSheet(); refreshBar();
+    if (mira) toast(`${P.n}: toca no mapa onde queres que caia`, 3000, { kind: 'bom', icon: g.heroi === 'alice' ? 'alice' : 'ugo' });
+    refreshHud(true);
+  };
   $('#b-reparar').onclick = () => {
     if (!g) return;
     if (U.repairAll(g)) { refreshHud(true); if (sel) openSheet(sel); } else { toast('Faltam ossos para reparar', 0, { kind: 'erro' }); SFX.erro(); }
@@ -629,6 +643,7 @@
     if (e.key === ' ') { e.preventDefault(); $('#b-onda').click(); }
     else if (e.key === 'Escape') { buildType = null; sel = null; closeSheet(); refreshBar(); }
     else if (e.key === 'g' || e.key === 'G') $('#b-grito').click();
+    else if (e.key === 'p' || e.key === 'P') $('#b-poder').click();
     else if (/^[1-8]$/.test(e.key)) document.querySelectorAll('.def')[+e.key - 1].click();
   });
 
@@ -656,6 +671,9 @@
     const bs = Math.max(50, Math.min(66, cs * 1.5));
     gb.style.width = gb.style.height = bs + 'px';
     gb.style.left = (offx + w - bs - 6) + 'px'; gb.style.top = (off + h - cs * CAVE / 2 - bs / 2) + 'px';
+    const pb = $('#b-poder'), ps = Math.round(bs * .86);
+    pb.style.width = pb.style.height = ps + 'px';
+    pb.style.left = (offx + w - bs - 14 - ps) + 'px'; pb.style.top = (off + h - cs * CAVE / 2 - ps / 2) + 'px';
     const rb = $('#b-reparar'); rb.style.left = (offx + 6) + 'px'; rb.style.top = (off + h - cs * CAVE / 2 - 26) + 'px';
     drawBackground();
   }
@@ -709,6 +727,7 @@
   }
   let drag = null, lastWhy = null;
   canvas.addEventListener('pointermove', ev => {
+    if (mira) { const rc = canvas.getBoundingClientRect(); miraPos = { x: (ev.clientX - rc.left) / cs - .5, y: (ev.clientY - rc.top) / cs - .5 }; }
     const p = cellAt(ev);
     if (ev.pointerType === 'mouse' || drag) hover = p;
     if (!drag || !g || !buildType) return;
@@ -720,6 +739,12 @@
   canvas.addEventListener('pointerleave', ev => { if (!drag) hover = null; });
   canvas.addEventListener('pointerdown', ev => {
     if (!g || g.over) return;
+    if (mira) { // poder do herói: cai onde se tocou
+      const rc = canvas.getBoundingClientRect(), x = (ev.clientX - rc.left) / cs - .5, y = (ev.clientY - rc.top) / cs - .5;
+      if (y < ROWS - .5 && U.poder(g, x, y)) { mira = false; miraPos = null; refreshHud(true); }
+      else { mira = false; refreshHud(true); }
+      return;
+    }
     const { c, r } = cellAt(ev);
     if (r >= ROWS) { // caverna
       if (c >= 3 && c <= 5) $('#b-grito').click();
@@ -1012,6 +1037,13 @@
     for (const e of g.enemies) if (e.fly) drawEnemy(e, time);
 
     drawClima(time);
+    if (mira) { // alvo do poder do herói
+      const R = (g.heroi === 'alice' ? 1.9 : 1.35) * cs, m = miraPos || { x: 4, y: 6 }, X = px(m.x), Y = py(m.y);
+      ctx.save(); ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.lineDashOffset = -time / 40;
+      ctx.beginPath(); ctx.arc(X, Y, R, 0, 7); ctx.stroke(); ctx.restore();
+      ctx.font = `${Math.round(cs * .38)}px "Lilita One", Impact, sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#2a1a12'; ctx.fillStyle = '#ffd36b';
+      const txt = 'Toca para lançar'; ctx.strokeText(txt, COLS * cs / 2, cs * 1.5); ctx.fillText(txt, COLS * cs / 2, cs * 1.5);
+    }
     // barra de vida do chefe no topo do mapa
     const chefe = g.enemies.find(e => e.boss);
     if (chefe) {
@@ -1023,6 +1055,7 @@
     }
     // projéteis
     for (const p of g.projs) {
+      if (p.delay > 0) continue;
       const lv = p.lv || 0, gold = lv >= 2 || p.spec;
       if (p.k === 'rede') {
         const tot = Math.hypot(p.tx - p.sx, p.ty - p.sy) || 1, rem = Math.hypot(p.tx - p.x, p.ty - p.y);
@@ -1035,7 +1068,7 @@
       if (p.k === 'pedra' || p.k === 'pedrinha') {
         const tot = Math.hypot(p.tx - p.sx, p.ty - p.sy) || 1, rem = Math.hypot(p.tx - p.x, p.ty - p.y);
         const k = 1 - Math.min(1, rem / tot), lift = Math.sin(k * Math.PI) * cs * (p.lasca ? .35 : p.k === 'pedra' ? .9 : .4);
-        const S = cs * (p.lasca ? .28 : p.k === 'pedra' ? .55 + lv * .12 : .35);
+        const S = cs * (p.size || (p.lasca ? .28 : p.k === 'pedra' ? .55 + lv * .12 : .35));
         // sombra no chão
         ctx.fillStyle = 'rgba(42,26,18,.18)'; ctx.beginPath(); ctx.ellipse(px(p.x), py(p.y) + cs * .1, S * .4, S * .18, 0, 0, 7); ctx.fill();
         if (gold && !p.lasca) { ctx.save(); ctx.shadowColor = p.stun ? '#ffe066' : '#ffb02e'; ctx.shadowBlur = cs * .35; spr('pedrinha', px(p.x) - S / 2, py(p.y) - S / 2 - lift, S); ctx.restore(); }
@@ -1263,6 +1296,7 @@
         case 'grito': SFX.grito(); missao('grito', 1); break;
         case 'card': missao('cartas', 1); break;
         case 'clima': { const C = U.CLIMAS[ev.c]; later(g.pendingCards ? 400 : 2600, () => { if (!g || g.over) return; SFX.clima(ev.c); toast(`${C.i} ${C.n}! ${C.d}`, 6500, { kind: ev.c === 'sol' ? 'bom' : 'erro' }); }); hud = true; break; }
+        case 'poder': SFX.poder(ev.heroi); missao('poder', 1); floats.push({ txt: U.HEROIS[ev.heroi].poder.n + '!', x: ev.x, y: ev.y - 1, t: 0, life: 1.3, col: '#ffd36b', big: true }); break;
         case 'raio': SFX.trovao(); navigator.vibrate && navigator.vibrate(40); break;
         case 'chefe': SFX.chefe(); toast(`Chefe ${U.ENEMIES[ev.type].n}: ${CHEFE_CURTA[ev.type]}!`, 5000, { kind: 'erro', icon: ev.type }); hurt = .6; navigator.vibrate && navigator.vibrate([80, 60, 80]); break;
         case 'chama': SFX.chama(); floats.push({ txt: ev.type === 'maeursa' ? 'Crias!' : 'Corvos!', x: ev.x, y: ev.y - .6, t: 0, life: 1.2, col: '#ff8a6a', big: true }); break;

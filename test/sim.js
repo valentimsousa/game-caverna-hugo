@@ -8,6 +8,7 @@ const a = U.newGame(U.dailyConfig('20261214')), b = U.newGame(U.dailyConfig('202
 assert.deepStrictEqual(a.grid.map(x => x && x.type), b.grid.map(x => x && x.type));
 assert.deepStrictEqual(a.waves[9].spawns, b.waves[9].spawns);
 console.log('ok  mesma semente = mesmo mapa e ondas');
+{ const g = U.newGame(U.infiniteConfig()); for (let n = 1; n <= 30; n++) { U.startWave(g); g.state = 'build'; } assert(g.waves.slice(0, 30).every(w => w.spawns.length > 0), 'nenhuma onda vazia'); console.log('ok  modo infinito: nenhuma onda vazia'); }
 
 // 2. não deixa fechar o caminho
 {
