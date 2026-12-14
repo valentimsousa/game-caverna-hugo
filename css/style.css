@@ -82,7 +82,7 @@ svg{display:block}
 .recorde b{font-family:var(--titulo);font-weight:400;font-size:19px;color:var(--osso)}
 .vazio{color:var(--suave);padding:20px 6px}
 
-.separadores{display:grid;grid-template-columns:repeat(3,1fr);background:#1e1612;border-top:1.6px solid var(--linha);padding-bottom:env(safe-area-inset-bottom)}
+.separadores{display:grid;grid-template-columns:repeat(4,1fr);background:#1e1612;border-top:1.6px solid var(--linha);padding-bottom:env(safe-area-inset-bottom)}
 .separadores button{border:0;background:none;display:grid;justify-items:center;gap:2px;padding:10px 0 12px;color:var(--apagado);font-weight:800;font-size:12.5px}
 .separadores svg{width:28px;height:28px;fill:var(--apagado)}
 .separadores button:not(.ativo) svg{opacity:.65}
@@ -117,17 +117,23 @@ svg{display:block}
   background:var(--gruta);color:var(--osso);border:2px solid var(--tinta);border-radius:14px;padding:8px 14px;font-weight:800;font-size:14px;max-width:calc(100% - 32px);text-align:center}
 #aviso.on{opacity:1;transform:translate(-50%,0)}
 
-#barra{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px 10px max(8px,env(safe-area-inset-bottom));background:var(--osso);border-top:2.5px solid var(--tinta)}
-.def{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:4px;text-align:left;border:1.6px solid #dccbb0;background:#fff9ee;border-radius:13px;padding:3px 6px 3px 2px;min-height:52px;color:var(--tinta)}
-.def svg{width:46px;height:46px}
-.def b{display:block;font-weight:800;font-size:13px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.def .tx{display:block}
-.def .tx>span{display:inline-flex;align-items:center;gap:2px;font-family:var(--titulo);font-size:15px}
+#barra{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:7px 8px max(8px,env(safe-area-inset-bottom));background:var(--osso);border-top:2.5px solid var(--tinta);touch-action:none}
+.def{position:relative;display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;gap:2px;text-align:left;border:1.6px solid #dccbb0;background:#fff9ee;border-radius:12px;padding:2px 4px 2px 1px;min-height:54px;color:var(--tinta);touch-action:none;user-select:none;-webkit-user-select:none}
+.def>svg{width:38px;height:38px;pointer-events:none}
+.def .tx{display:block;min-width:0;pointer-events:none}
+.def b{display:block;font-weight:800;font-size:11.5px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.def .custo{display:inline-flex;align-items:center;gap:1px;font-family:var(--titulo);font-size:14px}
 .def em{font-style:normal}
-.def .tx svg{width:17px;height:17px}
-.def.sel{background:#ffe0a3;border:3px solid var(--gruta);padding:1.6px 4.6px 1.6px .6px}
-.def.caro span{color:var(--ocre-v)}
+.def .tx svg{width:15px;height:15px}
+.def .fecho{display:none;align-items:center;gap:2px;font-weight:800;font-size:10.5px;color:#8a7a68}
+.def .fecho svg{width:13px;height:13px}
+.def.sel{background:#ffe0a3;border:3px solid var(--gruta);padding:.6px 2.6px .6px 0}
+.def.caro .custo{color:var(--ocre-v)}
 .def.proibido{opacity:.4}
+.def.fechado{background:#e9dcc4;border-style:dashed}
+.def.fechado>svg{filter:grayscale(1) brightness(.6);opacity:.55}
+.def.fechado .custo{display:none}
+.def.fechado .fecho{display:inline-flex}
 
 /* painel da defesa: ocupa o lugar da barra de construção */
 #ficha{background:var(--osso);color:var(--tinta);border-top:2.5px solid var(--tinta);padding:7px 10px max(8px,env(safe-area-inset-bottom));
@@ -199,3 +205,32 @@ svg{display:block}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 #ficha .chips>span{flex:none}#ficha .chips::-webkit-scrollbar{display:none}
+
+/* vidas */
+.hud .vidas{gap:1px}
+.hud .vidas svg{width:28px;height:28px;transition:.3s}
+.hud .vidas svg.perdida{filter:grayscale(1) brightness(.45);opacity:.45;transform:scale(.8)}
+#ficha .max.fechado{gap:4px;display:flex;align-items:center;justify-content:center;font-family:Nunito;font-weight:800;font-size:11px;color:#8a7a68;text-align:center;line-height:1.1;padding:0 6px}
+#ficha .max.fechado svg{width:16px;height:16px;flex:none}
+/* aventura */
+.nivel-atual{background:var(--osso);color:var(--tinta);border-radius:22px;border:2.5px solid var(--tinta);overflow:hidden}
+.nivel-atual .ilus{height:120px;display:flex;align-items:end;justify-content:center;gap:10px;background:linear-gradient(#ffcf7a,#e4c084);border-bottom:2.5px solid var(--tinta)}
+.nivel-atual .ilus svg{width:110px;height:110px;margin-bottom:-6px}
+.nivel-atual .ilus svg+svg{transform:scaleX(-1)}
+#av-novo span{background:var(--ocre-v);color:#fff}
+#lista-niveis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.nv{aspect-ratio:1;border-radius:16px;border:2px solid var(--linha);background:var(--gruta2);color:var(--osso);display:grid;place-items:center;align-content:center;gap:2px;font-family:var(--titulo);font-size:22px;padding:4px}
+.nv .e{display:flex;gap:1px}
+.nv .e svg{width:13px;height:13px}
+.nv.atual{background:var(--fogo);color:var(--tinta);border-color:var(--tinta);box-shadow:0 0 0 3px rgba(255,176,46,.35)}
+.nv.fechado{opacity:.45}
+.nv.fechado svg.cad{width:22px;height:22px}
+/* janela de início de nível */
+#n-novo{display:grid;gap:8px;margin:4px 0}
+.novidade{display:grid;grid-template-columns:54px 1fr;gap:10px;align-items:center;text-align:left;background:rgba(255,255,255,.06);border:1.6px solid var(--linha);border-radius:14px;padding:6px 10px 6px 6px}
+.novidade svg{width:54px;height:54px}
+.novidade b{display:block;color:var(--fogo);font-family:var(--titulo);font-weight:400;font-size:17px}
+.novidade small{display:block;color:#e3d3b8;font-weight:700;font-size:13px;line-height:1.25}
+.novidade .tag{display:inline-block;font-family:Nunito;font-weight:900;font-size:10px;letter-spacing:.4px;padding:1px 6px;border-radius:6px;background:var(--ocre-v);color:#fff;margin-left:4px;vertical-align:2px}
+#palco::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 0 rgba(229,72,45,0);transition:box-shadow .15s}
+#palco.dor::after{box-shadow:inset 0 0 60px 18px rgba(229,72,45,.7)}

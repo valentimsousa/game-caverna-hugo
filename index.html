@@ -19,7 +19,23 @@
 
   <!-- ============ MENU ============ -->
   <section id="menu" class="ecra ativo">
-    <div class="vista" id="v-desafios">
+    <div class="vista" id="v-aventura">
+      <header class="topo"><h1>Aventura</h1><span class="chip-seq"><svg viewBox="0 0 40 40"><use href="#estrela"/></svg><span id="av-estrelas">0</span></span></header>
+      <article class="nivel-atual" id="av-atual">
+        <div class="ilus"><svg viewBox="0 0 100 100" overflow="visible"><use href="#ugo"/></svg><svg viewBox="0 0 100 100" overflow="visible" id="av-bicho"><use href="#lobo"/></svg></div>
+        <div class="corpo">
+          <span class="etiqueta" id="av-num">Nível 1</span>
+          <h2 id="av-titulo">O primeiro lobo</h2>
+          <div class="regras" id="av-novo"></div>
+          <button class="btn fogo grande" id="b-av-jogar">Jogar</button>
+        </div>
+      </article>
+      <h3 class="sub">Níveis</h3>
+      <div id="lista-niveis"></div>
+      <p class="nota">Se 3 animais chegarem à caverna, recomeças o nível. Cada nível abre novas defesas e animais mais fortes.</p>
+    </div>
+
+    <div class="vista" id="v-desafios" hidden>
       <header class="topo"><h1>Desafios</h1><span class="chip-seq"><svg viewBox="0 0 40 40"><use href="#chama"/></svg><span id="seq">0 dias</span></span></header>
       <article class="dia" id="cartao-dia">
         <div class="ceu">
@@ -53,7 +69,8 @@
       <ul class="dicas">
         <li><b>Labirinto.</b> Estacas e defesas bloqueiam. Quanto mais longo o caminho, mais tempo para atacar.</li>
         <li><b>Xamã.</b> Dá +25% às defesas encostadas a ele. Põe-no no meio.</li>
-        <li><b>Abutres</b> voam por cima de tudo. Só a Arqueira e o Ugo lhes acertam.</li>
+        <li><b>Abutres e corvos</b> voam a direito à caverna. Só a Arqueira, a Redeira e o Ugo lhes acertam.</li>
+        <li><b>Fosso.</b> Põe-no em cima do caminho: não bloqueia, mas prende quem lá cai.</li>
         <li><b>Grito do Ugo.</b> Toca no botão para atordoar os animais perto da caverna.</li>
         <li><b>Juros.</b> No fim de cada onda ganhas 5% dos ossos que guardaste.</li>
       </ul>
@@ -67,8 +84,9 @@
     </div>
 
     <nav class="separadores">
-      <button data-v="v-jogar"><svg viewBox="0 0 100 100"><use href="#fogueira"/></svg>Jogar</button>
-      <button data-v="v-desafios" class="ativo"><svg viewBox="0 0 40 40"><use href="#estrela"/></svg>Desafios</button>
+      <button data-v="v-aventura" class="ativo"><svg viewBox="0 0 100 100"><use href="#ugo"/></svg>Aventura</button>
+      <button data-v="v-desafios"><svg viewBox="0 0 40 40"><use href="#estrela"/></svg>Desafios</button>
+      <button data-v="v-jogar"><svg viewBox="0 0 100 100"><use href="#fogueira"/></svg>Livre</button>
       <button data-v="v-recordes"><svg viewBox="0 0 100 100"><use href="#osso"/></svg>Recordes</button>
     </nav>
   </section>
@@ -77,8 +95,8 @@
   <section id="jogo" class="ecra">
     <header class="hud">
       <span class="v"><svg viewBox="0 0 100 100"><use href="#osso"/></svg><b id="h-ossos">0</b></span>
-      <span class="v"><svg viewBox="0 0 100 100"><use href="#carne"/></svg><b id="h-carne">20</b><i>/20</i></span>
-      <span class="v onda">Onda <b id="h-onda">0</b><i>/20</i></span>
+      <span class="v vidas" id="h-vidas" aria-label="Vidas"></span>
+      <span class="v onda">Onda <b id="h-onda">0</b><i id="h-total">/15</i></span>
       <button class="redondo amarelo" id="b-vel" aria-label="Velocidade">1×</button>
       <button class="redondo" id="b-pausa" aria-label="Pausa"><svg viewBox="0 0 20 20"><path d="M6 4v12M14 4v12" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button>
     </header>
@@ -113,9 +131,10 @@
       <div class="estrelas grandes" id="f-estrelas"></div>
       <h2 id="f-titulo"></h2>
       <div class="numeros" id="f-numeros"></div>
-      <small class="rot-ondas">As tuas 20 ondas</small>
+      <small class="rot-ondas" id="f-rot-ondas">As tuas ondas</small>
       <div class="ondas" id="f-ondas"></div>
       <p id="f-recorde"></p>
+      <button class="btn fogo grande" id="b-seguinte" hidden>Próximo nível</button>
       <button class="btn fogo grande" id="b-copiar">Copiar resultado</button>
       <button class="btn contorno" id="b-partilhar" hidden>Partilhar</button>
       <div class="linha"><button class="btn contorno" id="b-denovo">Jogar outra vez</button><button class="btn contorno" id="b-menu">Menu</button></div>
@@ -133,14 +152,24 @@
     </div>
   </div>
 
+  <div class="veu" id="d-nivel" hidden>
+    <div class="caixa">
+      <span class="etiqueta" id="n-num">Nível 1</span>
+      <h2 id="n-titulo"></h2>
+      <div id="n-novo"></div>
+      <p id="n-texto"></p>
+      <button class="btn fogo grande" id="b-n-jogar">Começar</button>
+    </div>
+  </div>
+
   <div class="veu" id="d-ajuda" hidden>
     <div class="caixa">
       <h2>Como se joga</h2>
       <ol class="passos">
-        <li>Escolhe uma defesa na barra de baixo e toca numa casa do mapa.</li>
+        <li>Arrasta uma defesa da barra para o mapa (ou toca nela e depois numa casa).</li>
         <li>Os animais contornam o que constróis. Usa estacas para lhes alongar o caminho.</li>
-        <li>Toca numa defesa para a melhorar, mudar o alvo ou vender.</li>
-        <li>Quando estiveres pronto, toca em <b>Começar</b>.</li>
+        <li>Toca numa defesa para a melhorar: sobe ao palanque, depois à torre, e ataca de outra forma.</li>
+        <li>Tens <b>3 vidas</b>: se 3 animais chegarem à caverna, recomeças.</li>
       </ol>
       <button class="btn fogo grande" id="b-ajuda-ok">Percebi</button>
     </div>

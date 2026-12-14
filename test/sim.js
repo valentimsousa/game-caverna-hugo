@@ -24,16 +24,17 @@ console.log('ok  mesma semente = mesmo mapa e ondas');
 function play(cfg, bot) {
   const g = U.newGame(cfg);
   let guard = 0;
-  while (!g.over && guard++ < 200000) {
+  while (!g.over && guard++ < 300000) {
     if (g.state === 'build') { bot(g); U.startWave(g); }
     U.update(g, 1 / 30);
-    if (g.state === 'wave' && g.meat < 20) U.grito(g);
+    if (g.state === 'wave' && g.enemies.some(e => e.y > 10)) U.grito(g);
   }
   return g;
 }
 const tryPlace = (g, c, r, t) => U.place(g, c, r, t).ok;
+const can = (g, t) => !U.allowed(g, t);
 
-// bot ingénuo: põe caçadores à beira do caminho, sem labirinto
+// bot ingénuo: só caçadores à beira do caminho, sem labirinto nem melhorias
 function naive(g) {
   const path = U.currentPath(g).slice(1, -2);
   for (const [pc, pr] of path) for (const [dc, dr] of [[1, 0], [-1, 0]]) {
@@ -41,39 +42,78 @@ function naive(g) {
     tryPlace(g, pc + dc, pr, 'cacador');
   }
 }
-// bot com labirinto em serpentina + xamã + upgrades
-const plan = [];
+
+// bot esperto: labirinto em serpentina, defesas onde cobrem mais caminho, melhorias
+const MAZE = [];
 for (const [r, gapLeft] of [[2, false], [5, true], [8, false], [11, true]]) {
   const cols = gapLeft ? [2, 3, 4, 5, 6, 7, 8] : [0, 1, 2, 3, 4, 5, 6];
-  for (const c of cols) plan.push([c, r]);
+  for (const c of cols) MAZE.push([c, r]);
 }
-const towerSpots = [[2, 2, 'cacador'], [4, 2, 'cacador'], [3, 5, 'fogueira'], [1, 8, 'arqueira'], [5, 5, 'bruto'], [3, 2, 'xama'], [4, 8, 'fogueira'], [6, 8, 'cacador'], [5, 11, 'bruto'], [8, 5, 'arqueira'], [4, 11, 'xama'], [3, 11, 'arqueira'], [6, 2, 'cacador'], [2, 5, 'cacador'], [2, 8, 'bruto'], [6, 11, 'arqueira']];
+function coverage(g, c, r, range) {
+  let n = 0;
+  for (const [pc, pr] of U.currentPath(g)) if (Math.hypot(pc - c, pr - r) <= range) n++;
+  return n;
+}
+function bestSpot(g, type) {
+  const d = U.TOWERS[type], range = (d.lv[0].range || 1.5);
+  const onPath = new Set(U.currentPath(g).map(([c, r]) => r * U.COLS + c));
+  let best = null, bv = -1;
+  for (let r = 1; r < U.ROWS - 1; r++) for (let c = 0; c < U.COLS; c++) {
+    const i = r * U.COLS + c;
+    if (g.grid[i] || g.traps[i]) continue;
+    if (type === 'fosso') { if (!onPath.has(i)) continue; const v = r + Math.random() * .1; if (v > bv) { bv = v; best = [c, r]; } continue; }
+    if (onPath.has(i)) continue;
+    const airCov = d.air ? Array.from({ length: 10 }, (_, k) => [4, 3 + k]).filter(([x, y]) => Math.hypot(x - c, y - r) <= range).length * 2 : 0;
+    let v = airCov + (type === 'xama' ? g.towers.filter(t => t.type !== 'estacas' && t.type !== 'xama' && Math.max(Math.abs(t.c - c), Math.abs(t.r - r)) <= 1).length : coverage(g, c, r, range));
+    if (v > bv && U.canPlace(g, c, r, type).ok) { bv = v; best = [c, r]; }
+  }
+  return best;
+}
+const ORDER = ['cacador', 'cacador', 'fogueira', 'fosso', 'bruto', 'arqueira', 'cacador', 'redeira', 'fogueira', 'xama', 'bruto', 'arqueira', 'fosso', 'cacador', 'redeira', 'xama', 'bruto', 'arqueira', 'fogueira', 'cacador'];
+function mazeRow(g, k) {
+  for (const [c, r] of MAZE.slice(k * 7, k * 7 + 7)) if (!g.grid[r * U.COLS + c] && !g.traps[r * U.COLS + c]) tryPlace(g, c, r, 'estacas');
+}
 function smart(g) {
-  const spot = ([c, r, t]) => {
-    const i = r * U.COLS + c, cur = g.grid[i];
-    if (cur && cur.obstacle) return true;
-    if (cur && cur.type === t) return true;
-    if (g.bones < U.costOf(g, t)) return false;
-    if (cur && cur.type === 'estacas') U.sell(g, cur);
-    return tryPlace(g, c, r, t) || true;
-  };
-  for (const s of towerSpots.slice(0, 2)) if (!spot(s)) return;
-  for (const [c, r] of plan) { if (g.bones < 10) return; if (!g.grid[r * U.COLS + c]) tryPlace(g, c, r, 'estacas'); }
-  for (const s of towerSpots.slice(2)) if (!spot(s)) break;
-  for (const t of g.towers) {
-    if (t.type === 'estacas') continue;
-    const c = U.upgradeCost(t);
-    if (c != null && g.bones >= c + 20) U.upgrade(g, t);
-    else if (c == null && !t.spec && U.TOWERS[t.type].specs.length && g.bones >= U.TOWERS[t.type].specs[0].c + 20) U.specialize(g, t, U.TOWERS[t.type].specs[t.id % 2].id);
+  if (g._rows == null) { g._rows = 0; g._k = 0; }
+  // labirinto: uma fila de estacas de cada vez, enquanto houver ossos para defesas
+  for (let guard = 0; guard < 60; guard++) {
+    const nT = g.towers.filter(t => t.type !== 'estacas').length;
+    if (g._rows < 4 && g._rows <= nT / 3 && g.bones >= 70) { mazeRow(g, g._rows); g._rows++; continue; }
+    const towers = g.towers.filter(t => t.type !== 'estacas');
+    let up = null, uc = Infinity;
+    for (const t of towers) { const c = U.upgradeCost(g, t); if (c != null && c < uc) { uc = c; up = t; } }
+    const wantMore = towers.length < 3 + g.wave * 1.2 + g.cfg.off * .3;
+    let next = null; while (g._k < ORDER.length && !can(g, ORDER[g._k])) g._k++;
+    if (g._k < ORDER.length) next = ORDER[g._k];
+    // voadores na próxima onda e nada que lhes acerte? primeiro uma arqueira ou redeira
+    const nw = g.waves[g.wave];
+    const air = towers.filter(t => U.TOWERS[t.type].air).length;
+    if (nw && (nw.preview.abutre || nw.preview.corvo) && air < 1 + g.wave / 3) {
+      const a = ['arqueira', 'redeira'].find(t => can(g, t));
+      if (a) { if (g.bones >= U.costOf(g, a)) { const s = bestSpot(g, a); if (s && tryPlace(g, s[0], s[1], a)) continue; } else if (air === 0) break; }
+    }
+    if (next && (wantMore || !up) && g.bones >= U.costOf(g, next)) {
+      const s = bestSpot(g, next); g._k++;
+      if (s) tryPlace(g, s[0], s[1], next);
+      continue;
+    }
+    if (up && g.bones >= uc) { U.upgrade(g, up); continue; }
+    if (g.cfg.specs) {
+      const t = towers.find(t => !t.spec && U.upgradeCost(g, t) == null && U.TOWERS[t.type].specs.length && g.bones >= U.TOWERS[t.type].specs[t.id % 2].c);
+      if (t) { U.specialize(g, t, U.TOWERS[t.type].specs[t.id % 2].id); continue; }
+    }
+    break;
   }
 }
 
 if (process.env.DBG) { module.exports = { play, smart, naive }; return; }
-const days = ['20261214', '20261215', '20261216', '20261217', '20261218'];
-for (const [name, bot] of [['ingénuo', naive], ['labirinto', smart]]) {
-  const res = [];
-  for (const d of days) { const g = play(U.dailyConfig(d), bot); res.push(g.won ? `venceu(${g.meat})` : `onda ${g.wave}`); }
-  for (const s of [11, 22, 33]) { const g = play(U.freeConfig(s), bot); res.push(g.won ? `venceu(${g.meat})` : `onda ${g.wave}`); }
-  console.log(name.padEnd(10), res.join('  '));
+const res = x => x.won ? `★${x.stars}` : `✗${x.wave}`;
+console.log('nível      ' + Array.from({ length: U.LEVELS }, (_, i) => String(i + 1).padStart(3)).join(' '));
+for (const [name, bot] of [['ingénuo', naive], ['esperto', smart]]) {
+  const out = [];
+  for (let L = 1; L <= U.LEVELS; L++) out.push(res(play(U.levelConfig(L), bot)).padStart(3));
+  console.log(name.padEnd(10), out.join(' '));
 }
-for (const ch of U.CHALLENGES) { const g = play(U.challengeConfig(ch.id), smart); console.log('desafio', ch.id.padEnd(8), g.won ? `venceu(${g.meat})` : `onda ${g.wave}`); }
+const days = ['20261214', '20261215', '20261216', '20261217', '20261218'];
+console.log('dia        ', days.map(d => res(play(U.dailyConfig(d), smart))).join('  '), ' livre', [11, 22, 33].map(s => res(play(U.freeConfig(s), smart))).join(' '));
+for (const ch of U.CHALLENGES) console.log('desafio', ch.id.padEnd(8), res(play(U.challengeConfig(ch.id), smart)));

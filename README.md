@@ -6,39 +6,43 @@ Jogo de defesa de torres pré-histórico para o browser. Os animais selvagens qu
 
 ## Como se joga
 
-- Escolhe uma defesa na barra de baixo e toca numa casa do mapa.
-- Os animais procuram sempre o caminho mais curto até à caverna. Com estacas e defesas fazes um labirinto que lhes alonga o caminho. Nunca podes fechar a passagem toda.
-- Toca numa defesa para a melhorar (3 níveis e uma especialização à escolha), mudar o alvo (primeiro, último, mais forte, mais perto) ou vender. O painel abre em baixo, no lugar da barra de construção, sem tapar o mapa. Na fase de construção, vender devolve 100%.
-- O botão **Grito** atordoa os animais perto da caverna e tem um tempo de recarga.
-- Começas com 20 pedaços de carne. Cada animal que chega à caverna leva carne, e quando ela acaba perdes. Aguenta 20 ondas para ganhar.
-- No fim de cada onda ganhas ossos de bónus mais 5% de juros sobre o que guardaste.
-- **Onda perfeita**: se nenhum animal chegar à caverna, ganhas ossos extra. Várias seguidas valem cada vez mais.
-- Com uma defesa escolhida, arrasta o dedo pelo mapa para ver como fica o caminho (`+3 casas`) antes de largar. Com estacas, arrastar põe várias seguidas.
-- Uma seta verde numa defesa quer dizer que já tens ossos para a melhorar. Os animais novos aparecem marcados com **NOVO** na barra da próxima onda. Toca neles para veres uma dica.
+- **Aventura:** 15 níveis, cada um com o seu mapa e entre 5 e 12 ondas. Tens **3 vidas**: se 3 animais chegarem à caverna, recomeças o nível. Ganhas 1 a 3 estrelas conforme as vidas que sobram, e o nível seguinte abre.
+- Cada nível traz novidades: novas defesas, novos animais, o nível 3 das defesas (a partir do nível 3) e as especializações (a partir do nível 5). As ondas ficam mais fortes de nível para nível.
+- Arrasta uma defesa da barra para o mapa, ou toca nela e depois numa casa. Enquanto arrastas, vês como fica o caminho (`+3 casas`). Com estacas, arrastar o dedo põe várias seguidas.
+- Os animais procuram sempre o caminho mais curto até à caverna. Com estacas e defesas fazes um labirinto que lhes alonga o caminho. Nunca podes fechar a passagem toda. O **Fosso** vai em cima do caminho e não o bloqueia.
+- Toca numa defesa para a melhorar, mudar o alvo ou vender. O painel abre em baixo, sem tapar o mapa. Cada melhoria muda a defesa e a forma de atacar: no nível 2 sobe para um palanque de madeira, no nível 3 para uma torre de pedra com coroa de penas. Na fase de construção, vender devolve 100%.
+- O botão **Grito** atordoa os animais perto da caverna e tem um tempo de recarga. O Ugo também atira pedras aos animais que se aproximam.
+- No fim de cada onda ganhas ossos de bónus mais 5% de juros sobre o que guardaste. **Onda perfeita** (nenhum animal passou) dá ossos extra, e várias seguidas valem cada vez mais.
+- Uma seta verde numa defesa quer dizer que já tens ossos para a melhorar. Os animais novos aparecem com **NOVO** na barra da próxima onda. Toca neles para veres uma dica.
 
-Teclado: `espaço` começa a onda, `1` a `6` escolhem a defesa, `G` faz o Grito e `Esc` cancela.
+Teclado: `espaço` começa a onda, `1` a `8` escolhem a defesa, `G` faz o Grito e `Esc` cancela.
 
-| Animal | O que faz |
-|---|---|
-| Lobo | Rápido, vem em alcateia |
-| Javali | Resistente, com um pouco de armadura |
-| Tigre dentes-de-sabre | Salta por cima de uma estaca por vida |
-| Urso das cavernas | Armadura de 50% contra lanças, flechas e pedras (o fogo ignora-a) |
-| Abutre | Voa a direito por cima do labirinto. Só a Arqueira e o Ugo lhe acertam |
-| Mamute | Chefe a cada 5 ondas. Parte as estacas por onde passa |
-
-| Defesa | Custo | Especializações |
+| Animal | Aparece no nível | O que faz |
 |---|---|---|
-| Caçador | 50 | Lança Dupla / Lança de Fogo |
-| Fogueira | 70 | Grande Fogueira / Tochas |
-| Bruto das Pedras | 90 | Avalanche / Pancada |
-| Arqueira | 80 | Flechas Rápidas / Flecha Certeira |
-| Xamã | 100 | Ritmo / Espíritos. Dá +25% a +50% às defesas vizinhas |
-| Estacas | 10 | Só bloqueiam |
+| Lobo | 1 | Rápido, vem em alcateia |
+| Javali | 2 | Resistente, com um pouco de armadura |
+| Hiena | 3 | A mais rápida, vem em bando |
+| Abutre | 4 | Voa a direito por cima do labirinto |
+| Tigre dentes-de-sabre | 5 | Salta por cima de uma estaca |
+| Mamute | 5 | Chefe. Parte as estacas por onde passa |
+| Corvo | 6 | Bandos de voadores pequenos |
+| Urso das cavernas | 7 | Armadura de 50% (o fogo ignora-a) |
+| Rinoceronte-lanudo | 9 | Armadura. Quando fica ferido, carrega a correr e ignora o abrandamento |
+
+| Defesa | Abre no nível | Custo | Níveis | Especializações |
+|---|---|---|---|---|
+| Caçador | 1 | 50 | Lança → lança pesada → lança que atravessa 3 | Lança Dupla / Lança de Fogo |
+| Fogueira | 1 | 70 | Chamas → fogo alto com faíscas → altar com labaredas | Grande Fogueira / Tochas |
+| Estacas | 1 | 10 | Só bloqueiam | |
+| Fosso | 2 | 35 | Armadilha no caminho que fere e prende → mais dano → faz sangrar | Grande Buraco / Estacas Venenosas |
+| Bruto das Pedras | 3 | 90 | Pedra → pedregulho gigante → parte-se em lascas | Avalanche / Pancada |
+| Arqueira | 4 | 80 | Flecha → rajada de 2 → leque de 3 a 2 animais. Acerta nos voadores | Flechas Rápidas / Flecha Certeira |
+| Redeira | 6 | 75 | Rede que abranda → rede de grupo → rede que prende. Acerta nos voadores | Rede Pesada / Rede Larga |
+| Xamã | 8 | 100 | +25% → +40% → +60% às defesas vizinhas | Ritmo / Espíritos |
 
 ## Desafios e partilha
 
-- **Desafio do dia:** mapa, ondas e duas regras especiais tirados da data, iguais para toda a gente. Conta os dias seguidos.
+- **Desafio do dia:** 15 ondas com todas as defesas abertas. Mapa, ondas e duas regras especiais tirados da data, iguais para toda a gente. Conta os dias seguidos.
 - **Desafios fixos:** Sem fogo, A manada, Só o Ugo e Era do gelo (abre depois de 3 desafios do dia).
 - **Jogo livre:** mapa aleatório.
 - No fim de cada jogo, **Copiar resultado** gera um texto com uma grelha de quadrados por onda e um link para o mesmo mapa. Quem abre o link vê a pontuação a bater.
@@ -101,4 +105,4 @@ test/sim.js         testes da lógica e bots de equilíbrio
 npm test
 ```
 
-Este comando verifica que a mesma semente dá o mesmo mapa e as mesmas ondas, e que o jogo não deixa fechar o caminho. Depois põe dois bots a jogar: um ingénuo, que perde por volta da onda 10, e um que constrói labirinto, que costuma ganhar. Serve para afinar o equilíbrio em `js/core.js`.
+Este comando verifica que a mesma semente dá o mesmo mapa e as mesmas ondas, e que o jogo não deixa fechar o caminho. Depois põe dois bots a jogar os 15 níveis da aventura, os desafios do dia e os desafios fixos: um ingénuo, que perde a partir do nível 4, e um que constrói labirinto e melhora as defesas, que ganha a maior parte dos níveis. Serve para afinar o equilíbrio em `js/core.js`.

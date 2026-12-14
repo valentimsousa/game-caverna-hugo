@@ -4,7 +4,8 @@
 
   const COLS = 9, ROWS = 13, N = COLS * ROWS;
   const ENTRY = 4, EXIT = 12 * COLS + 4; // células (índices)
-  const TOTAL_WAVES = 20;
+  const TOTAL_WAVES = 15; // ondas do desafio do dia, desafios e jogo livre
+  const LIVES = 3;       // se passarem 3 animais, perdes
 
   /* ---------- aleatório com semente ---------- */
   function rng(seed) {
@@ -25,50 +26,75 @@
   /* ---------- defesas ---------- */
   const TOWERS = {
     cacador: {
-      n: 'Caçador', cost: 50, kind: 'lanca', air: false,
-      lv: [{ dmg: 14, rate: 1.2, range: 2.8, t: 'Atira uma lança de cada vez' }, { c: 45, dmg: 21, rate: 1.3, range: 3, fast: 1, t: 'Lança pesada: mais dano e mais rápida' }, { c: 70, dmg: 26, rate: 1.4, range: 3.2, fast: 1, pierce: 2, t: 'A lança atravessa e acerta em mais 2 animais' }],
-      specs: [{ id: 'dupla', n: 'Lança Dupla', d: 'Atira 2 lanças a 2 animais', c: 120 }, { id: 'fogo', n: 'Lança de Fogo', d: 'Lança em chamas: queima 3 s', c: 140 }]
+      n: 'Caçador', cost: 50, kind: 'lanca', air: false, unlock: 1,
+      lv: [{ dmg: 14, rate: 1.2, range: 2.8, t: 'Atira uma lança de cada vez' },
+        { c: 55, dmg: 30, rate: 1.4, range: 3.1, fast: 1, t: 'Sobe ao palanque: lança pesada, o dobro do dano' },
+        { c: 100, dmg: 48, rate: 1.6, range: 3.4, fast: 1, pierce: 2, t: 'Torre de caça: a lança atravessa 3 animais' }],
+      specs: [{ id: 'dupla', n: 'Lança Dupla', d: 'Atira 2 lanças a 2 animais', c: 170 }, { id: 'fogo', n: 'Lança de Fogo', d: 'Lança em chamas: queima 4 s', c: 180 }]
     },
     fogueira: {
-      n: 'Fogueira', cost: 70, kind: 'aura', air: false,
-      lv: [{ dps: 10, slow: .3, range: 1.5, t: 'Chamas que queimam e abrandam' }, { c: 55, dps: 15, slow: .35, range: 1.6, t: 'Fogo maior, a deitar faíscas' }, { c: 80, dps: 18, slow: .4, range: 1.8, pulse: 30, t: 'Labareda: explode em fogo a cada 2,5 s' }],
-      specs: [{ id: 'grande', n: 'Grande Fogueira', d: 'Maior, mais quente e labaredas fortes', c: 150 }, { id: 'tochas', n: 'Tochas', d: 'Tochas à volta: abranda 65%', c: 130 }]
+      n: 'Fogueira', cost: 70, kind: 'aura', air: false, unlock: 1,
+      lv: [{ dps: 10, slow: .3, range: 1.5, t: 'Chamas que queimam e abrandam' },
+        { c: 60, dps: 22, slow: .4, range: 1.7, t: 'Fogo alto a deitar faíscas: o dobro do calor' },
+        { c: 110, dps: 34, slow: .45, range: 1.9, pulse: 50, t: 'Altar de fogo: explode em labaredas a cada 2,5 s' }],
+      specs: [{ id: 'grande', n: 'Grande Fogueira', d: 'Maior, mais quente e labaredas fortes', c: 170 }, { id: 'tochas', n: 'Tochas', d: 'Tochas à volta: abranda 70%', c: 150 }]
+    },
+    fosso: {
+      n: 'Fosso', cost: 35, kind: 'trap', air: false, unlock: 2,
+      lv: [{ dmg: 35, hold: .8, reload: 3, t: 'Armadilha no caminho: fere e prende quem cai' },
+        { c: 45, dmg: 70, hold: 1.1, reload: 2.3, t: 'Mais estacas: fere o dobro e prende mais tempo' },
+        { c: 80, dmg: 110, hold: 1.4, reload: 1.8, bleed: 15, t: 'Estacas afiadas: fazem sangrar' }],
+      specs: [{ id: 'buraco', n: 'Grande Buraco', d: 'Apanha todos os animais à volta', c: 140 }, { id: 'veneno', n: 'Estacas Venenosas', d: 'Veneno forte durante 4 s', c: 130 }]
     },
     bruto: {
-      n: 'Bruto das Pedras', cost: 90, kind: 'pedra', air: false,
-      lv: [{ dmg: 30, rate: .5, range: 2.2, splash: .9, t: 'Atira uma pedra que esmaga um grupo' }, { c: 70, dmg: 45, rate: .55, range: 2.3, splash: 1, t: 'Pedregulho maior e mais pesado' }, { c: 100, dmg: 55, rate: .6, range: 2.4, splash: 1.1, frags: 3, t: 'O pedregulho parte-se em 3 lascas ao cair' }],
-      specs: [{ id: 'avalanche', n: 'Avalanche', d: 'Atira 3 pedregulhos de uma vez', c: 170 }, { id: 'atordoa', n: 'Pancada', d: 'Onda de choque: atordoa 1 s', c: 150 }]
+      n: 'Bruto das Pedras', cost: 90, kind: 'pedra', air: false, unlock: 3,
+      lv: [{ dmg: 30, rate: .5, range: 2.2, splash: .9, t: 'Atira uma pedra que esmaga um grupo' },
+        { c: 75, dmg: 60, rate: .55, range: 2.4, splash: 1.05, t: 'Pedregulho gigante: o dobro do dano' },
+        { c: 130, dmg: 95, rate: .6, range: 2.6, splash: 1.2, frags: 3, t: 'O pedregulho parte-se em 3 lascas ao cair' }],
+      specs: [{ id: 'avalanche', n: 'Avalanche', d: 'Atira 3 pedregulhos de uma vez', c: 200 }, { id: 'atordoa', n: 'Pancada', d: 'Onda de choque: atordoa 1,2 s', c: 170 }]
     },
     arqueira: {
-      n: 'Arqueira', cost: 80, kind: 'flecha', air: true, airMult: 2,
-      lv: [{ dmg: 14, rate: 1.2, range: 3.4, t: 'Atira uma flecha de cada vez' }, { c: 60, dmg: 11, rate: 1.3, range: 3.6, shots: 2, t: 'Rajada: 2 flechas seguidas' }, { c: 85, dmg: 12, rate: 1.4, range: 3.9, shots: 2, targets: 3, t: 'Leque: rajadas para 3 animais ao mesmo tempo' }],
-      specs: [{ id: 'rapida', n: 'Flechas Rápidas', d: 'Dispara o dobro das rajadas', c: 150 }, { id: 'certeira', n: 'Flecha Certeira', d: 'Uma flecha enorme que atravessa tudo', c: 160 }]
+      n: 'Arqueira', cost: 80, kind: 'flecha', air: true, airMult: 2, unlock: 4,
+      lv: [{ dmg: 14, rate: 1.2, range: 3.4, t: 'Atira uma flecha de cada vez. Acerta nos voadores' },
+        { c: 65, dmg: 16, rate: 1.4, range: 3.7, shots: 2, t: 'Rajada: 2 flechas seguidas' },
+        { c: 110, dmg: 19, rate: 1.5, range: 4, shots: 3, targets: 2, t: 'Leque: rajadas de 3 flechas a 2 animais' }],
+      specs: [{ id: 'rapida', n: 'Flechas Rápidas', d: 'Dispara o dobro das rajadas', c: 180 }, { id: 'certeira', n: 'Flecha Certeira', d: 'Uma flecha enorme que atravessa tudo', c: 180 }]
+    },
+    redeira: {
+      n: 'Redeira', cost: 75, kind: 'rede', air: true, unlock: 6,
+      lv: [{ dmg: 6, rate: .7, range: 2.8, net: .5, area: 0, t: 'Atira redes: abranda 50%, também voadores' },
+        { c: 55, dmg: 12, rate: .8, range: 3, net: .55, area: .8, t: 'Rede grande: apanha um grupo inteiro' },
+        { c: 90, dmg: 20, rate: .9, range: 3.2, net: .6, area: 1, root: .7, t: 'Rede de pedras: prende os animais no sítio' }],
+      specs: [{ id: 'pesada', n: 'Rede Pesada', d: 'Prende 1,6 s e fere o triplo', c: 150 }, { id: 'larga', n: 'Rede Larga', d: 'Redes enormes a 2 grupos', c: 150 }]
     },
     xama: {
-      n: 'Xamã', cost: 100, kind: 'buff',
-      lv: [{ buff: .25, t: 'O tambor dá +25% às defesas vizinhas' }, { c: 80, buff: .35, t: 'Tambor mais forte: +35%' }, { c: 110, buff: .5, t: 'Espíritos: +50% às vizinhas' }],
-      specs: [{ id: 'ritmo', n: 'Ritmo', d: 'Também +25% cadência', c: 160 }, { id: 'espiritos', n: 'Espíritos', d: 'Chega a 2 casas', c: 170 }]
+      n: 'Xamã', cost: 100, kind: 'buff', unlock: 8,
+      lv: [{ buff: .25, t: 'O tambor dá +25% às defesas vizinhas' }, { c: 90, buff: .4, t: 'Tambor de guerra: +40%' }, { c: 130, buff: .6, t: 'Espíritos: +60% às vizinhas' }],
+      specs: [{ id: 'ritmo', n: 'Ritmo', d: 'Também +30% cadência', c: 170 }, { id: 'espiritos', n: 'Espíritos', d: 'Chega a 2 casas', c: 180 }]
     },
-    estacas: { n: 'Estacas', cost: 10, kind: 'wall', lv: [{}], specs: [] }
+    estacas: { n: 'Estacas', cost: 10, kind: 'wall', unlock: 1, lv: [{}], specs: [] }
   };
-  const TOWER_ORDER = ['cacador', 'fogueira', 'bruto', 'arqueira', 'xama', 'estacas'];
+  const TOWER_ORDER = ['cacador', 'fogueira', 'fosso', 'bruto', 'arqueira', 'redeira', 'xama', 'estacas'];
 
   /* ---------- animais ---------- */
   const ENEMIES = {
-    lobo:   { n: 'Lobo', hp: 28, spd: 1.45, armor: 0, bones: 4, meat: 1, size: .85, gap: .45 },
-    javali: { n: 'Javali', hp: 90, spd: 1.15, armor: .2, bones: 5, meat: 1, size: .9, gap: .9 },
-    tigre:  { n: 'Tigre dentes-de-sabre', hp: 75, spd: 1.5, armor: 0, bones: 6, meat: 1, size: 1, jump: true, gap: 1 },
-    urso:   { n: 'Urso das cavernas', hp: 220, spd: .8, armor: .5, bones: 10, meat: 2, size: 1.15, gap: 1.5 },
-    abutre: { n: 'Abutre', hp: 48, spd: 1.3, armor: 0, bones: 5, meat: 1, size: 1.2, fly: true, gap: 1 },
-    mamute: { n: 'Mamute', hp: 700, spd: .5, armor: .3, bones: 60, meat: 5, size: 1.6, boss: true, gap: 3 }
+    lobo:   { n: 'Lobo', hp: 28, spd: 1.45, armor: 0, bones: 4, size: .85, gap: .45, from: 1 },
+    javali: { n: 'Javali', hp: 90, spd: 1.15, armor: .2, bones: 6, size: .9, gap: .9, from: 2 },
+    hiena:  { n: 'Hiena', hp: 42, spd: 1.9, armor: 0, bones: 5, size: .85, gap: .35, from: 3 },
+    abutre: { n: 'Abutre', hp: 48, spd: 1.3, armor: 0, bones: 5, size: 1.2, fly: true, gap: 1, from: 4 },
+    tigre:  { n: 'Tigre dentes-de-sabre', hp: 75, spd: 1.5, armor: 0, bones: 7, size: 1, jump: true, gap: 1, from: 5 },
+    corvo:  { n: 'Corvo', hp: 20, spd: 1.65, armor: 0, bones: 2, size: .8, fly: true, gap: .28, from: 6 },
+    urso:   { n: 'Urso das cavernas', hp: 220, spd: .8, armor: .5, bones: 11, size: 1.15, gap: 1.5, from: 7 },
+    rinoceronte: { n: 'Rinoceronte-lanudo', hp: 340, spd: .85, armor: .35, bones: 15, size: 1.3, gap: 1.8, charge: true, from: 9 },
+    mamute: { n: 'Mamute', hp: 700, spd: .5, armor: .3, bones: 60, size: 1.6, boss: true, gap: 3, from: 5 }
   };
-  const ENEMY_ORDER = ['lobo', 'javali', 'tigre', 'urso', 'abutre', 'mamute'];
+  const ENEMY_ORDER = ['lobo', 'javali', 'hiena', 'tigre', 'urso', 'rinoceronte', 'abutre', 'corvo', 'mamute'];
 
   /* ---------- desafios ---------- */
   const CHALLENGES = [
     { id: 'semfogo', n: 'Sem fogo', d: 'Vence sem fogueiras', icon: 'fogueira', rules: { noTypes: ['fogueira'] } },
     { id: 'manada', n: 'A manada', d: '3 mamutes na onda 10', icon: 'mamute', rules: { bossWave: { 10: 3 } } },
-    { id: 'sougo', n: 'Só o Ugo', d: 'Só o Ugo e estacas', icon: 'ugo', rules: { onlyTypes: ['estacas'], ugoMult: 4, ugoRange: 4.5, ugoRate: 3, gritoCd: 10 } },
+    { id: 'sougo', n: 'Só o Ugo', d: 'Só o Ugo e estacas', icon: 'ugo', rules: { onlyTypes: ['estacas'], ugoMult: 2.5, ugoRange: 4.5, ugoRate: 3, gritoCd: 10 } },
     { id: 'gelo', n: 'Era do gelo', d: 'Animais e defesas mais lentos', icon: 'urso', rules: { enemySpeed: .75, towerRate: .75 }, unlockDays: 3 }
   ];
   const DAILY_RULES = [
@@ -105,20 +131,52 @@
       mode: 'dia', code: 'd-' + key, key, num: dayNumber(key),
       title: DAILY_TITLES[Math.floor(R() * DAILY_TITLES.length)],
       ruleNames: rules.map(r => r.n), rules: mergeRules(rules.map(r => r.r)),
-      seed: hashStr('mapa-' + key)
+      seed: hashStr('mapa-' + key), ...fullAccess()
     };
   }
   function challengeConfig(id) {
     const c = CHALLENGES.find(x => x.id === id);
     if (!c) return null;
-    return { mode: 'desafio', code: 'c-' + id, id, title: c.n, ruleNames: [c.d], rules: mergeRules([c.rules]), seed: hashStr('desafio-' + id) };
+    return { mode: 'desafio', code: 'c-' + id, id, title: c.n, ruleNames: [c.d], rules: mergeRules([c.rules]), seed: hashStr('desafio-' + id), ...fullAccess() };
   }
   function freeConfig(seed) {
     seed = seed >>> 0;
-    return { mode: 'livre', code: 's-' + seed, title: 'Jogo livre', ruleNames: [], rules: mergeRules([]), seed };
+    return { mode: 'livre', code: 's-' + seed, title: 'Jogo livre', ruleNames: [], rules: mergeRules([]), seed, ...fullAccess() };
+  }
+  function fullAccess() {
+    return { waves: TOTAL_WAVES, off: 0, types: TOWER_ORDER.slice(), enemies: ENEMY_ORDER.slice(), maxLv: 2, specs: true, start: 280, boss: n => n % 5 === 0 ? (n === TOTAL_WAVES ? 2 : 1) : 0 };
+  }
+
+  /* ---------- aventura: níveis ---------- */
+  const LEVEL_NAMES = ['O primeiro lobo', 'Javalis no vale', 'O riso das hienas', 'Sombras no céu', 'O primeiro mamute',
+    'Nuvem de corvos', 'O urso acordou', 'Noite sem lua', 'Chifres de pedra', 'A grande manada',
+    'Inverno sem fim', 'Fome de lobo', 'Os dentes-de-sabre', 'A última fogueira', 'O rei mamute'];
+  const LEVELS = LEVEL_NAMES.length;
+  const LEVEL_WAVES = [5, 6, 6, 7, 7, 8, 8, 8, 9, 9, 10, 10, 10, 12, 12];
+  // o que abre em cada nível (para mostrar ao jogador)
+  function levelUnlocks(L) {
+    const towers = TOWER_ORDER.filter(t => TOWERS[t].unlock === L);
+    const enemies = ENEMY_ORDER.filter(e => ENEMIES[e].from === L);
+    const perks = [];
+    if (L === 3) perks.push('Nível 3 das defesas (torres!)');
+    if (L === 5) perks.push('Especializações');
+    return { towers, enemies, perks };
+  }
+  function levelConfig(L) {
+    L = Math.max(1, Math.min(LEVELS, L | 0));
+    return {
+      mode: 'nivel', code: 'n-' + L, level: L, title: LEVEL_NAMES[L - 1], ruleNames: [],
+      rules: mergeRules([]), seed: hashStr('nivel-' + L),
+      waves: LEVEL_WAVES[L - 1], off: Math.round((L - 1) * .85),
+      types: TOWER_ORDER.filter(t => TOWERS[t].unlock <= L),
+      enemies: ENEMY_ORDER.filter(e => ENEMIES[e].from <= L),
+      maxLv: L >= 3 ? 2 : 1, specs: L >= 5,
+      start: 200 + 50 * (L - 1),
+      boss: n => n === LEVEL_WAVES[L - 1] && (L % 5 === 0 || L >= 11) ? (L >= 14 ? 2 : 1) : 0
+    };
   }
   function mergeRules(list) {
-    const r = { noTypes: [], onlyTypes: null, maxTowers: Infinity, enemyMult: {}, boneMult: 1, enemySpeed: 1, towerRate: 1, bossWave: {}, ugoMult: 1, ugoRange: 2.8, ugoRate: 1, gritoCd: 25, costMult: {} };
+    const r = { noTypes: [], onlyTypes: null, maxTowers: Infinity, enemyMult: {}, boneMult: 1, enemySpeed: 1, towerRate: 1, bossWave: {}, ugoMult: 1, ugoRange: 3.2, ugoRate: 1.2, gritoCd: 25, costMult: {} };
     for (const x of list) {
       if (x.noTypes) r.noTypes = r.noTypes.concat(x.noTypes);
       if (x.onlyTypes) r.onlyTypes = x.onlyTypes;
@@ -138,28 +196,38 @@
   }
 
   /* ---------- ondas ---------- */
-  function makeWave(n, R, rules) {
+  function makeWave(n, R, cfg) {
+    const rules = cfg.rules, k = n + cfg.off; // k = força da onda
     const groups = [];
     const m = t => rules.enemyMult[t] || 1;
+    const ok = t => cfg.enemies.includes(t);
+    // nos níveis da aventura as primeiras ondas são mais leves e vão crescendo
+    const ramp = cfg.off ? Math.min(1, .45 + .55 * (n - 1) / Math.max(1, cfg.waves - 2)) : 1;
     const pack = (type, count) => {
+      if (!ok(type)) return;
+      count = Math.round(count * m(type) * (type === 'lobo' ? Math.max(ramp, .7) : ramp));
       while (count > 0) {
-        const k = type === 'lobo' ? Math.min(count, 4 + Math.floor(R() * 3)) : Math.min(count, 1 + Math.floor(R() * 2));
-        groups.push({ type, count: k }); count -= k;
+        const big = type === 'lobo' || type === 'hiena' || type === 'corvo';
+        const c = big ? Math.min(count, 3 + Math.floor(R() * 4)) : Math.min(count, 1 + Math.floor(R() * 2));
+        groups.push({ type, count: c }); count -= c;
       }
     };
-    pack('lobo', Math.round((5 + n * 1.1) * m('lobo')));
-    if (n >= 2) pack('javali', Math.round(Math.floor(n / 2) * m('javali')));
-    if (n >= 3) pack('tigre', Math.round((Math.floor((n - 1) / 3) + (n >= 12 ? 1 : 0)) * m('tigre')));
-    if (n >= 4) pack('abutre', Math.round(Math.floor((n - 1) / 3) * m('abutre')));
-    if (n >= 6) pack('urso', Math.round(Math.floor((n - 3) / 4) * m('urso')));
+    pack('lobo', 5 + k * 1.1);
+    if (k >= 2) pack('javali', Math.floor(k / 2));
+    if (k >= 3) pack('hiena', Math.floor((k - 1) / 2) + 1);
+    if (k >= 4) pack('abutre', Math.floor((k - 1) / 3));
+    if (k >= 5) pack('tigre', Math.floor((k - 2) / 3) + (k >= 12 ? 1 : 0));
+    if (k >= 6) pack('corvo', 3 + Math.floor(k / 2));
+    if (k >= 7) pack('urso', Math.floor((k - 3) / 4));
+    if (k >= 9) pack('rinoceronte', Math.floor((k - 5) / 4));
     for (let i = groups.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [groups[i], groups[j]] = [groups[j], groups[i]]; }
-    let boss = rules.bossWave[n] != null ? rules.bossWave[n] : (n % 5 === 0 ? (n === 20 ? 2 : 1) : 0);
+    const boss = rules.bossWave[n] != null ? rules.bossWave[n] : cfg.boss(n);
     if (boss) groups.push({ type: 'mamute', count: boss });
-    const sc = 1 + 0.1 * (n - 1) + 0.01 * (n - 1) * (n - 1);
+    const kh = n + cfg.off * .8, sc = 1 + 0.1 * (kh - 1) + 0.01 * (kh - 1) * (kh - 1);
     const spawns = []; const preview = {};
     let t = 0;
     for (const g of groups) {
-      for (let k = 0; k < g.count; k++) { spawns.push({ t, type: g.type, hpMul: sc, x: R() }); t += ENEMIES[g.type].gap; }
+      for (let q = 0; q < g.count; q++) { spawns.push({ t, type: g.type, hpMul: sc, x: R() }); t += ENEMIES[g.type].gap; }
       preview[g.type] = (preview[g.type] || 0) + g.count;
       t += 1.4;
     }
@@ -216,9 +284,10 @@
     const grid = new Array(N).fill(null);
     const g = {
       cfg, rules: cfg.rules, grid, towers: [], enemies: [], projs: [], fx: [], events: [],
-      bones: 250, meat: 20, wave: 0, score: 0, kills: 0, perfect: 0, time: 0, phase: 1,
+      bones: cfg.start || 250, lives: LIVES, maxLives: LIVES, total: cfg.waves || TOTAL_WAVES, wave: 0, score: 0, kills: 0, perfect: 0, time: 0, phase: 1,
       state: 'build', active: [], results: [], waves: [], fields: null,
-      ugo: { cd: 0, gritoCd: 0 }, over: false, won: false, nextId: 1, lastStart: -99
+      ugo: { cd: 0, gritoCd: 0 }, over: false, won: false, nextId: 1, lastStart: -99,
+      traps: new Array(N).fill(null)
     };
     // obstáculos
     const types = ['rocha', 'rocha', 'feto', 'cranio'];
@@ -233,7 +302,7 @@
       if (f.d[ENTRY] === Infinity) { grid[i] = null; continue; }
       placed++;
     }
-    for (let n = 1; n <= TOTAL_WAVES; n++) g.waves.push(makeWave(n, RW, cfg.rules));
+    for (let n = 1; n <= g.total; n++) g.waves.push(makeWave(n, RW, cfg));
     g.fields = computeFields(grid);
     return g;
   }
@@ -242,6 +311,7 @@
   function towerCount(g) { return g.towers.filter(t => t.type !== 'estacas').length; }
   function allowed(g, type) {
     const r = g.rules;
+    if (g.cfg.types && !g.cfg.types.includes(type)) return 'Abre no nível ' + TOWERS[type].unlock;
     if (r.noTypes.includes(type)) return 'Não é permitido neste desafio';
     if (r.onlyTypes && !r.onlyTypes.includes(type)) return 'Não é permitido neste desafio';
     if (type !== 'estacas' && towerCount(g) >= r.maxTowers) return 'Limite de ' + r.maxTowers + ' defesas';
@@ -254,9 +324,10 @@
     if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return { ok: false, why: '' };
     const i = r * COLS + c;
     if (i === ENTRY || i === EXIT) return { ok: false, why: 'A entrada e a caverna têm de ficar livres' };
-    if (g.grid[i]) return { ok: false, why: 'Esta casa está ocupada' };
+    if (g.grid[i] || g.traps[i]) return { ok: false, why: 'Esta casa está ocupada' };
     const na = allowed(g, type); if (na) return { ok: false, why: na };
     if (g.bones < costOf(g, type)) return { ok: false, why: 'Faltam ossos' };
+    if (TOWERS[type].kind === 'trap') return { ok: true }; // o fosso não bloqueia o caminho
     for (const e of g.enemies) {
       if (e.fly) continue;
       if (cellOf(e.x, e.y) === i || e.tc + e.tr * COLS === i) return { ok: false, why: 'Há um animal nessa casa' };
@@ -278,25 +349,33 @@
     if (!p.ok) return p;
     const cost = costOf(g, type);
     const t = { id: g.nextId++, type, c, r, lv: 0, spec: null, cd: 0, invested: cost, phase: g.phase, target: 'primeiro', buff: 0, rateBuff: 0, aim: 0 };
-    g.grid[r * COLS + c] = t; g.towers.push(t); g.bones -= cost;
+    if (TOWERS[type].kind === 'trap') g.traps[r * COLS + c] = t; else g.grid[r * COLS + c] = t;
+    g.towers.push(t); g.bones -= cost;
     g.fields = computeFields(g.grid);
     g.events.push({ t: 'build', type });
     return { ok: true, tower: t };
   }
 
-  function upgradeCost(t) {
+  // custo do próximo nível; null se já está no máximo (ou se o nível ainda não abriu)
+  function upgradeCost(g, t) {
     const d = TOWERS[t.type];
-    if (t.lv < d.lv.length - 1) return d.lv[t.lv + 1].c;
+    if (t.lv < d.lv.length - 1 && t.lv < g.cfg.maxLv) return d.lv[t.lv + 1].c;
+    return null;
+  }
+  function lockedNext(g, t) { // o próximo nível existe mas ainda está fechado
+    const d = TOWERS[t.type];
+    if (t.lv < d.lv.length - 1 && t.lv >= g.cfg.maxLv) return 'Nível ' + (t.lv + 2) + ' abre no nível 3 da aventura';
+    if (t.lv === d.lv.length - 1 && d.specs.length && !t.spec && !g.cfg.specs) return 'Especializações abrem no nível 5 da aventura';
     return null;
   }
   function upgrade(g, t) {
-    const c = upgradeCost(t);
+    const c = upgradeCost(g, t);
     if (c == null || g.bones < c) return false;
     g.bones -= c; t.invested += c; t.lv++; g.events.push({ t: 'upgrade', c: t.c, r: t.r, txt: 'Nível ' + (t.lv + 1) + '!' }); g.fx.push({ k: 'evolui', x: t.c, y: t.r, t: 0, life: .9, lv: t.lv }); return true;
   }
   function specialize(g, t, id) {
     const d = TOWERS[t.type];
-    if (t.spec || t.lv !== d.lv.length - 1) return false;
+    if (t.spec || t.lv !== d.lv.length - 1 || !g.cfg.specs) return false;
     const s = d.specs.find(x => x.id === id);
     if (!s || g.bones < s.c) return false;
     g.bones -= s.c; t.invested += s.c; t.spec = id; g.events.push({ t: 'upgrade', c: t.c, r: t.r, txt: s.n + '!' }); g.fx.push({ k: 'evolui', x: t.c, y: t.r, t: 0, life: 1.1, lv: 3 }); return true;
@@ -304,7 +383,7 @@
   function sellValue(g, t) { return t.phase === g.phase && g.state === 'build' ? t.invested : Math.floor(t.invested * 0.7); }
   function sell(g, t) {
     g.bones += sellValue(g, t);
-    g.grid[t.r * COLS + t.c] = null;
+    if (g.traps[t.r * COLS + t.c] === t) g.traps[t.r * COLS + t.c] = null; else g.grid[t.r * COLS + t.c] = null;
     g.towers = g.towers.filter(x => x !== t);
     g.fields = computeFields(g.grid);
     g.events.push({ t: 'sell' });
@@ -318,11 +397,15 @@
     s.targets = s.targets || 1; s.shots = s.shots || 1;
     switch (t.spec) {
       case 'dupla': s.targets = 2; break;
-      case 'fogo': s.burn = 8; break;
+      case 'fogo': s.burn = 20; break;
       case 'grande': s.range += .6; s.dps *= 1.5; s.pulse *= 1.6; break;
-      case 'tochas': s.slow = .65; break;
+      case 'tochas': s.slow = .7; break;
+      case 'buraco': s.radius = 1; break;
+      case 'veneno': s.bleed = 35; s.bleedT = 4; break;
+      case 'pesada': s.root = 1.6; s.dmg *= 3; break;
+      case 'larga': s.area = 1.6; s.targets = 2; break;
       case 'avalanche': s.targets = 3; s.splash = 1.3; s.frags = 0; break;
-      case 'atordoa': s.stun = 1; break;
+      case 'atordoa': s.stun = 1.2; break;
       case 'rapida': s.rate *= 2; break;
       case 'certeira': s.dmg *= 5; s.shots = 1; s.targets = 1; s.pierce = 3; s.fast = 1; s.range += .8; break;
     }
@@ -331,10 +414,12 @@
       if (s.dmg) s.dmg *= 1 + b;
       if (s.dps) s.dps *= 1 + b;
       if (s.pulse) s.pulse *= 1 + b;
-      s.range *= 1 + b * .4;
+      if (s.range) s.range *= 1 + b * .4;
+      if (s.bleed) s.bleed *= 1 + b;
       if (s.rate) s.rate *= (1 + (t.rateBuff || 0)) * g.rules.towerRate;
+      if (s.reload) s.reload /= (1 + (t.rateBuff || 0)) * g.rules.towerRate;
     }
-    if (d.kind === 'buff') { s.reach = t.spec === 'espiritos' ? 2 : 1; s.rateBuff = t.spec === 'ritmo' ? .25 : 0; }
+    if (d.kind === 'buff') { s.reach = t.spec === 'espiritos' ? 2 : 1; s.rateBuff = t.spec === 'ritmo' ? .3 : 0; }
     return s;
   }
 
@@ -354,7 +439,7 @@
 
   /* ---------- ondas: começar ---------- */
   function canCallNext(g) {
-    if (g.over || g.wave >= TOTAL_WAVES) return false;
+    if (g.over || g.wave >= g.total) return false;
     if (g.state === 'build') return true;
     const last = g.active[g.active.length - 1];
     return last && last.idx >= last.w.spawns.length;
@@ -466,7 +551,10 @@
       while (aw.idx < aw.w.spawns.length && aw.w.spawns[aw.idx].t <= aw.t) { spawn(g, aw.w.spawns[aw.idx], aw); aw.idx++; }
     }
     // estados
-    for (const e of g.enemies) { e.slow = 0; if (e.hit > 0) e.hit -= dt; }
+    for (const e of g.enemies) {
+      e.slow = 0; if (e.hit > 0) e.hit -= dt;
+      if (e.netT > 0) { e.netT -= dt; e.slow = e.netSlow; }
+    }
     // fogueiras (aura)
     for (const t of g.towers) {
       if (t.type !== 'fogueira') continue;
@@ -479,9 +567,10 @@
     // movimento
     for (const e of g.enemies) {
       if (e.hp <= 0) continue;
-      if (e.burn > 0) { e.burn -= dt; damage(g, e, e.burnDps * dt, false); }
+      if (e.burn > 0) { e.burn -= dt; damage(g, e, e.burnDps * dt, false); if (e.burn <= 0) e.burnDps = 0; }
       if (e.stun > 0) { e.stun -= dt; continue; }
-      let step = e.spd * g.rules.enemySpeed * (1 - e.slow) * dt;
+      e.charging = ENEMIES[e.type].charge && e.hp < e.maxhp / 2;
+      let step = e.spd * g.rules.enemySpeed * (e.charging ? 1.9 : 1 - e.slow) * dt;
       if (e.fly) {
         const dx = e.tx - e.x, dy = e.ty - e.y, L = Math.hypot(dx, dy);
         if (L <= step) { e.x = e.tx; e.y = e.ty; e.arrived = true; }
@@ -511,17 +600,18 @@
       if (e.arrived) {
         const E = ENEMIES[e.type];
         e.hp = 0; e.stole = true;
-        g.meat = Math.max(0, g.meat - E.meat);
-        const aw = g.active.find(a => a.n === e.wave); if (aw) aw.lost += E.meat; else { const r = g.results.find(x => x.n === e.wave); if (r) r.lost += E.meat; }
-        g.events.push({ t: 'steal', meat: E.meat });
+        g.lives = Math.max(0, g.lives - 1);
+        const aw = g.active.find(a => a.n === e.wave); if (aw) aw.lost += 1; else { const r = g.results.find(x => x.n === e.wave); if (r) r.lost += 1; }
+        g.events.push({ t: 'steal', type: e.type, lives: g.lives });
       }
     }
     // ataques
     const fire = (t, s, d, e) => {
       let dmg = s.dmg;
       if (e.fly && d.airMult) dmg *= d.airMult;
-      const p = { k: d.kind, x: t.c, y: t.r - .35, sx: t.c, sy: t.r - .35, e, tx: e.x, ty: e.y, spd: d.kind === 'pedra' ? 5 : s.fast ? 13 : 9,
-        dmg, splash: s.splash, burn: s.burn, stun: s.stun, frags: s.frags || 0, lv: t.lv, spec: t.spec, air: !!d.air };
+      const p = { k: d.kind, x: t.c, y: t.r - .35, sx: t.c, sy: t.r - .35, e, tx: e.x, ty: e.y, spd: d.kind === 'pedra' ? 5 : d.kind === 'rede' ? 6 : s.fast ? 13 : 9,
+        dmg, splash: s.splash, burn: s.burn, stun: s.stun, frags: s.frags || 0, lv: t.lv, spec: t.spec, air: !!d.air,
+        net: s.net, area: s.area, root: s.root };
       if (s.pierce) {
         const dx = e.x - p.x, dy = e.y - p.y, L = Math.hypot(dx, dy) || 1;
         Object.assign(p, { straight: true, vx: dx / L, vy: dy / L, left: s.range + 1.5, hits: [], pierce: s.pierce, e: null });
@@ -534,6 +624,21 @@
       if (t.fireT > 0) t.fireT -= dt;
       if (d.kind === 'buff' || d.kind === 'wall') continue;
       const s = stats(g, t);
+      if (d.kind === 'trap') { // fosso: dispara quando um animal passa por cima
+        t.cd -= dt; if (t.cd > 0) continue;
+        const R = s.radius || .45;
+        const vic = g.enemies.filter(e => !e.fly && e.hp > 0 && Math.abs(e.x - t.c) <= R && Math.abs(e.y - t.r) <= R);
+        if (!vic.length) continue;
+        for (const e of (s.radius ? vic : vic.slice(0, 1))) {
+          damage(g, e, s.dmg, true);
+          e.stun = Math.max(e.stun, e.type === 'mamute' ? s.hold / 2 : s.hold);
+          if (s.bleed) { e.burn = Math.max(e.burn, s.bleedT || 3); e.burnDps = Math.max(e.burnDps, s.bleed); }
+        }
+        t.cd = s.reload; t.fireT = .35;
+        g.fx.push({ k: 'snap', x: t.c, y: t.r, t: 0, life: .5, r: R });
+        g.events.push({ t: 'shot', k: 'trap' });
+        continue;
+      }
       if (d.kind === 'aura') { // labaredas da fogueira
         if (!s.pulse) continue;
         t.cd -= dt; if (t.cd > 0) continue;
@@ -571,7 +676,7 @@
       for (const e of g.enemies) { if (e.hp <= 0) continue; const dd = Math.hypot(e.x - 4, e.y - 12.9); if (dd < bd) { bd = dd; best = e; } }
       if (best) {
         g.ugo.cd = 1 / g.rules.ugoRate;
-        g.projs.push({ k: 'pedrinha', x: 3.4, y: 12.8, sx: 3.4, sy: 12.8, e: best, tx: best.x, ty: best.y, spd: 8, dmg: 8 * g.rules.ugoMult });
+        g.projs.push({ k: 'pedrinha', x: 3.4, y: 12.8, sx: 3.4, sy: 12.8, e: best, tx: best.x, ty: best.y, spd: 9, dmg: 16 * g.rules.ugoMult });
       }
     }
     // projéteis
@@ -594,7 +699,7 @@
           if (e.hp <= 0 || (e.fly && !p.air) || p.hits.includes(e.id)) continue;
           if (Math.hypot(e.x - p.x, e.y - p.y) < .42) {
             p.hits.push(e.id); damage(g, e, p.dmg, true);
-            if (p.burn) { e.burn = 3; e.burnDps = p.burn; }
+            if (p.burn) { e.burn = 4; e.burnDps = Math.max(e.burnDps, p.burn); }
             if (p.hits.length > p.pierce) { p.done = true; break; }
           }
         }
@@ -607,9 +712,18 @@
       if (L <= st || L < .15) {
         p.done = true;
         if (p.k === 'pedra') land(p);
+        else if (p.k === 'rede') { // a rede cai: abranda (e prende) quem estiver por baixo
+          const hit = p.area ? g.enemies.filter(e => e.hp > 0 && (!e.fly || p.air) && Math.hypot(e.x - p.tx, e.y - p.ty) <= p.area) : (p.e && p.e.hp > 0 ? [p.e] : []);
+          for (const e of hit) {
+            damage(g, e, p.dmg, false);
+            e.netT = 2.2; e.netSlow = Math.max(e.netT > 0 ? e.netSlow || 0 : 0, p.net);
+            if (p.root) e.stun = Math.max(e.stun, e.type === 'mamute' ? p.root / 2 : p.root);
+          }
+          g.fx.push({ k: 'redefx', x: p.tx, y: p.ty, r: p.area || .45, t: 0, life: .5 });
+        }
         else if (p.e && p.e.hp > 0) {
           damage(g, p.e, p.dmg, true);
-          if (p.burn) { p.e.burn = 3; p.e.burnDps = p.burn; }
+          if (p.burn) { p.e.burn = 4; p.e.burnDps = Math.max(p.e.burnDps, p.burn); }
         }
       } else { p.x += dx / L * st; p.y += dy / L * st; }
     }
@@ -633,18 +747,18 @@
       }
     }
     g.active = g.active.filter(a => !a.done);
-    if (g.meat <= 0) { finish(g, false); return; }
+    if (g.lives <= 0) { finish(g, false); return; }
     if (!g.active.length && g.state === 'wave') {
-      if (g.wave >= TOTAL_WAVES) { finish(g, true); return; }
+      if (g.wave >= g.total) { finish(g, true); return; }
       g.state = 'build'; g.phase++;
     }
   }
 
   function finish(g, won) {
     g.over = true; g.won = won;
-    if (won) g.score += 1000 + g.meat * 100;
+    if (won) g.score += 1000 + g.lives * 500;
     g.results.sort((a, b) => a.n - b.n);
-    g.stars = won ? (g.meat >= 18 ? 3 : g.meat >= 10 ? 2 : 1) : 0;
+    g.stars = won ? g.lives : 0;
     g.events.push({ t: won ? 'win' : 'lose' });
   }
 
@@ -668,6 +782,7 @@
   function previewPath(g, c, r, type) {
     const p = canPlace(g, c, r, type);
     const i = r * COLS + c;
+    if (TOWERS[type] && TOWERS[type].kind === 'trap') return { ok: p.ok, why: p.why }; // o fosso não muda o caminho
     if (!p.ok && (p.why === '' || g.grid[i] || /caminho|animal|entrada/.test(p.why))) return { ok: false, why: p.why };
     g.grid[i] = { type: 'estacas' };
     const f = computeFields(g.grid);
@@ -684,15 +799,15 @@
 
   function resultSquares(g) {
     const out = [];
-    for (let n = 1; n <= TOTAL_WAVES; n++) {
+    for (let n = 1; n <= g.total; n++) {
       const r = g.results.find(x => x.n === n);
-      out.push(!r ? 'x' : r.lost === 0 ? 'g' : r.lost <= 2 ? 'y' : 'r');
+      out.push(!r ? 'x' : r.lost === 0 ? 'g' : r.lost === 1 ? 'y' : 'r');
     }
     return out;
   }
 
   root.UgoCore = {
-    COLS, ROWS, N, ENTRY, EXIT, TOTAL_WAVES, TOWERS, TOWER_ORDER, ENEMIES, ENEMY_ORDER, CHALLENGES, DAILY_RULES,
+    COLS, ROWS, N, ENTRY, EXIT, TOTAL_WAVES, LIVES, LEVELS, LEVEL_NAMES, levelConfig, levelUnlocks, lockedNext, TOWERS, TOWER_ORDER, ENEMIES, ENEMY_ORDER, CHALLENGES, DAILY_RULES,
     rng, hashStr, dayKey, dayNumber, dailyConfig, challengeConfig, freeConfig, newGame, canPlace, place, upgrade, upgradeCost,
     specialize, sell, sellValue, stats, costOf, allowed, startWave, canCallNext, update, grito, currentPath, pathLength, previewPath, remainingCount, resultSquares, applyBuffs, computeFields
   };
