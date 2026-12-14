@@ -144,6 +144,7 @@
   /* ---------- ligações e partilha ---------- */
   function baseUrl() {
     if (!/^https?:$/.test(location.protocol)) return '';
+    try { if (window.top !== window.self) return ''; } catch (e) { return ''; } // dentro de outra página: sem link
     return location.origin + location.pathname;
   }
   function linkFor(code) { const b = baseUrl(); return b ? '\n' + b + '#' + code : ''; }
