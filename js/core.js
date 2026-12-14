@@ -366,7 +366,8 @@
   // força de cada onda no modo infinito: os animais ficam mais resistentes e dão menos ossos
   function infWaveCfg(c, n) {
     const L = infLevelOf(n);
-    return { ...c, enemies: ENEMY_ORDER.filter(e => ENEMIES[e].from <= L), nScale: .7, nQuad: .012, hpMul: 1 + .03 * n, wander: Math.min(.45, .12 + .012 * n) };
+    const first = n === (L - 1) * WAVES_PER_LEVEL + 1; // os animais novos do nível só vêm a partir da 2.ª onda: dá tempo de construir a defesa nova
+    return { ...c, enemies: ENEMY_ORDER.filter(e => ENEMIES[e].from < L || (ENEMIES[e].from === L && !first)), nScale: .7, nQuad: .012, hpMul: 1 + .03 * n, wander: Math.min(.45, .12 + .012 * n) };
   }
   function ensureWaves(g) {
     if (isFinite(g.total)) return;
