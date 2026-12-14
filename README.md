@@ -52,7 +52,24 @@ São só ficheiros estáticos (HTML, CSS, JS e SVG), sem build nem dependências
 - **Netlify / Cloudflare Pages / Vercel:** importa o repositório, deixa o comando de build vazio e usa `.` como pasta de publicação.
 - **Qualquer servidor:** copia a pasta inteira para lá.
 
-Para testar localmente:
+### Docker
+
+```bash
+docker compose up -d --build
+```
+
+O jogo fica em http://localhost:8080. Para parar, usa `docker compose down`.
+
+Sem Compose:
+
+```bash
+docker build -t caverna-ugo .
+docker run -d -p 8080:80 --name caverna-ugo caverna-ugo
+```
+
+A imagem usa nginx (`docker/nginx.conf`) e serve apenas os ficheiros do jogo.
+
+Para testar localmente sem Docker:
 
 ```bash
 npm start
