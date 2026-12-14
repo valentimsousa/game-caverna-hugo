@@ -26,49 +26,49 @@
   /* ---------- defesas ---------- */
   const TOWERS = {
     cacador: {
-      n: 'Caçador', cost: 50, kind: 'lanca', air: false, unlock: 1,
+      bom: 'Bom contra pele grossa (lança pesada que atravessa)', n: 'Caçador', cost: 50, kind: 'lanca', air: false, unlock: 1,
       lv: [{ dmg: 14, rate: 1.2, range: 2.8, t: 'Atira uma lança de cada vez' },
         { c: 55, dmg: 30, rate: 1.4, range: 3.1, fast: 1, t: 'Sobe ao palanque: lança pesada, o dobro do dano' },
         { c: 100, dmg: 48, rate: 1.6, range: 3.4, fast: 1, pierce: 2, t: 'Torre de caça: a lança atravessa 3 animais' }],
       specs: [{ id: 'dupla', n: 'Lança Dupla', d: 'Atira 2 lanças a 2 animais', c: 170 }, { id: 'fogo', n: 'Lança de Fogo', d: 'Lança em chamas: queima 4 s', c: 180 }]
     },
     fogueira: {
-      n: 'Fogueira', cost: 70, kind: 'aura', air: false, unlock: 1,
+      bom: 'Bom contra pele grossa e couraça: o fogo ignora-as. Abranda', n: 'Fogueira', cost: 70, kind: 'aura', air: false, unlock: 1,
       lv: [{ dps: 10, slow: .3, range: 1.5, t: 'Chamas que queimam e abrandam' },
         { c: 60, dps: 22, slow: .4, range: 1.7, t: 'Fogo alto a deitar faíscas: o dobro do calor' },
         { c: 110, dps: 34, slow: .45, range: 1.9, pulse: 50, t: 'Altar de fogo: explode em labaredas a cada 2,5 s' }],
       specs: [{ id: 'grande', n: 'Grande Fogueira', d: 'Maior, mais quente e labaredas fortes', c: 170 }, { id: 'tochas', n: 'Tochas', d: 'Tochas à volta: abranda 70%', c: 150 }]
     },
     fosso: {
-      n: 'Fosso', cost: 35, kind: 'trap', air: false, unlock: 2,
+      bom: 'Bom contra gigantes e pele grossa: um golpe enorme', n: 'Fosso', cost: 35, kind: 'trap', air: false, unlock: 2,
       lv: [{ dmg: 35, hold: .8, reload: 3, t: 'Armadilha no caminho: fere e prende quem cai' },
         { c: 45, dmg: 70, hold: 1.1, reload: 2.3, t: 'Mais estacas: fere o dobro e prende mais tempo' },
         { c: 80, dmg: 110, hold: 1.4, reload: 1.8, bleed: 15, t: 'Estacas afiadas: fazem sangrar' }],
       specs: [{ id: 'buraco', n: 'Grande Buraco', d: 'Apanha todos os animais à volta', c: 140 }, { id: 'veneno', n: 'Estacas Venenosas', d: 'Veneno forte durante 4 s', c: 130 }]
     },
     bruto: {
-      n: 'Bruto das Pedras', cost: 90, kind: 'pedra', air: false, unlock: 3,
+      bom: 'Bom contra grupos e pele grossa', n: 'Bruto das Pedras', cost: 90, kind: 'pedra', air: false, unlock: 3,
       lv: [{ dmg: 30, rate: .5, range: 2.2, splash: .9, t: 'Atira uma pedra que esmaga um grupo' },
         { c: 75, dmg: 60, rate: .55, range: 2.4, splash: 1.05, t: 'Pedregulho gigante: o dobro do dano' },
         { c: 130, dmg: 95, rate: .6, range: 2.6, splash: 1.2, frags: 3, t: 'O pedregulho parte-se em 3 lascas ao cair' }],
       specs: [{ id: 'avalanche', n: 'Avalanche', d: 'Atira 3 pedregulhos de uma vez', c: 200 }, { id: 'atordoa', n: 'Pancada', d: 'Onda de choque: atordoa 1,2 s', c: 170 }]
     },
     arqueira: {
-      n: 'Arqueira', cost: 80, kind: 'flecha', air: true, airMult: 2, unlock: 4,
+      bom: 'Boa contra aves e bandos ligeiros; fraca contra pele grossa', n: 'Arqueira', cost: 80, kind: 'flecha', air: true, airMult: 2, unlock: 4,
       lv: [{ dmg: 14, rate: 1.2, range: 3.4, t: 'Atira uma flecha de cada vez. Acerta nos voadores' },
         { c: 65, dmg: 16, rate: 1.4, range: 3.7, shots: 2, t: 'Rajada: 2 flechas seguidas' },
         { c: 110, dmg: 19, rate: 1.5, range: 4, shots: 3, targets: 2, t: 'Leque: rajadas de 3 flechas a 2 animais' }],
       specs: [{ id: 'rapida', n: 'Flechas Rápidas', d: 'Dispara o dobro das rajadas', c: 180 }, { id: 'certeira', n: 'Flecha Certeira', d: 'Uma flecha enorme que atravessa tudo', c: 180 }]
     },
     redeira: {
-      n: 'Redeira', cost: 75, kind: 'rede', air: true, unlock: 6,
+      bom: 'Boa contra aves e animais rápidos: abranda e prende', n: 'Redeira', cost: 75, kind: 'rede', air: true, unlock: 6,
       lv: [{ dmg: 6, rate: .7, range: 2.8, net: .5, area: 0, t: 'Atira redes: abranda 50%, também voadores' },
         { c: 55, dmg: 12, rate: .8, range: 3, net: .55, area: .8, t: 'Rede grande: apanha um grupo inteiro' },
         { c: 90, dmg: 20, rate: .9, range: 3.2, net: .6, area: 1, root: .7, t: 'Rede de pedras: prende os animais no sítio' }],
       specs: [{ id: 'pesada', n: 'Rede Pesada', d: 'Prende 1,6 s e fere o triplo', c: 150 }, { id: 'larga', n: 'Rede Larga', d: 'Redes enormes a 2 grupos', c: 150 }]
     },
     xama: {
-      n: 'Xamã', cost: 100, kind: 'buff', unlock: 8,
+      bom: 'Dá força às defesas vizinhas', n: 'Xamã', cost: 100, kind: 'buff', unlock: 8,
       lv: [{ buff: .25, t: 'O tambor dá +25% às defesas vizinhas' }, { c: 90, buff: .4, t: 'Tambor de guerra: +40%' }, { c: 130, buff: .6, t: 'Espíritos: +60% às vizinhas' }],
       specs: [{ id: 'ritmo', n: 'Ritmo', d: 'Também +30% cadência', c: 170 }, { id: 'espiritos', n: 'Espíritos', d: 'Chega a 2 casas', c: 180 }]
     },
@@ -238,20 +238,20 @@
   /* ---------- animais ---------- */
   const ENEMIES = {
     lobo:   { n: 'Lobo', hp: 28, bite: 5, spd: 1.45, armor: 0, bones: 4, size: .85, gap: .45, from: 1 },
-    javali: { n: 'Javali', hp: 90, bite: 9, spd: 1.15, armor: .2, bones: 6, size: .9, gap: .9, from: 2 },
+    javali: { n: 'Javali', hp: 90, pele: 3, bite: 9, spd: 1.15, armor: .2, bones: 6, size: .9, gap: .9, from: 2 },
     hiena:  { n: 'Hiena', hp: 42, bite: 6, spd: 1.9, armor: 0, bones: 5, size: .85, gap: .35, from: 3 },
     abutre: { n: 'Abutre', hp: 48, bite: 5, spd: 1.3, armor: 0, bones: 5, size: 1.2, fly: true, gap: 1, from: 4 },
-    tigre:  { n: 'Tigre dentes-de-sabre', hp: 75, bite: 10, spd: 1.5, armor: 0, bones: 7, size: 1, jump: true, gap: 1, from: 5 },
+    tigre:  { n: 'Tigre dentes-de-sabre', hp: 75, pele: 3, bite: 10, spd: 1.5, armor: 0, bones: 7, size: 1, jump: true, gap: 1, from: 5 },
     corvo:  { n: 'Corvo', hp: 20, bite: 3, spd: 1.65, armor: 0, bones: 2, size: .8, fly: true, gap: .28, from: 6 },
-    urso:   { n: 'Urso das cavernas', hp: 220, bite: 16, spd: .8, armor: .5, bones: 11, size: 1.15, gap: 1.5, from: 7 },
-    rinoceronte: { n: 'Rinoceronte-lanudo', hp: 340, bite: 22, spd: .85, armor: .35, bones: 15, size: 1.3, gap: 1.8, charge: true, from: 9 },
-    mamute: { n: 'Mamute', hp: 700, bite: 45, spd: .5, armor: .3, bones: 60, size: 1.6, boss: true, gap: 3, from: 5 },
+    urso:   { n: 'Urso das cavernas', hp: 220, pele: 8, bite: 16, spd: .8, armor: .5, bones: 11, size: 1.15, gap: 1.5, from: 7 },
+    rinoceronte: { n: 'Rinoceronte-lanudo', hp: 340, pele: 10, bite: 22, spd: .85, armor: .35, bones: 15, size: 1.3, gap: 1.8, charge: true, from: 9 },
+    mamute: { n: 'Mamute', hp: 700, pele: 12, bite: 45, spd: .5, armor: .3, bones: 60, size: 1.6, boss: true, gap: 3, from: 5 },
     // chefes do modo infinito, cada um com a sua mecânica (from: 99 = nunca aparecem nas ondas normais)
-    rasga: { n: 'Rasga-Tudo', hp: 480, bite: 30, spd: .75, armor: .35, bones: 40, size: 1.55, boss: true, wrecker: true, spr: 'javali', gap: 3, from: 99 },
-    maeursa: { n: 'Mãe-Ursa', hp: 950, bite: 30, spd: .55, armor: .45, bones: 50, size: 1.6, boss: true, mother: true, spr: 'urso', gap: 3, from: 99 },
-    cria: { n: 'Cria de urso', hp: 70, bite: 6, spd: 1.35, armor: .15, bones: 2, size: .7, spr: 'urso', gap: .4, from: 99 },
+    rasga: { n: 'Rasga-Tudo', hp: 480, pele: 8, bite: 30, spd: .75, armor: .35, bones: 40, size: 1.55, boss: true, wrecker: true, spr: 'javali', gap: 3, from: 99 },
+    maeursa: { n: 'Mãe-Ursa', hp: 950, pele: 10, bite: 30, spd: .55, armor: .45, bones: 50, size: 1.6, boss: true, mother: true, spr: 'urso', gap: 3, from: 99 },
+    cria: { n: 'Cria de urso', hp: 70, pele: 2, bite: 6, spd: 1.35, armor: .15, bones: 2, size: .7, spr: 'urso', gap: .4, from: 99 },
     abutrerei: { n: 'Abutre-rei', hp: 560, bite: 20, spd: .6, armor: .1, bones: 45, size: 1.9, boss: true, fly: true, caller: true, spr: 'abutre', gap: 3, from: 99 },
-    tigrerei: { n: 'Tigre-rei', hp: 680, bite: 25, spd: 1.2, armor: .2, bones: 45, size: 1.5, boss: true, kingjump: true, spr: 'tigre', gap: 3, from: 99 }
+    tigrerei: { n: 'Tigre-rei', hp: 680, pele: 5, bite: 25, spd: 1.2, armor: .2, bones: 45, size: 1.5, boss: true, kingjump: true, spr: 'tigre', gap: 3, from: 99 }
   };
   const ENEMY_ORDER = ['lobo', 'javali', 'hiena', 'tigre', 'urso', 'rinoceronte', 'abutre', 'corvo', 'mamute', 'rasga', 'maeursa', 'abutrerei', 'tigrerei'];
   // no modo infinito vem um chefe a cada 6 ondas, sempre por esta ordem (e depois mais de um)
@@ -349,7 +349,7 @@
   }
   /* ---------- ameaças especiais das ondas (modo infinito): obrigam a escolher bem os tipos e as melhorias ---------- */
   const TRACOS = {
-    couraca: { n: 'Couraça', d: 'Animais blindados: lanças, flechas e o Fosso fazem pouco. Usa fogo, redes e defesas melhoradas.', curta: 'Usa fogo, redes e defesas melhoradas.', from: 3 },
+    couraca: { n: 'Couraça', d: 'Animais blindados: flechas e golpes pequenos quase não entram. Usa fogo e golpes fortes (Bruto, Fosso, lanças pesadas).', curta: 'Usa fogo e golpes fortes.', from: 3 },
     pressa: { n: 'Pressa', d: 'Animais muito rápidos: abranda-os com Fogueiras e Redeiras e alonga o labirinto.', curta: 'Abranda-os com Fogueiras e Redeiras.', from: 4 },
     gigantes: { n: 'Gigantes', d: 'Poucos animais, mas enormes: precisas de dano forte num só alvo (Caçador e Arqueira melhorados).', curta: 'Precisas de muito dano num só alvo.', from: 5 },
     manada: { n: 'Manada', d: 'Muitos animais mais fracos: o dano em área do Bruto e da Fogueira resolve.', curta: 'Dano em área: Bruto e Fogueira.', from: 3 },
@@ -675,8 +675,8 @@
       case 'certeira': s.dmg *= 5; s.shots = 1; s.targets = 1; s.pierce = 3; s.fast = 1; s.range += .8; break;
     }
     const M = g.mods;
-    if (M) { // cartas e melhorias permanentes
-      const dm = (M.dmg[t.type] || 1) * M.allDmg;
+    if (M) { // cartas e melhorias permanentes (e a tribo variada)
+      const dm = (M.dmg[t.type] || 1) * M.allDmg * (1 + (g.vari || 0));
       if (s.dmg) s.dmg *= dm; if (s.dps) s.dps *= dm; if (s.pulse) s.pulse *= dm; if (s.bleed) s.bleed *= dm;
       if (M.shots[t.type] && s.shots) s.shots += M.shots[t.type];
       if (M.reload[t.type] && s.reload) s.reload *= M.reload[t.type];
@@ -706,7 +706,10 @@
     return s;
   }
 
+  // tribo variada: cada tipo diferente de defesa (a funcionar) dá +6% de dano a todas, até +36%
+  function variedade(g) { const n = new Set(g.towers.filter(t => t.type !== 'estacas' && !t.broken).map(t => t.type)).size; return Math.min(.36, .06 * Math.max(0, n - 1)); }
   function applyBuffs(g) {
+    g.vari = variedade(g);
     for (const t of g.towers) { t.buff = 0; t.rateBuff = 0; }
     for (const x of g.towers) {
       if (x.type !== 'xama' || x.broken) continue;
@@ -753,7 +756,7 @@
   function spawn(g, s, aw) {
     const E = ENEMIES[s.type];
     const hp = E.hp * s.hpMul;
-    const e = { id: g.nextId++, type: s.type, hp, maxhp: hp, spd: E.spd * (s.spdMul || 1), armor: Math.min(.85, E.armor + (s.arm || 0)), armored: !!s.arm, fly: !!E.fly, wave: aw.n, wander: !!s.wander, bite: E.bite * Math.sqrt(s.hpMul) * (s.arm ? 1.25 : 1), biteCd: .6,
+    const e = { id: g.nextId++, type: s.type, hp, maxhp: hp, spd: E.spd * (s.spdMul || 1), armor: Math.min(.85, E.armor + (s.arm ? .25 : 0)), pele: (E.pele || 0) + (s.arm ? 8 : 0), armored: !!s.arm, fly: !!E.fly, wave: aw.n, wander: !!s.wander, bite: E.bite * Math.sqrt(s.hpMul) * (s.arm ? 1.25 : 1), biteCd: .6,
       x: 4, y: -.5, tc: 4, tr: 0, jump: E.jump ? 1 : 0, slow: 0, stun: 0, burn: 0, burnDps: 0, dir: 1, dist: 99, hit: 0 };
     if (e.fly) { e.x = .5 + s.x * 7; e.y = -1; e.tx = 4; e.ty = 13.1; }
     e.hpMul = s.hpMul; e.boss = !!E.boss;
@@ -764,7 +767,7 @@
   // crias da Mãe-Ursa e corvos do Abutre-rei: nascem onde está o chefe e contam para a mesma onda
   function spawnFrom(g, p, type, k) {
     const E = ENEMIES[type], hp = E.hp * p.hpMul;
-    const e = { id: g.nextId++, type, hp, maxhp: hp, spd: E.spd, armor: E.armor, fly: !!E.fly, wave: p.wave, bite: E.bite * Math.sqrt(p.hpMul), biteCd: .8, hpMul: p.hpMul,
+    const e = { id: g.nextId++, type, hp, maxhp: hp, spd: E.spd, armor: E.armor, pele: E.pele || 0, fly: !!E.fly, wave: p.wave, bite: E.bite * Math.sqrt(p.hpMul), biteCd: .8, hpMul: p.hpMul,
       x: p.x + Math.cos(k * 2.1) * .3, y: p.y + Math.sin(k * 2.1) * .3, tc: p.tc, tr: p.tr, jump: 0, slow: 0, stun: .3, burn: 0, burnDps: 0, dir: p.dir, dist: p.dist, hit: 0 };
     if (e.fly) { e.tx = 4; e.ty = 13.1; }
     g.enemies.push(e);
@@ -807,7 +810,10 @@
 
   function damage(g, e, dmg, phys) {
     if (e.hp <= 0) return;
-    if (phys) dmg *= 1 - e.armor;
+    if (phys) { // couro: tira uma parte do golpe e a pele grossa ainda desconta um valor fixo a cada golpe (as flechas pequenas quase não entram)
+      const d0 = dmg, d1 = d0 * (1 - e.armor); dmg = Math.max(d0 * .1, d1 - (e.pele || 0));
+      if (e.pele && dmg < d1 * .5 && g.time - (e.tinkAt || -9) > .8) { e.tinkAt = g.time; g.events.push({ t: 'tink', x: e.x, y: e.y }); }
+    }
     e.hp -= dmg; e.hit = .12;
     if (ENEMIES[e.type].mother && e.calls > 0 && e.hp > 0 && e.hp < e.maxhp * e.calls / 3) { // ferida: chama 3 crias
       e.calls--; for (let k = 0; k < 3; k++) spawnFrom(g, e, 'cria', k);
@@ -1198,7 +1204,7 @@
     COLS, ROWS, N, ENTRY, EXIT, TOTAL_WAVES, LIVES, LEVELS, LEVEL_NAMES, levelConfig, levelUnlocks, maxTowersAt, towerCount, lockedNext, makeCarry, levelBonus, TOWERS, TOWER_ORDER, ENEMIES, ENEMY_ORDER, CHALLENGES, DAILY_RULES,
     TRACOS, TRACO_ORDER, CHEFES, CLIMAS, CLIMA_ORDER, HEROIS, HEROI_ORDER, WAVES_PER_LEVEL, infLevelOf, infiniteConfig, rng, hashStr, dayKey, dayNumber, dailyConfig, challengeConfig, freeConfig, newGame, canPlace, place, upgrade, upgradeCost,
     PERM, permCost, CARDS, cardChoices, applyCard, gritoMax, dentesGanhos, MISSOES, dailyMissions,
-    poder, poderMax,
+    poder, poderMax, variedade,
     specialize, sell, sellValue, maxHpOf, hpFrac, towerEff, repairCost, repair, repairAll, repairAllCost, damagedTowers, TOWER_HP, stats, costOf, allowed, startWave, canCallNext, update, grito, currentPath, pathLength, previewPath, remainingCount, resultSquares, applyBuffs, computeFields
   };
 })(typeof window !== 'undefined' ? window : globalThis);

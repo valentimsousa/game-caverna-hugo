@@ -107,8 +107,9 @@ function smart(g) {
     let up = null, uc = Infinity;
     for (const t of towers) { const c = U.upgradeCost(g, t); if (c != null && c < uc) { uc = c; up = t; } }
     const wantMore = towers.length < 3 + g.wave * 1.2 + (g.cfg.off || 0) * .3;
-    let next = null; while (g._k < ORDER.length && !can(g, ORDER[g._k])) g._k++;
-    if (g._k < ORDER.length) next = ORDER[g._k];
+    const OR = g._order || ORDER;
+    let next = null; while (g._k < OR.length && !can(g, OR[g._k])) g._k++;
+    if (g._k < OR.length) next = OR[g._k];
     // voadores na próxima onda e nada que lhes acerte? primeiro uma arqueira ou redeira
     const nw = g.waves[g.wave];
     const air = towers.filter(t => U.TOWERS[t.type].air).length;
@@ -130,7 +131,10 @@ function smart(g) {
   }
 }
 
-if (process.env.DBG) { module.exports = { play, smart, naive }; return; }
+// só arqueiras (caçadores enquanto não abrem): para ver se um tipo sozinho chega
+function archer(g) { g._order = Array(60).fill(can(g, 'arqueira') ? 'arqueira' : 'cacador'); smart(g); }
+archer.mid = smart.mid;
+if (process.env.DBG) { module.exports = { play, smart, naive, archer }; return; }
 const res = x => x.won ? `★${x.stars}` : `✗${x.wave}`;
 console.log('nível      ' + Array.from({ length: U.LEVELS }, (_, i) => String(i + 1).padStart(3)).join(' '));
 // aventura contínua: as defesas e os ossos passam de nível para nível (até 3 tentativas por nível)
@@ -149,7 +153,7 @@ const days = ['20261214', '20261215', '20261216', '20261217', '20261218'];
 console.log('dia        ', days.map(d => res(play(U.dailyConfig(d), smart))).join('  '), ' livre', [11, 22, 33].map(s => res(play(U.freeConfig(s), smart))).join(' '));
 for (const ch of U.CHALLENGES) console.log('desafio', ch.id.padEnd(8), res(play(U.challengeConfig(ch.id), smart)));
 // modo infinito: até que onda chega cada bot
-for (const [name, bot] of [['ingénuo', naive], ['esperto', smart]]) {
+for (const [name, bot] of [['ingénuo', naive], ['esperto', smart], ['arqueiras', archer]]) {
   const g = play(U.infiniteConfig(), bot);
   console.log('infinito', name.padEnd(8), 'onda', g.wave, 'nível', g.cfg.level, 'pontos', g.score, 'dentes', U.dentesGanhos(g), 'cartas', (g.cards || []).join(','));
 }

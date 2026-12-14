@@ -370,3 +370,6 @@ svg{display:block}
 .amigo{font-family:var(--titulo);font-weight:400!important;font-size:19px;color:var(--fogo)!important}
 .amigo.ganhou{color:#9be07a!important}
 .link-desafio{font-size:12.5px;word-break:break-all;background:#1a1310;border-radius:10px;padding:6px 8px;user-select:text;-webkit-user-select:text}
+#barra .def.tribo{position:relative}
+#barra .def.tribo::after{content:"+6%";position:absolute;top:-6px;right:-3px;background:#6fbf4a;color:var(--tinta);font-family:Nunito,sans-serif;font-weight:900;font-size:10px;padding:1px 4px;border-radius:6px;border:1.5px solid var(--tinta);line-height:1.15}
+#ficha .desc b.bom{color:#2f6e1f;font-weight:900}

@@ -445,7 +445,7 @@
         if (why) { toast(why, 0, { kind: 'erro' }); SFX.erro(); return; }
         buildType = buildType === t ? null : t;
         sel = null; closeSheet(); refreshBar();
-        if (buildType) toast(t === 'estacas' ? 'Arrasta o dedo no mapa para pôr várias estacas seguidas' : t === 'fosso' ? 'Põe o Fosso EM CIMA do caminho: os animais caem lá dentro' : 'Toca numa casa livre ou arrasta o ícone para o mapa', 3000);
+        if (buildType) toast(t === 'estacas' ? 'Arrasta o dedo no mapa para pôr várias estacas seguidas' : t === 'fosso' ? 'Põe o Fosso EM CIMA do caminho: os animais caem lá dentro. ' + U.TOWERS[t].bom : U.TOWERS[t].bom + '. Toca numa casa livre ou arrasta o ícone.', 3500);
       };
       // arrastar diretamente da barra para o mapa
       b.addEventListener('pointerdown', ev => {
@@ -483,6 +483,7 @@
       b.classList.toggle('caro', g.bones < U.costOf(g, t));
       b.classList.toggle('fechado', locked);
       b.classList.toggle('proibido', !locked && !!U.allowed(g, t));
+      b.classList.toggle('tribo', !locked && t !== 'estacas' && !g.towers.some(x => x.type === t) && g.towers.some(x => x.type !== 'estacas'));
     });
   }
 
@@ -517,6 +518,7 @@
     if (s.frags || (next && next.frags)) chip('Lascas', s.frags || 0, next && (next.frags || 0), v => v);
     if (s.pulse || (next && next.pulse)) chip('Labareda', s.pulse || 0, next && (next.pulse || 0), v => Math.round(v));
     if (s.buff != null) chip('Bónus', s.buff, next && next.buff, v => '+' + Math.round(v * 100) + '%');
+    if (g.vari && t.type !== 'estacas') chips.push(`<span class="xb">Tribo +${Math.round(g.vari * 100)}%</span>`);
     if (t.buff) chips.push(`<span class="xb">${icon('estrela')} Xamã +${Math.round(t.buff * 100)}%</span>`);
     const maxLv = d.lv.length;
     const spec = t.spec && d.specs.find(x => x.id === t.spec);
@@ -531,7 +533,7 @@
     } else {
       const hasTarget = d.kind !== 'aura' && d.kind !== 'buff' && d.kind !== 'wall';
       const rc = U.repairCost(g, t);
-      html = `<div class="esq">${cab}<p class="desc">${esc(curTxt)}${nextCost != null ? ` <span class="seg">→ ${esc(d.lv[t.lv + 1].t)}</span>` : ''}</p>${chips.length ? `<div class="chips">${chips.join('')}</div>` : ''}</div><div class="dir">`;
+      html = `<div class="esq">${cab}<p class="desc">${d.bom && !t.broken ? `<b class="bom">${esc(d.bom)}.</b> ` : ''}${esc(curTxt)}${nextCost != null ? ` <span class="seg">→ ${esc(d.lv[t.lv + 1].t)}</span>` : ''}</p>${chips.length ? `<div class="chips">${chips.join('')}</div>` : ''}</div><div class="dir">`;
       if (rc) html += `<button class="btn reparar${t.broken ? ' urgente' : ''}" id="f-rep" ${g.bones < rc ? 'disabled' : ''}>Reparar ${icon('osso')}${rc}</button>`;
       if (nextCost != null) html += `<button class="btn fogo" id="f-up" ${g.bones < nextCost ? 'disabled' : ''}>Melhorar ${icon('osso')}${nextCost}</button>`;
       else if (locked) html += `<span class="max fechado"><svg viewBox="0 0 40 40"><use href="#cadeado"/></svg>${esc(locked.replace(' da aventura', ''))}</span>`;
@@ -618,9 +620,9 @@
   const CHEFE_CURTA = { mamute: 'parte as estacas', rasga: 'morde defesas a 2 casas', maeursa: 'ferida, chama crias', abutrerei: 'voa e chama corvos', tigrerei: 'salta todas as estacas' };
   const DICA = {
     lobo: 'Lobo: rápido e anda em matilha. A Fogueira e o Bruto apanham vários de uma vez.',
-    javali: 'Javali: aguenta muitas pancadas e tem couro duro.',
+    javali: 'Javali: aguenta muitas pancadas e tem pele grossa: flechas pequenas fazem pouco.',
     tigre: 'Tigre: salta por cima de UMA estaca. Guarda defesas para o fim do caminho.',
-    urso: 'Urso: lento mas com pele grossa (−50% dano). O fogo ignora a pele.',
+    urso: 'Urso: lento e com pele muito grossa: flechas quase não entram. Usa fogo, Bruto, Fosso ou lanças pesadas.',
     abutre: 'Abutre: voa direto à caverna, por cima de tudo. Só a Arqueira, a Redeira e o teu herói lhe acertam.',
     mamute: 'Mamute: chefe enorme que parte estacas pelo caminho. Junta muito dano no fim!',
     rasga: 'Rasga-Tudo: javali gigante que morde defesas a 2 casas, até por cima das barreiras. Repara depressa!',
@@ -630,7 +632,7 @@
     tigrerei: 'Tigre-rei: salta TODAS as estacas, o labirinto não o trava. Põe dano no caminho direto até à caverna.',
     hiena: 'Hiena: a mais rápida de todas, vem em bando. Fossos e fogueiras travam-nas.',
     corvo: 'Corvo: bandos de pássaros pequenos que voam direto à caverna. A Redeira e a Arqueira apanham-nos.',
-    rinoceronte: 'Rinoceronte-lanudo: pele grossa. Ferido, carrega a correr e ignora o abrandamento!'
+    rinoceronte: 'Rinoceronte-lanudo: pele muito grossa (só golpes fortes ou fogo). Ferido, carrega a correr e ignora o abrandamento!'
   };
   $('#b-vel').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; $('#b-vel').textContent = speed + '×'; };
   $('#b-pausa').onclick = () => {
@@ -1326,7 +1328,13 @@
         case 'chama': SFX.chama(); floats.push({ txt: ev.type === 'maeursa' ? 'Crias!' : 'Corvos!', x: ev.x, y: ev.y - .6, t: 0, life: 1.2, col: '#ff8a6a', big: true }); break;
         case 'chefeMorto': SFX.chefeMorto(); festejar(); if (!isFinite(g.total)) missao('chefes', 1);
           floats.push({ txt: 'Chefe derrotado!', x: 4, y: 5, t: 0, life: 2.2, col: '#ffd36b', big: true }); toast(U.ENEMIES[ev.type].n + ' derrotado!', 3000, { kind: 'bom', icon: ev.type }); break;
-        case 'build': missao('build_' + ev.type, 1); break;
+        case 'build': {
+          missao('build_' + ev.type, 1);
+          const n = g.towers.filter(t => t.type === ev.type).length, tipos = new Set(g.towers.filter(t => t.type !== 'estacas').map(t => t.type)).size;
+          if (ev.type !== 'estacas' && n === 1 && tipos > 1) { const v = U.variedade(g); later(250, () => toast(`Tribo variada: ${tipos} tipos de defesa, +${Math.round(v * 100)}% de dano para todas!`, 3200, { kind: 'bom', icon: ev.type })); }
+          break;
+        }
+        case 'tink': floats.push({ txt: 'Tink!', x: ev.x, y: ev.y - .5, t: 0, life: .6, col: '#cfc8bd', small: true }); break;
         case 'bite': SFX.morde(); break;
         case 'broken': {
           SFX.partir(); hud = true; navigator.vibrate && navigator.vibrate(60);
