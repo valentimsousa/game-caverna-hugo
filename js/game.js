@@ -22,7 +22,7 @@
   const SMALL = new Set(['lanca', 'lanca-fogo', 'pedrinha', 'flecha', 'chama', 'estrela', 'cadeado', 'rede', 'penas', 'coroa']);
   const icon = id => ICON(id, SMALL.has(id) ? '0 0 40 40' : '0 0 100 100');
 
-  // caverna (faixa de baixo): o herói escolhido fica à esquerda a atirar pedras, o outro irmão guarda a carne
+  // caverna (faixa de baixo); o herói escolhido é desenhado à parte, animado
   const HERO_SPR = { hugo: 'ugo', alice: 'alice' };
   const caveCache = {};
   const caveImg = heroi => caveCache[heroi] || (caveCache[heroi] = (() => {
@@ -36,8 +36,7 @@
     s += `<path d="M44 56C47 48 58 45 66 48C70 46 75 48 76 52L77 58M72 58V64M50 57L49 64M56 58L57 64" fill="none" stroke="#a8432a" stroke-opacity=".6" stroke-width="2.4" stroke-linecap="round"/>`;
     s += `<path d="M140 68C138 34 156 10 180 10C204 10 222 34 220 68Z" fill="#1e1410" stroke="#2a1a12" stroke-width="2.5"/>`;
     s += `<ellipse cx="180" cy="54" rx="36" ry="30" fill="url(#bc)"/><use href="#fogueira" x="165" y="36" width="30" height="30"/>`;
-    s += `<use href="#${outro}" x="40" y="8" width="54" height="54"/>`; // o outro irmão ajuda a vigiar
-    s += `<use href="#${HERO_SPR[heroi] || 'ugo'}" x="86" y="2" width="62" height="62"/>`;
+    void outro; // o Hugo e a Alice são desenhados à parte, animados (drawHeroes)
     s += `<g stroke="#2a1a12" stroke-linecap="round"><path d="M228 66L236 24M276 66L268 24" stroke-width="6"/><path d="M228 66L236 24M276 66L268 24" stroke="#9a6a3a" stroke-width="3"/><path d="M230 28H274" stroke-width="6"/><path d="M230 28H274" stroke="#9a6a3a" stroke-width="3"/></g>`;
     s += `<use href="#carne" x="232" y="28" width="22" height="22"/><use href="#carne" x="250" y="30" width="20" height="20"/>`;
     return svgImage(s, 720, 136, '0 0 360 68');
@@ -62,6 +61,20 @@
       o.connect(gn).connect(AC.destination); o.start(t); o.stop(t + dur);
     } catch (e) { }
   }
+  // ruído filtrado (vento, pó, cascos)
+  function noise(dur, vol = .05, freq = 800, delay = 0, q = 1) {
+    if (save.mute) return;
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      const n = Math.floor(AC.sampleRate * dur), buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      const src = AC.createBufferSource(), f = AC.createBiquadFilter(), gn = AC.createGain(), t = AC.currentTime + delay;
+      src.buffer = buf; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+      gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      src.connect(f).connect(gn).connect(AC.destination); src.start(t); src.stop(t + dur);
+    } catch (e) { }
+  }
+  const later = (ms, fn) => setTimeout(fn, ms);
   let lastShot = 0;
   const SFX = {
     shot: () => { const n = performance.now(); if (n - lastShot > 70) { lastShot = n; tone(520, .05, 'triangle', .025, -200); } },
@@ -75,7 +88,21 @@
     lose: () => [300, 240, 180].forEach((f, i) => setTimeout(() => tone(f, .3, 'sawtooth', .05), i * 200)),
     erro: () => tone(120, .12, 'square', .04),
     perfeita: () => [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, .14, 'triangle', .05), 250 + i * 90)),
-    novo: () => { tone(330, .15, 'triangle', .06); setTimeout(() => tone(247, .25, 'triangle', .06), 160); }
+    novo: () => { tone(330, .15, 'triangle', .06); setTimeout(() => tone(247, .25, 'triangle', .06), 160); },
+    // festa ao subir de nível: tambores e uma melodia alegre, com o Hugo a mastigar
+    festa: () => {
+      [0, 200, 400, 500, 600].forEach(d => later(d, () => { tone(90, .15, 'sine', .12, -40); noise(.08, .05, 2000); }));
+      [523, 659, 784, 659, 784, 1047].forEach((f, i) => later(150 + i * 130, () => tone(f, .16, 'triangle', .06)));
+      [1100, 1350, 1600].forEach(d => later(d, () => { noise(.07, .06, 1400, 0, 3); tone(170, .05, 'square', .03); }));
+    },
+    // um som diferente para cada ameaça especial
+    traco: {
+      couraca: () => { [0, 130, 260].forEach(d => later(d, () => { tone(1150, .09, 'square', .035, -600); noise(.06, .05, 4000, 0, 6); })); later(380, () => tone(120, .3, 'triangle', .08, -30)); },
+      pressa: () => { [620, 760, 900, 1060, 1240, 1450].forEach((f, i) => later(i * 45, () => tone(f, .06, 'square', .03))); noise(.45, .07, 1200, .05, .7); },
+      gigantes: () => { [0, 480].forEach(d => later(d, () => { tone(60, .55, 'sine', .16, -25); noise(.3, .08, 120, 0, .8); })); later(950, () => tone(45, .7, 'sine', .14, -15)); },
+      manada: () => { for (let i = 0; i < 14; i++) later(i * 55, () => { tone(95 + (i % 3) * 18, .07, 'square', .03); noise(.05, .04, 300, 0, 1.5); }); },
+      ceu: () => { [0, 260, 520].forEach((d, i) => later(d, () => { tone(1900 - i * 150, .28, 'sawtooth', .025, -1000); noise(.12, .03, 5000, 0, 4); })); }
+    }
   };
 
   /* ---------- estado da interface ---------- */
@@ -176,7 +203,7 @@
     const h = save.heroi || 'hugo';
     $('#herois').innerHTML = U.HEROI_ORDER.map(id => `<button type="button" role="radio" aria-checked="${id === h}" class="heroi${id === h ? ' sel' : ''}" data-h="${id}">${icon(HERO_SPR[id])}<b>${U.HEROIS[id].n}</b><small>${esc(U.HEROIS[id].d)}</small></button>`).join('');
     $('#inf-heroi').innerHTML = `<use href="#${HERO_SPR[h]}"/>`;
-    $('#inf-outro').innerHTML = `<use href="#${HERO_SPR[h === 'alice' ? 'hugo' : 'alice']}"/>`;
+
   }
   $('#herois').addEventListener('click', ev => {
     const b = ev.target.closest('.heroi'); if (!b) return;
@@ -281,7 +308,7 @@
       else { c.fresh = true; c.start += 110 * (c.level - 1); } // sem defesas herdadas: mais ossos para começar
     }
     c.heroi = save.heroi || 'hugo';
-    autoT = null;
+    autoT = null; heroAnim.festa = -99;
     cfg = c; g = U.newGame(c); sel = null; buildType = null; floats = []; paused = false; speed = 1;
     $('#b-vel').textContent = '1×';
     document.querySelectorAll('.veu').forEach(v => v.hidden = true);
@@ -479,7 +506,7 @@
     if (g && U.startWave(g)) { const w = g.waves[g.wave - 1]; for (const k in w.preview) (g.seen || (g.seen = new Set())).add(k); refreshHud(true); }
   };
   $('#prox-lista').addEventListener('click', ev => {
-    const t = ev.target.closest('.traco'); if (t) { toast(U.TRACOS[t.dataset.tr].n + ': ' + U.TRACOS[t.dataset.tr].d, 6000, { kind: 'erro' }); return; }
+    const t = ev.target.closest('.traco'); if (t) { SFX.traco[t.dataset.tr](); toast(U.TRACOS[t.dataset.tr].n + ': ' + U.TRACOS[t.dataset.tr].d, 6000, { kind: 'erro' }); return; }
     const b = ev.target.closest('.bicho'); if (b) toast(DICA[b.dataset.k], 5200, { icon: b.dataset.k });
   });
   const DICA = {
@@ -903,6 +930,7 @@
       }
       if (f.k === 'grito') { ctx.strokeStyle = `rgba(255,176,46,${1 - k})`; ctx.lineWidth = cs * .2 * (1 - k) + 2; ctx.beginPath(); ctx.arc(px(4), py(12.9), cs * (1 + k * 5), Math.PI, 2 * Math.PI); ctx.stroke(); }
     }
+    drawHeroes(time);
     // textos a flutuar
     ctx.textAlign = 'center'; ctx.font = `${Math.round(cs * .42)}px "Lilita One", Impact, sans-serif`; ctx.lineJoin = 'round';
     for (const f of floats) {
@@ -934,6 +962,57 @@
     return pvCache.v;
   }
   function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+  /* ---------- o Hugo e a Alice na caverna ----------
+     Hugo: respira devagar e dá uma pancada ao atirar. Alice: saltita e roda a funda.
+     Festa ao subir de nível: o Hugo come uma perna de carne e a Alice dança. Só aparece o herói escolhido. */
+  const heroAnim = { throwT: -9, lastCd: 0, festa: -99 };
+  function festejar() { heroAnim.festa = performance.now() / 1000; SFX.festa(); }
+  function drawHeroes(time) {
+    const t = time / 1000;
+    if (g.ugo.cd > heroAnim.lastCd + .05) heroAnim.throwT = t; // acabou de atirar
+    heroAnim.lastCd = g.ugo.cd;
+    const u = COLS * cs / 360, uy = (CAVE * cs + 2) / 68, base = ROWS * cs - 2;
+    const festa = t - heroAnim.festa < 3.6 ? t - heroAnim.festa : -1;
+    drawHero(g.heroi, 117 * u, base + 57.8 * uy, 62 * u, t, true, festa); // só o herói escolhido fica no jogo
+  }
+  function drawHero(id, fx, fy, S, t, active, festa) {
+    let rot = 0, dy = 0, sx = 1, sy = 1, flip = false;
+    const thr = active ? t - heroAnim.throwT : 9;
+    if (festa >= 0 && id === 'alice') { // dança: balança, salta e vira-se ao ritmo
+      rot = Math.sin(festa * 9) * .3; dy = Math.abs(Math.sin(festa * 9)) * S * .16; flip = Math.floor(festa * 2.6) % 2 === 1;
+    } else if (festa >= 0) { // come: mastiga com a carne na boca
+      sy = 1 + Math.sin(festa * 20) * .035; sx = 1 - Math.sin(festa * 20) * .02; rot = -.06;
+    } else if (id === 'hugo') {
+      sy = 1 + Math.sin(t * 2.2) * .02;
+      if (thr < .35) rot = Math.sin(thr / .35 * Math.PI) * .32; // pancada com a moca
+    } else {
+      dy = Math.abs(Math.sin(t * 3.2)) * S * .035;
+      if (thr < .3) dy += Math.sin(thr / .3 * Math.PI) * S * .12; // salto ao lançar
+    }
+    ctx.save();
+    ctx.translate(fx, fy - dy); ctx.rotate(rot); ctx.scale(flip ? -sx : sx, sy);
+    spr(HERO_SPR[id], -S * .5, -S * .9, S);
+    if (id === 'alice' && festa < 0) { // a funda a rodar
+      const cx = S * .27, cy = -S * .78, a = t * (active ? 16 : 7);
+      ctx.strokeStyle = 'rgba(255,250,235,.7)'; ctx.lineWidth = Math.max(1.2, S * .025);
+      ctx.beginPath(); ctx.arc(cx, cy, S * .11, a, a + 2.2); ctx.stroke();
+    }
+    ctx.restore();
+    if (festa >= 0 && id === 'hugo') { // a perna de carne vai e vem até à boca, com migalhas
+      const k = (Math.sin(festa * 6) + 1) / 2;
+      spr('carne', fx + S * (.12 - .1 * k), fy - S * (.62 + .04 * k), S * .36);
+      if (k > .8) { ctx.fillStyle = '#c0703a'; for (let q = 0; q < 3; q++) { ctx.beginPath(); ctx.arc(fx + S * (.05 + q * .06), fy - S * (.42 - ((festa * 3 + q * .3) % 1) * .25), S * .025, 0, 7); ctx.fill(); } }
+      if (festa < 2.6) { ctx.font = `${Math.round(S * .2)}px "Lilita One", sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#2a1a12'; ctx.fillStyle = '#ffb02e';
+        const ty = fy - S * (1.05 + festa * .08); ctx.strokeText('Nham!', fx, ty); ctx.fillText('Nham!', fx, ty); }
+    }
+    if (festa >= 0 && id === 'alice') { // notas de música a subir
+      ctx.font = `${Math.round(S * .24)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe9a8'; ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 2.5;
+      for (let q = 0; q < 3; q++) { const ph = (festa * .9 + q / 3) % 1, nx = fx + Math.sin((festa + q) * 4) * S * .3, ny = fy - S * (.9 + ph * .7);
+        ctx.globalAlpha = 1 - ph; ctx.strokeText(q % 2 ? '♫' : '♪', nx, ny); ctx.fillText(q % 2 ? '♫' : '♪', nx, ny); }
+      ctx.globalAlpha = 1;
+    }
+  }
 
   function drawEnemy(e, time) {
     const E = U.ENEMIES[e.type];
@@ -978,8 +1057,8 @@
         case 'steal': SFX.steal(); floats.push({ txt: ev.lives ? (ev.lives === 1 ? 'Última vida!' : '−1 vida') : 'Passaram 3!', x: 4, y: 12.2, t: 0, life: 1.4, col: '#ff6a4a', big: true }); hurt = 1; hud = true; navigator.vibrate && navigator.vibrate(120); break;
         case 'shot': SFX.shot(); break;
         case 'wave': {
-          SFX.wave();
           const tr = g.waves[ev.n - 1] && g.waves[ev.n - 1].traco;
+          if (tr) SFX.traco[tr](); else SFX.wave();
           if (tr) toast(`Onda ${ev.n}: ${U.TRACOS[tr].n}! ${U.TRACOS[tr].curta}`, 4000, { kind: 'erro' });
           else if (!g.events.some(e => e.t === 'level')) toast('Onda ' + ev.n + ' a caminho!', 1500, { kind: 'bom' });
           hud = true; break;
@@ -996,9 +1075,9 @@
           const u = ev.unlocks, novo = [...u.towers.map(t => U.TOWERS[t].n), ...u.enemies.map(e => U.ENEMIES[e].n), ...u.perks];
           toast(`Nível ${ev.L}! ${novo.length ? 'Novo: ' + novo.join(', ') + '. ' : ''}+${ev.bonus} ossos${ev.life ? ', +1 vida' : ''}, até ${g.rules.maxTowers} defesas.`, 5500,
             { kind: 'bom', icon: u.towers[0] || u.enemies[0] || 'estrela' });
-          SFX.perfeita(); floats.push({ txt: 'Nível ' + ev.L + '!', x: 4, y: 3.5, t: 0, life: 1.8, col: '#ffb02e', big: true }); hud = true; break;
+          festejar(); floats.push({ txt: 'Nível ' + ev.L + '!', x: 4, y: 3.5, t: 0, life: 1.8, col: '#ffb02e', big: true }); hud = true; break;
         }
-        case 'win': SFX.win(); break;
+        case 'win': SFX.win(); festejar(); break;
         case 'lose': SFX.lose(); break;
       }
     }
