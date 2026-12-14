@@ -1,7 +1,7 @@
 # Irmãos Labregos: jogo + placar (Node, sem dependências)
 FROM node:22-alpine
 WORKDIR /app
-COPY server.js index.html ./
+COPY server.js index.html manifest.webmanifest sw.js ./
 COPY css ./css
 COPY js ./js
 COPY assets ./assets

@@ -12,10 +12,11 @@ const PORT = +process.env.PORT || 8080;
 const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, 'data');
 const FILE = path.join(DATA_DIR, 'placar.json');
 const KEEP = 100;     // entradas guardadas (o jogo mostra as 10 primeiras)
-const PUBLIC = new Set(['index.html', 'css', 'js', 'assets']);
+const PUBLIC = new Set(['index.html', 'css', 'js', 'assets', 'manifest.webmanifest', 'sw.js']);
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json'
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json',
+  '.webmanifest': 'application/manifest+json'
 };
 
 let placar = [];

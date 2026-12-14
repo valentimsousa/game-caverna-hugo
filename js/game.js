@@ -353,6 +353,22 @@
   $('#b-som').onclick = toggleSom; $('#b-som2').onclick = toggleSom;
   $('#b-som').textContent = somLabel(); $('#b-som2').textContent = somLabel();
 
+  // Instalar como app (Android/Chrome). Só fora do iframe e em HTTPS ou localhost.
+  let pedidoInstalar = null;
+  if ('serviceWorker' in navigator && window.isSecureContext && window.top === window.self) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault(); pedidoInstalar = e; $('#b-instalar').hidden = false;
+  });
+  window.addEventListener('appinstalled', () => { pedidoInstalar = null; $('#b-instalar').hidden = true; });
+  $('#b-instalar').onclick = async () => {
+    if (!pedidoInstalar) return;
+    pedidoInstalar.prompt();
+    try { await pedidoInstalar.userChoice; } catch (e) {}
+    pedidoInstalar = null; $('#b-instalar').hidden = true;
+  };
+
   /* ---------- ligações e partilha ---------- */
   const ARTIFACT_URL = 'https://claude.ai/artifact/F7nxDWXiMHPvjWoeNqYr3j';
   function baseUrl() {

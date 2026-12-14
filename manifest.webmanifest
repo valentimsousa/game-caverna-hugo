@@ -1,0 +1,17 @@
+{
+  "name": "Irmãos Labregos",
+  "short_name": "Labregos",
+  "description": "Defende a caverna dos Irmãos Labregos dos animais selvagens.",
+  "lang": "pt-PT",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2b211c",
+  "theme_color": "#2b211c",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

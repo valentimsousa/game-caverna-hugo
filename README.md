@@ -67,6 +67,16 @@ Formato dos links: `#d-AAAAMMDD` (desafio de um dia), `#c-semfogo` (desafio fixo
 
 Os recordes e a sequência de dias ficam no `localStorage` do browser. Não há servidor.
 
+## Instalar no telemóvel (Android)
+
+O jogo é uma app web instalável (PWA): tem manifesto, ícones e um service worker que o guarda para abrir sem rede (o placar continua a precisar de rede).
+
+1. Abre o jogo no Chrome do telemóvel, num endereço **HTTPS** (ou `localhost`).
+2. Toca em **Instalar no telemóvel** (em Ajuda) ou no menu ⋮ → **Instalar aplicação**.
+3. O ícone da fogueira aparece no ecrã inicial e o jogo abre em ecrã inteiro.
+
+Em `http://` simples na rede de casa (por exemplo `http://192.168.1.10:8082`) o Chrome só cria um atalho e não guarda o jogo offline. Para instalar a sério, põe o servidor atrás de HTTPS: Cloudflare Tunnel, Caddy como proxy reverso, ou GitHub Pages (aí o placar fica só local). Dentro do artifact em claude.ai não dá para instalar.
+
 ## Deploy
 
 São só ficheiros estáticos (HTML, CSS, JS e SVG), sem build nem dependências. Qualquer alojamento estático serve:
