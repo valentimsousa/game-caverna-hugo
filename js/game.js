@@ -1216,7 +1216,7 @@
   function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 
   /* ---------- o Francisco e a Alice na caverna ----------
-     Francisco: respira devagar e dá uma pancada ao atirar. Alice: saltita e roda a funda.
+     Francisco: respira devagar e dá uma pancada ao atirar. Alice: saltita e roda a pedra antes de atirar.
      Festa ao subir de nível: o Francisco come uma perna de carne e a Alice dança. Só aparece o herói escolhido. */
   const heroAnim = { throwT: -9, lastCd: 0, festa: -99 };
   function festejar() { heroAnim.festa = performance.now() / 1000; SFX.festa(); }
@@ -1245,7 +1245,7 @@
     ctx.save();
     ctx.translate(fx, fy - dy); ctx.rotate(rot); ctx.scale(flip ? -sx : sx, sy);
     spr(HERO_SPR[id], -S * .5, -S * .9, S);
-    if (id === 'alice' && festa < 0) { // a funda a rodar
+    if (id === 'alice' && festa < 0) { // a pedra a rodar
       const cx = S * .27, cy = -S * .78, a = t * (active ? 16 : 7);
       ctx.strokeStyle = 'rgba(255,250,235,.7)'; ctx.lineWidth = Math.max(1.2, S * .025);
       ctx.beginPath(); ctx.arc(cx, cy, S * .11, a, a + 2.2); ctx.stroke();

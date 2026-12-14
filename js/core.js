@@ -360,7 +360,7 @@
   /* ---------- heróis: o Francisco e a Alice defendem a caverna (cada um com o seu jeito) ---------- */
   const HEROIS = {
     hugo: { n: 'Francisco', d: 'Pedradas fortes: +35% de dano', dmg: 1.35, rate: 1, range: 0, poder: { n: 'Pedregulho', d: 'Atira um pedregulho enorme: esmaga e atordoa tudo à volta', cd: 32 } },
-    alice: { n: 'Alice', d: 'Funda rápida: atira mais depressa e mais longe', dmg: 1, rate: 1.4, range: .6, poder: { n: 'Chuva de pedras', d: 'Faz chover pedras numa zona larga: acerta também nas aves', cd: 28 } }
+    alice: { n: 'Alice', d: 'Pedradas rápidas: atira mais depressa e mais longe', dmg: 1, rate: 1.4, range: .6, poder: { n: 'Chuva de pedras', d: 'Faz chover pedras numa zona larga: acerta também nas aves', cd: 28 } }
   };
   const HEROI_ORDER = ['hugo', 'alice'];
 
