@@ -103,7 +103,9 @@ svg{display:block}
 .prox{display:flex;align-items:center;gap:8px;padding:5px 10px 5px 12px;background:var(--fogo);color:var(--tinta);border-bottom:2px solid var(--tinta);min-height:44px}
 .prox .rot{font-weight:800;font-size:13px;color:#5a3412}
 #prox-lista{display:flex;align-items:center;gap:6px;flex:1;overflow:hidden;font-family:var(--titulo);font-size:15px}
-#prox-lista span{display:inline-flex;align-items:center}
+#prox-lista span,#prox-lista .bicho{display:inline-flex;align-items:center}
+#prox-lista .bicho{position:relative;border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer}
+#prox-lista .bicho.novo::after{content:"NOVO";position:absolute;top:-6px;left:-2px;background:var(--ocre-v);color:#fff;font-family:Nunito,sans-serif;font-weight:900;font-size:8.5px;letter-spacing:.3px;padding:1px 3px;border-radius:4px;border:1.5px solid var(--tinta);line-height:1.1}
 #prox-lista svg{width:28px;height:28px}
 #palco{position:relative;flex:1;overflow:hidden;background:#e4c084;display:grid;place-items:center}
 #tela{display:block;touch-action:none}

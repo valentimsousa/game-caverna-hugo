@@ -69,7 +69,9 @@
     grito: () => tone(220, .5, 'sawtooth', .07, -120),
     win: () => [392, 494, 587, 784].forEach((f, i) => setTimeout(() => tone(f, .2, 'triangle', .06), i * 140)),
     lose: () => [300, 240, 180].forEach((f, i) => setTimeout(() => tone(f, .3, 'sawtooth', .05), i * 200)),
-    erro: () => tone(120, .12, 'square', .04)
+    erro: () => tone(120, .12, 'square', .04),
+    perfeita: () => [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, .14, 'triangle', .05), 250 + i * 90)),
+    novo: () => { tone(330, .15, 'triangle', .06); setTimeout(() => tone(247, .25, 'triangle', .06), 160); }
   };
 
   /* ---------- estado da interface ---------- */
@@ -189,7 +191,7 @@
       if (why) { toast(why); SFX.erro(); return; }
       buildType = buildType === t ? null : t;
       sel = null; closeSheet(); refreshBar();
-      if (buildType) toast('Toca numa casa livre para pôr ' + (t === 'estacas' ? 'estacas' : U.TOWERS[t].n));
+      if (buildType) toast(t === 'estacas' ? 'Arrasta o dedo para pôr várias estacas seguidas' : 'Toca numa casa livre para pôr ' + U.TOWERS[t].n + '. Arrasta para ver como fica o caminho.', 3200);
     });
     refreshBar();
   }
@@ -261,7 +263,8 @@
   let lastHud = '';
   function refreshHud(force) {
     if (!g) return;
-    const key = [g.bones, g.meat, g.wave, g.state, U.canCallNext(g), g.over, Math.ceil(g.ugo.gritoCd)].join('|');
+    const left = g.state === 'wave' ? U.remainingCount(g) : 0;
+    const key = [g.bones, g.meat, g.wave, g.state, U.canCallNext(g), g.over, Math.ceil(g.ugo.gritoCd), left].join('|');
     const p = g.ugo.gritoCd > 0 ? 100 - g.ugo.gritoCd / g.rules.gritoCd * 100 : 100;
     $('#b-grito').style.setProperty('--p', p + '%');
     $('#b-grito').disabled = g.ugo.gritoCd > 0;
@@ -271,15 +274,35 @@
     $('#h-carne').textContent = g.meat;
     $('#h-onda').textContent = g.wave;
     const nw = g.waves[g.wave];
-    $('#prox-lista').innerHTML = nw ? U.ENEMY_ORDER.filter(k => nw.preview[k]).map(k => `<span title="${U.ENEMIES[k].n}">${icon(k)}×${nw.preview[k]}</span>`).join('') : '<span>Última onda!</span>';
+    const seen = g.seen || (g.seen = new Set());
+    $('#prox-lista').innerHTML = nw ? U.ENEMY_ORDER.filter(k => nw.preview[k]).map(k => `<button class="bicho${seen.has(k) ? '' : ' novo'}" data-k="${k}" title="${U.ENEMIES[k].n}">${icon(k)}×${nw.preview[k]}</button>`).join('') : '<span>Última onda!</span>';
+    if (nw && g.state === 'build') {
+      const fresh = U.ENEMY_ORDER.filter(k => nw.preview[k] && !seen.has(k));
+      if (fresh.length && g.introduced !== g.wave && $('#d-ajuda').hidden) {
+        g.introduced = g.wave;
+        const k = fresh.includes('mamute') ? 'mamute' : fresh[fresh.length - 1];
+        setTimeout(() => { if (g && g.state === 'build') { toast((g.wave ? 'Novo animal! ' : '') + DICA[k], 4800); SFX.novo(); } }, g.wave ? 600 : 300);
+      }
+    }
     const b = $('#b-onda');
     if (g.state === 'build') { b.disabled = !nw; b.textContent = g.wave === 0 ? 'Começar' : 'Onda ' + (g.wave + 1); }
     else if (U.canCallNext(g)) { b.disabled = false; b.textContent = 'Chamar já +15'; }
-    else { b.disabled = true; b.textContent = nw ? 'A atacar…' : 'Última onda'; }
+    else { b.disabled = true; b.textContent = 'Faltam ' + left; }
     refreshBar();
     if (sel && !$('#ficha').hidden && force) openSheet(sel);
   }
-  $('#b-onda').onclick = () => { if (g && U.startWave(g)) refreshHud(true); };
+  $('#b-onda').onclick = () => {
+    if (g && U.startWave(g)) { const w = g.waves[g.wave - 1]; for (const k in w.preview) (g.seen || (g.seen = new Set())).add(k); refreshHud(true); }
+  };
+  $('#prox-lista').addEventListener('click', ev => { const b = ev.target.closest('.bicho'); if (b) toast(DICA[b.dataset.k], 4800); });
+  const DICA = {
+    lobo: 'Lobo: rápido e anda em matilha. A Fogueira e o Bruto apanham vários de uma vez.',
+    javali: 'Javali: aguenta muitas pancadas e tem couro duro.',
+    tigre: 'Tigre: salta por cima de UMA estaca. Guarda defesas para o fim do caminho.',
+    urso: 'Urso: lento mas com pele grossa (−50% dano). O fogo ignora a pele.',
+    abutre: 'Abutre: voa direto à caverna, por cima de tudo. Só a Arqueira e o Ugo lhe acertam.',
+    mamute: 'Mamute: chefe enorme que parte estacas pelo caminho. Junta muito dano no fim!'
+  };
   $('#b-vel').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; $('#b-vel').textContent = speed + '×'; };
   $('#b-pausa').onclick = () => { paused = true; $('#d-pausa').hidden = false; };
   $('#b-continuar').onclick = () => { paused = false; $('#d-pausa').hidden = true; };
@@ -296,7 +319,7 @@
   });
 
   let toastT = 0;
-  function toast(t) { const a = $('#aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => a.classList.remove('on'), 2200); }
+  function toast(t, ms) { const a = $('#aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => a.classList.remove('on'), ms || 2200); }
 
   /* ---------- tamanho e fundo ---------- */
   function resize() {
@@ -342,8 +365,35 @@
     const x = (ev.clientX - r.left) / cs, y = (ev.clientY - r.top) / cs;
     return { c: Math.floor(x), r: Math.floor(y) };
   }
-  canvas.addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse') hover = cellAt(ev); });
-  canvas.addEventListener('pointerleave', () => hover = null);
+  const onBoard = p => p && p.c >= 0 && p.c < COLS && p.r >= 0 && p.r < ROWS;
+  // constrói na casa; quiet = a arrastar (sem avisos repetidos)
+  function buildAt(c, r, quiet) {
+    const before = U.pathLength(g);
+    const res = U.place(g, c, r, buildType);
+    if (!res.ok) {
+      if (!quiet || /caminho|animal/.test(res.why || '')) { flash = { c, r, t: .5 }; SFX.erro(); }
+      if (res.why && (!quiet || res.why !== lastWhy)) toast(res.why);
+      lastWhy = res.why;
+      return false;
+    }
+    SFX.build();
+    const dl = U.pathLength(g) - before;
+    if (dl) floats.push({ txt: (dl > 0 ? '+' : '−') + Math.abs(dl) + ' casas', x: c, y: r + .2, t: 0, life: 1, col: dl > 0 ? '#9be07a' : '#ff8a6a', small: true });
+    if (g.bones < U.costOf(g, buildType)) { buildType = null; drag = null; }
+    refreshHud(true); refreshBar();
+    return true;
+  }
+  let drag = null, lastWhy = null;
+  canvas.addEventListener('pointermove', ev => {
+    const p = cellAt(ev);
+    if (ev.pointerType === 'mouse' || drag) hover = p;
+    if (!drag || !g || !buildType) return;
+    if (drag.paint && onBoard(p) && (p.c !== drag.c || p.r !== drag.r)) {
+      drag.c = p.c; drag.r = p.r; drag.moved = true;
+      if (!g.grid[p.r * COLS + p.c]) buildAt(p.c, p.r, true);
+    } else if (!drag.paint && (p.c !== drag.c || p.r !== drag.r)) drag.moved = true;
+  });
+  canvas.addEventListener('pointerleave', ev => { if (!drag) hover = null; });
   canvas.addEventListener('pointerdown', ev => {
     if (!g || g.over) return;
     const { c, r } = cellAt(ev);
@@ -355,15 +405,28 @@
     const cell = g.grid[r * COLS + c];
     if (buildType) {
       if (cell && !cell.obstacle) { openSheet(cell); return; }
-      const res = U.place(g, c, r, buildType);
-      if (!res.ok) { flash = { c, r, t: .5 }; if (res.why) toast(res.why); SFX.erro(); }
-      else { SFX.build(); if (g.bones < U.costOf(g, buildType)) { buildType = null; } refreshHud(true); }
-      refreshBar();
+      try { canvas.setPointerCapture(ev.pointerId); } catch (e) { }
+      lastWhy = null; hover = { c, r };
+      if (buildType === 'estacas') { drag = { paint: true, c, r }; buildAt(c, r, false); }
+      else drag = { paint: false, c, r, touch: ev.pointerType !== 'mouse' };
       return;
     }
     if (cell && !cell.obstacle) openSheet(cell);
     else { sel = null; closeSheet(); }
   });
+  const endDrag = (ev, cancel) => {
+    if (!drag) return;
+    const d = drag; drag = null;
+    const p = cellAt(ev);
+    if (!d.paint && buildType && !cancel) {
+      // defesas: larga o dedo para construir onde está a pré-visualização
+      if (onBoard(p) && !(g.grid[p.r * COLS + p.c] && !g.grid[p.r * COLS + p.c].obstacle)) buildAt(p.c, p.r, false);
+      else if (d.moved) toast('Cancelado');
+    }
+    if (ev.pointerType !== 'mouse') hover = null;
+  };
+  canvas.addEventListener('pointerup', ev => endDrag(ev, false));
+  canvas.addEventListener('pointercancel', ev => endDrag(ev, true));
 
   /* ---------- desenho ---------- */
   function spr(id, x, y, S, flip, alpha) {
@@ -454,8 +517,9 @@
     for (const k of [0, 1]) { ctx.beginPath(); ctx.moveTo(px(4) - cs * .22, cs * (.1 + k * .22)); ctx.lineTo(px(4), cs * (.26 + k * .22)); ctx.lineTo(px(4) + cs * .22, cs * (.1 + k * .22)); ctx.stroke(); }
 
     // caminho
-    const path = U.currentPath(g);
-    ctx.save(); ctx.strokeStyle = 'rgba(90,46,18,.45)'; ctx.lineWidth = cs * .11; ctx.setLineDash([.1, cs * .25]);
+    const pv = buildType && onBoard(hover) && !g.grid[hover.r * COLS + hover.c] ? previewFor(hover.c, hover.r) : null;
+    const path = pv && pv.pts && pv.delta ? pv.pts : U.currentPath(g);
+    ctx.save(); ctx.strokeStyle = pv && pv.pts && pv.delta ? (pv.delta > 0 ? 'rgba(40,140,60,.75)' : 'rgba(200,60,30,.7)') : 'rgba(90,46,18,.45)'; ctx.lineWidth = cs * .11; ctx.setLineDash([.1, cs * .25]);
     ctx.lineDashOffset = -(time / 40 % (cs * .25));
     ctx.beginPath(); path.forEach(([c, r], i) => i ? ctx.lineTo(px(c), py(r)) : ctx.moveTo(px(c), py(r))); ctx.stroke(); ctx.restore();
 
@@ -486,6 +550,13 @@
       const d = U.TOWERS[buildType];
       if (d.lv[0].range) { ctx.strokeStyle = 'rgba(42,26,18,.35)'; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.arc(px(hover.c), py(hover.r), d.lv[0].range * cs, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
     }
+    if (pv && pv.pts && pv.delta) {
+      const txt = (pv.delta > 0 ? '+' : '−') + Math.abs(pv.delta) + ' casas';
+      ctx.font = `${Math.round(cs * .36)}px "Lilita One", Impact, sans-serif`; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+      const tx = Math.min(Math.max(px(hover.c), cs * 1.1), COLS * cs - cs * 1.1), ty = py(hover.r) - cs * (drag ? 1.35 : .95);
+      ctx.lineWidth = 4; ctx.strokeStyle = '#2a1a12'; ctx.strokeText(txt, tx, ty);
+      ctx.fillStyle = pv.delta > 0 ? '#9be07a' : '#ff8a6a'; ctx.fillText(txt, tx, ty);
+    }
     if (flash) { ctx.fillStyle = `rgba(229,72,45,${flash.t})`; ctx.fillRect(flash.c * cs, flash.r * cs, cs, cs); }
 
     // ordenar por profundidade
@@ -501,6 +572,12 @@
             ctx.beginPath(); ctx.arc(px(it.c) - cs * .3 + k * cs * .2, py(it.r) + cs * .42, cs * .07, 0, 7); ctx.fill(); ctx.stroke(); }
         }
         if (it.o.buff) { spr('estrela', px(it.c) + cs * .22, py(it.r) - cs * .62, cs * .3); }
+        if (!it.o.obstacle && canImprove(it.o)) { // seta: já dá para melhorar
+          const ax = px(it.c) + cs * .36, ay = py(it.r) - cs * .02 + Math.sin(time / 180 + it.o.id) * cs * .05, w = cs * .13;
+          ctx.fillStyle = '#3fae5a'; ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 1.6; ctx.lineJoin = 'round';
+          ctx.beginPath(); ctx.moveTo(ax, ay - w * 1.3); ctx.lineTo(ax + w * 1.1, ay); ctx.lineTo(ax + w * .45, ay); ctx.lineTo(ax + w * .45, ay + w * 1.1);
+          ctx.lineTo(ax - w * .45, ay + w * 1.1); ctx.lineTo(ax - w * .45, ay); ctx.lineTo(ax - w * 1.1, ay); ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
       } else drawEnemy(it.e, time);
     }
     for (const e of g.enemies) if (e.fly) drawEnemy(e, time);
@@ -569,9 +646,24 @@
     for (const f of floats) {
       const k = f.t / f.life; ctx.globalAlpha = 1 - k * k;
       ctx.lineWidth = 4; ctx.strokeStyle = '#2a1a12'; ctx.fillStyle = f.col;
+      ctx.font = `${Math.round(cs * (f.small ? .32 : f.big ? .55 : .42))}px "Lilita One", Impact, sans-serif`;
       ctx.strokeText(f.txt, px(f.x), py(f.y) - cs * .6 - k * cs * .8); ctx.fillText(f.txt, px(f.x), py(f.y) - cs * .6 - k * cs * .8);
     }
     ctx.globalAlpha = 1;
+  }
+  function canImprove(t) {
+    if (!U.TOWERS[t.type] || t.type === 'estacas') return false;
+    const c = U.upgradeCost(t);
+    if (c != null) return g.bones >= c;
+    const d = U.TOWERS[t.type];
+    return !t.spec && d.specs.length > 0 && d.specs.some(sp => g.bones >= sp.c);
+  }
+  let pvCache = { k: null, v: null };
+  function previewFor(c, r) {
+    const k = c + ',' + r + ',' + buildType + ',' + g.bones;
+    if (pvCache.k === k && pvCache.f === g.fields) return pvCache.v;
+    pvCache = { k, f: g.fields, v: U.previewPath(g, c, r, buildType) };
+    return pvCache.v;
   }
   function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 
@@ -602,7 +694,10 @@
         case 'steal': SFX.steal(); floats.push({ txt: '-' + ev.meat, x: 4, y: 12.4, t: 0, life: 1.1, col: '#ff6a4a' }); hud = true; navigator.vibrate && navigator.vibrate(60); break;
         case 'shot': SFX.shot(); break;
         case 'wave': SFX.wave(); toast('Onda ' + ev.n + '!'); hud = true; break;
-        case 'waveDone': floats.push({ txt: 'Onda ' + ev.n + ' +' + ev.bonus, x: 4, y: 6, t: 0, life: 1.6, col: '#ffb02e' }); hud = true; break;
+        case 'waveDone':
+          floats.push({ txt: 'Onda ' + ev.n + ' +' + ev.bonus, x: 4, y: 6, t: 0, life: 1.6, col: '#ffb02e' });
+          if (ev.perfect) { floats.push({ txt: (ev.streak > 1 ? 'Perfeita ×' + ev.streak : 'Onda perfeita!') + ' +' + ev.perfect, x: 4, y: 7, t: 0, life: 1.9, col: '#9be07a', big: true }); SFX.perfeita(); }
+          hud = true; break;
         case 'bonus': hud = true; break;
         case 'smash': floats.push({ txt: 'Crac!', x: ev.x, y: ev.y, t: 0, life: .8, col: '#f3e9d6' }); if (sel && !g.towers.includes(sel)) { sel = null; closeSheet(); } break;
         case 'grito': SFX.grito(); break;

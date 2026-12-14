@@ -12,6 +12,9 @@ Jogo de defesa de torres pré-histórico para o browser. Os animais selvagens qu
 - O botão **Grito** atordoa os animais perto da caverna e tem um tempo de recarga.
 - Começas com 20 pedaços de carne. Cada animal que chega à caverna leva carne, e quando ela acaba perdes. Aguenta 20 ondas para ganhar.
 - No fim de cada onda ganhas ossos de bónus mais 5% de juros sobre o que guardaste.
+- **Onda perfeita**: se nenhum animal chegar à caverna, ganhas ossos extra. Várias seguidas valem cada vez mais.
+- Com uma defesa escolhida, arrasta o dedo pelo mapa para ver como fica o caminho (`+3 casas`) antes de largar. Com estacas, arrastar põe várias seguidas.
+- Uma seta verde numa defesa quer dizer que já tens ossos para a melhorar. Os animais novos aparecem marcados com **NOVO** na barra da próxima onda. Toca neles para veres uma dica.
 
 Teclado: `espaço` começa a onda, `1` a `6` escolhem a defesa, `G` faz o Grito e `Esc` cancela.
 

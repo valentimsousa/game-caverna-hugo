@@ -216,7 +216,7 @@
     const grid = new Array(N).fill(null);
     const g = {
       cfg, rules: cfg.rules, grid, towers: [], enemies: [], projs: [], fx: [], events: [],
-      bones: 250, meat: 20, wave: 0, score: 0, kills: 0, time: 0, phase: 1,
+      bones: 250, meat: 20, wave: 0, score: 0, kills: 0, perfect: 0, time: 0, phase: 1,
       state: 'build', active: [], results: [], waves: [], fields: null,
       ugo: { cd: 0, gritoCd: 0 }, over: false, won: false, nextId: 1, lastStart: -99
     };
@@ -623,9 +623,13 @@
         aw.done = true;
         const bonus = Math.round((30 + 5 * aw.n) * g.rules.boneMult);
         const interest = Math.min(25, Math.floor(g.bones * .05));
-        g.bones += bonus + interest; g.score += 100;
+        // onda perfeita: nenhum pedaço de carne roubado; em série vale mais
+        let perfect = 0;
+        if (aw.lost === 0) { g.perfect = (g.perfect || 0) + 1; perfect = Math.round(Math.min(30, 5 + 5 * g.perfect) * g.rules.boneMult); g.score += 50 * g.perfect; }
+        else g.perfect = 0;
+        g.bones += bonus + interest + perfect; g.score += 100;
         g.results.push({ n: aw.n, lost: aw.lost });
-        g.events.push({ t: 'waveDone', n: aw.n, bonus: bonus + interest });
+        g.events.push({ t: 'waveDone', n: aw.n, bonus: bonus + interest, perfect, streak: g.perfect });
       }
     }
     g.active = g.active.filter(a => !a.done);
@@ -645,18 +649,37 @@
   }
 
   /* caminho atual (para desenhar), da entrada até à caverna */
-  function currentPath(g) {
-    const F = g.fields.d, pts = [[4, -1]];
+  function pathOf(grid, F) {
+    const pts = [[4, -1]];
     let i = ENTRY, guard = 0;
     if (F[i] === Infinity) return pts;
     while (i !== EXIT && guard++ < N) {
       pts.push([i % COLS, (i / COLS) | 0]);
       let best = -1;
-      for (const j of NB[i]) if (g.grid[j] === null && F[j] === F[i] - 1) { best = j; break; }
+      for (const j of NB[i]) if (grid[j] === null && F[j] === F[i] - 1) { best = j; break; }
       if (best < 0) break; i = best;
     }
     pts.push([4, 12], [4, 13.2]);
     return pts;
+  }
+  function currentPath(g) { return pathOf(g.grid, g.fields.d); }
+  function pathLength(g) { return g.fields.d[ENTRY]; }
+  /* como fica o caminho se puseres algo nesta casa (sem gastar nada) */
+  function previewPath(g, c, r, type) {
+    const p = canPlace(g, c, r, type);
+    const i = r * COLS + c;
+    if (!p.ok && (p.why === '' || g.grid[i] || /caminho|animal|entrada/.test(p.why))) return { ok: false, why: p.why };
+    g.grid[i] = { type: 'estacas' };
+    const f = computeFields(g.grid);
+    const pts = pathOf(g.grid, f.d);
+    g.grid[i] = null;
+    return { ok: p.ok, why: p.why, pts, len: f.d[ENTRY], delta: f.d[ENTRY] - g.fields.d[ENTRY] };
+  }
+  /* animais que ainda faltam na(s) onda(s) em curso */
+  function remainingCount(g) {
+    let n = g.enemies.length;
+    for (const aw of g.active) n += aw.w.spawns.length - aw.idx;
+    return n;
   }
 
   function resultSquares(g) {
@@ -671,6 +694,6 @@
   root.UgoCore = {
     COLS, ROWS, N, ENTRY, EXIT, TOTAL_WAVES, TOWERS, TOWER_ORDER, ENEMIES, ENEMY_ORDER, CHALLENGES, DAILY_RULES,
     rng, hashStr, dayKey, dayNumber, dailyConfig, challengeConfig, freeConfig, newGame, canPlace, place, upgrade, upgradeCost,
-    specialize, sell, sellValue, stats, costOf, allowed, startWave, canCallNext, update, grito, currentPath, resultSquares, applyBuffs, computeFields
+    specialize, sell, sellValue, stats, costOf, allowed, startWave, canCallNext, update, grito, currentPath, pathLength, previewPath, remainingCount, resultSquares, applyBuffs, computeFields
   };
 })(typeof window !== 'undefined' ? window : globalThis);
