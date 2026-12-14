@@ -357,9 +357,9 @@
   };
   const TRACO_ORDER = ['couraca', 'pressa', 'gigantes', 'manada', 'ceu'];
 
-  /* ---------- heróis: o Hugo e a Alice defendem a caverna (cada um com o seu jeito) ---------- */
+  /* ---------- heróis: o Francisco e a Alice defendem a caverna (cada um com o seu jeito) ---------- */
   const HEROIS = {
-    hugo: { n: 'Hugo', d: 'Pedradas fortes: +35% de dano', dmg: 1.35, rate: 1, range: 0, poder: { n: 'Pedregulho', d: 'Atira um pedregulho enorme: esmaga e atordoa tudo à volta', cd: 32 } },
+    hugo: { n: 'Francisco', d: 'Pedradas fortes: +35% de dano', dmg: 1.35, rate: 1, range: 0, poder: { n: 'Pedregulho', d: 'Atira um pedregulho enorme: esmaga e atordoa tudo à volta', cd: 32 } },
     alice: { n: 'Alice', d: 'Funda rápida: atira mais depressa e mais longe', dmg: 1, rate: 1.4, range: .6, poder: { n: 'Chuva de pedras', d: 'Faz chover pedras numa zona larga: acerta também nas aves', cd: 28 } }
   };
   const HEROI_ORDER = ['hugo', 'alice'];
@@ -1054,7 +1054,7 @@
         g.events.push({ t: 'raio', x, y });
       }
     }
-    // o herói (Hugo ou Alice) atira pedras
+    // o herói (Francisco ou Alice) atira pedras
     const H = HEROIS[g.heroi];
     g.ugo.cd -= dt; if (g.ugo.gritoCd > 0) g.ugo.gritoCd -= dt; if (g.ugo.poderCd > 0) g.ugo.poderCd -= dt;
     if (g.ugo.cd <= 0) {

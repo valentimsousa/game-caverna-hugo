@@ -36,7 +36,7 @@
     s += `<path d="M44 56C47 48 58 45 66 48C70 46 75 48 76 52L77 58M72 58V64M50 57L49 64M56 58L57 64" fill="none" stroke="#a8432a" stroke-opacity=".6" stroke-width="2.4" stroke-linecap="round"/>`;
     s += `<path d="M140 68C138 34 156 10 180 10C204 10 222 34 220 68Z" fill="#1e1410" stroke="#2a1a12" stroke-width="2.5"/>`;
     s += `<ellipse cx="180" cy="54" rx="36" ry="30" fill="url(#bc)"/><use href="#fogueira" x="165" y="36" width="30" height="30"/>`;
-    void outro; // o Hugo e a Alice são desenhados à parte, animados (drawHeroes)
+    void outro; // o Francisco e a Alice são desenhados à parte, animados (drawHeroes)
     s += `<g stroke="#2a1a12" stroke-linecap="round"><path d="M228 66L236 24M276 66L268 24" stroke-width="6"/><path d="M228 66L236 24M276 66L268 24" stroke="#9a6a3a" stroke-width="3"/><path d="M230 28H274" stroke-width="6"/><path d="M230 28H274" stroke="#9a6a3a" stroke-width="3"/></g>`;
     s += `<use href="#carne" x="232" y="28" width="22" height="22"/><use href="#carne" x="250" y="30" width="20" height="20"/>`;
     return svgImage(s, 720, 136, '0 0 360 68');
@@ -101,7 +101,7 @@
     chefeMorto: () => { noise(.5, .1, 200, 0, .6); [392, 523, 659, 784, 1047].forEach((f, i) => later(200 + i * 110, () => tone(f, .2, 'triangle', .07))); },
     perfeita: () => [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, .14, 'triangle', .05), 250 + i * 90)),
     novo: () => { tone(330, .15, 'triangle', .06); setTimeout(() => tone(247, .25, 'triangle', .06), 160); },
-    // festa ao subir de nível: tambores e uma melodia alegre, com o Hugo a mastigar
+    // festa ao subir de nível: tambores e uma melodia alegre, com o Francisco a mastigar
     festa: () => {
       [0, 200, 400, 500, 600].forEach(d => later(d, () => { tone(90, .15, 'sine', .12, -40); noise(.08, .05, 2000); }));
       [523, 659, 784, 659, 784, 1047].forEach((f, i) => later(150 + i * 130, () => tone(f, .16, 'triangle', .06)));
@@ -1197,9 +1197,9 @@
   }
   function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 
-  /* ---------- o Hugo e a Alice na caverna ----------
-     Hugo: respira devagar e dá uma pancada ao atirar. Alice: saltita e roda a funda.
-     Festa ao subir de nível: o Hugo come uma perna de carne e a Alice dança. Só aparece o herói escolhido. */
+  /* ---------- o Francisco e a Alice na caverna ----------
+     Francisco: respira devagar e dá uma pancada ao atirar. Alice: saltita e roda a funda.
+     Festa ao subir de nível: o Francisco come uma perna de carne e a Alice dança. Só aparece o herói escolhido. */
   const heroAnim = { throwT: -9, lastCd: 0, festa: -99 };
   function festejar() { heroAnim.festa = performance.now() / 1000; SFX.festa(); }
   function drawHeroes(time) {
