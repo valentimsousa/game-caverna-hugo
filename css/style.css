@@ -288,3 +288,12 @@ svg{display:block}
 .top10 li svg{width:26px;height:26px}
 /* contagem para a próxima onda: o botão vai enchendo */
 #b-onda.conta{background:linear-gradient(90deg,#7a5232 var(--p,0%),var(--gruta) var(--p,0%));min-width:132px}
+/* ameaça especial da próxima onda */
+#prox-lista .traco{flex:none;border:2px solid var(--tinta);border-radius:8px;padding:2px 6px;font:900 11px Nunito,sans-serif;letter-spacing:.2px;color:#fff;background:#8f2a17;cursor:pointer;text-transform:uppercase;animation:pisca 1.6s ease-in-out infinite}
+#prox-lista .t-couraca{background:#5f5a52}
+#prox-lista .t-pressa{background:#2f6b8a}
+#prox-lista .t-gigantes{background:#7a3a1a}
+#prox-lista .t-manada{background:#6b4a1e}
+#prox-lista .t-ceu{background:#3a3a6a}
+@keyframes pisca{50%{transform:scale(1.07)}}
+@media (prefers-reduced-motion:reduce){#prox-lista .traco{animation:none}}

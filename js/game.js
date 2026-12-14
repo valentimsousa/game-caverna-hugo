@@ -426,7 +426,7 @@
   }
 
   /* ---------- HUD ---------- */
-  let lastHud = '';
+  let lastHud = '', lastProx = '';
   function refreshHud(force) {
     if (!g) return;
     const left = g.state === 'wave' ? U.remainingCount(g) : 0;
@@ -446,7 +446,8 @@
     const nw = g.waves[g.wave];
     const seen = g.seen || (g.seen = new Set());
     const isNew = k => !seen.has(k) && (cfg.mode !== 'nivel' || U.ENEMIES[k].from === cfg.level);
-    $('#prox-lista').innerHTML = nw ? U.ENEMY_ORDER.filter(k => nw.preview[k]).map(k => `<button class="bicho${isNew(k) ? ' novo' : ''}" data-k="${k}" title="${U.ENEMIES[k].n}">${icon(k)}×${nw.preview[k]}</button>`).join('') : '<span>Última onda!</span>';
+    const proxHtml = (nw && nw.traco ? `<button class="traco t-${nw.traco}" data-tr="${nw.traco}">${U.TRACOS[nw.traco].n}</button>` : '') + (nw ? U.ENEMY_ORDER.filter(k => nw.preview[k]).map(k => `<button class="bicho${isNew(k) ? ' novo' : ''}" data-k="${k}" title="${U.ENEMIES[k].n}">${icon(k)}×${nw.preview[k]}</button>`).join('') : '<span>Última onda!</span>');
+    if (proxHtml !== lastProx) { lastProx = proxHtml; $('#prox-lista').innerHTML = proxHtml; } // só muda quando o conteúdo muda (não estraga toques)
     if (nw && g.state === 'build') {
       const fresh = U.ENEMY_ORDER.filter(k => nw.preview[k] && isNew(k));
       if (fresh.length && g.introduced !== g.wave && $('#d-ajuda').hidden) {
@@ -477,7 +478,10 @@
     autoT = null;
     if (g && U.startWave(g)) { const w = g.waves[g.wave - 1]; for (const k in w.preview) (g.seen || (g.seen = new Set())).add(k); refreshHud(true); }
   };
-  $('#prox-lista').addEventListener('click', ev => { const b = ev.target.closest('.bicho'); if (b) toast(DICA[b.dataset.k], 5200, { icon: b.dataset.k }); });
+  $('#prox-lista').addEventListener('click', ev => {
+    const t = ev.target.closest('.traco'); if (t) { toast(U.TRACOS[t.dataset.tr].n + ': ' + U.TRACOS[t.dataset.tr].d, 6000, { kind: 'erro' }); return; }
+    const b = ev.target.closest('.bicho'); if (b) toast(DICA[b.dataset.k], 5200, { icon: b.dataset.k });
+  });
   const DICA = {
     lobo: 'Lobo: rápido e anda em matilha. A Fogueira e o Bruto apanham vários de uma vez.',
     javali: 'Javali: aguenta muitas pancadas e tem couro duro.',
@@ -945,6 +949,16 @@
         ctx.beginPath(); ctx.arc(x - e.dir * (S * .35 + ph * cs * .5), y + cs * .25 - ph * cs * .2, cs * (.1 + ph * .12), 0, 7); ctx.fill(); }
       ctx.save(); ctx.globalCompositeOperation = 'source-atop'; ctx.restore();
     }
+    if (e.armored) { // couraça: placa de pedra cinzenta
+      ctx.fillStyle = '#9a9488'; ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = Math.max(1.5, cs * .04);
+      const ax = x - e.dir * S * .05, ay = top + S * .5;
+      ctx.beginPath(); ctx.moveTo(ax - S * .2, ay - S * .12); ctx.lineTo(ax + S * .2, ay - S * .12); ctx.lineTo(ax + S * .16, ay + S * .1); ctx.lineTo(ax, ay + S * .17); ctx.lineTo(ax - S * .16, ay + S * .1); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    if (e.spd > U.ENEMIES[e.type].spd * 1.2 && !e.stun) { // pressa: riscos de velocidade
+      ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = Math.max(1.5, cs * .045); ctx.beginPath();
+      for (let q = 0; q < 3; q++) { const yy = top + S * (.4 + q * .15), xx = x - e.dir * S * .45; ctx.moveTo(xx, yy); ctx.lineTo(xx - e.dir * cs * .3, yy); }
+      ctx.stroke();
+    }
     if (e.netT > 0) spr('rede', x - S * .4, top + S * .25, S * .8, false, .8);
     if (e.burn > 0) spr('chama', x - cs * .1, top + S * .2, cs * .35);
     if (e.stun > 0) { ctx.fillStyle = '#ffb02e'; for (let k = 0; k < 3; k++) { const a = time / 200 + k * 2.1; ctx.beginPath(); ctx.arc(x + Math.cos(a) * cs * .25, top + S * .1 + Math.sin(a) * cs * .08, cs * .06, 0, 7); ctx.fill(); } }
@@ -963,7 +977,13 @@
         case 'kill': SFX.kill(); floats.push({ txt: '+' + ev.bones, x: ev.x, y: ev.y, t: 0, life: .9, col: '#f3e9d6' }); hud = true; break;
         case 'steal': SFX.steal(); floats.push({ txt: ev.lives ? (ev.lives === 1 ? 'Última vida!' : '−1 vida') : 'Passaram 3!', x: 4, y: 12.2, t: 0, life: 1.4, col: '#ff6a4a', big: true }); hurt = 1; hud = true; navigator.vibrate && navigator.vibrate(120); break;
         case 'shot': SFX.shot(); break;
-        case 'wave': SFX.wave(); if (!g.events.some(e => e.t === 'level')) toast('Onda ' + ev.n + ' a caminho!', 1500, { kind: 'bom' }); hud = true; break;
+        case 'wave': {
+          SFX.wave();
+          const tr = g.waves[ev.n - 1] && g.waves[ev.n - 1].traco;
+          if (tr) toast(`Onda ${ev.n}: ${U.TRACOS[tr].n}! ${U.TRACOS[tr].curta}`, 4000, { kind: 'erro' });
+          else if (!g.events.some(e => e.t === 'level')) toast('Onda ' + ev.n + ' a caminho!', 1500, { kind: 'bom' });
+          hud = true; break;
+        }
         case 'waveDone':
           floats.push({ txt: 'Onda ' + ev.n + ' +' + ev.bonus, x: 4, y: 6, t: 0, life: 1.6, col: '#ffb02e' });
           if (ev.perfect) { floats.push({ txt: (ev.streak > 1 ? 'Perfeita ×' + ev.streak : 'Onda perfeita!') + ' +' + ev.perfect, x: 4, y: 7, t: 0, life: 1.9, col: '#9be07a', big: true }); SFX.perfeita(); }

@@ -160,6 +160,7 @@
     const perks = [];
     if (L === 3) perks.push('Nível 3 das defesas (torres!)');
     if (L === 5) perks.push('Especializações');
+    if (L === 3) perks.push('Ameaças especiais nas ondas');
     return { towers, enemies, perks };
   }
   // com o passar dos níveis podes ter mais defensores (as estacas não contam)
@@ -179,6 +180,16 @@
       boss: n => n === LEVEL_WAVES[L - 1] && (L % 5 === 0 || L >= 11) ? (L >= 15 ? 2 : 1) : 0
     };
   }
+  /* ---------- ameaças especiais das ondas (modo infinito): obrigam a escolher bem os tipos e as melhorias ---------- */
+  const TRACOS = {
+    couraca: { n: 'Couraça', d: 'Animais blindados: lanças, flechas e o Fosso fazem pouco. Usa fogo, redes e defesas melhoradas.', curta: 'Usa fogo, redes e defesas melhoradas.', from: 3 },
+    pressa: { n: 'Pressa', d: 'Animais muito rápidos: abranda-os com Fogueiras e Redeiras e alonga o labirinto.', curta: 'Abranda-os com Fogueiras e Redeiras.', from: 4 },
+    gigantes: { n: 'Gigantes', d: 'Poucos animais, mas enormes: precisas de dano forte num só alvo (Caçador e Arqueira melhorados).', curta: 'Precisas de muito dano num só alvo.', from: 5 },
+    manada: { n: 'Manada', d: 'Muitos animais mais fracos: o dano em área do Bruto e da Fogueira resolve.', curta: 'Dano em área: Bruto e Fogueira.', from: 3 },
+    ceu: { n: 'Céu escuro', d: 'Bandos de aves a voar direto à caverna: só a Arqueira, a Redeira e o herói lhes acertam.', curta: 'Arqueiras, Redeiras e o herói.', from: 6 }
+  };
+  const TRACO_ORDER = ['couraca', 'pressa', 'gigantes', 'manada', 'ceu'];
+
   /* ---------- heróis: o Hugo e a Alice defendem a caverna (cada um com o seu jeito) ---------- */
   const HEROIS = {
     hugo: { n: 'Hugo', d: 'Pedradas fortes: +35% de dano', dmg: 1.35, rate: 1, range: 0 },
@@ -193,7 +204,7 @@
     const c = {
       mode: 'infinito', code: 'infinito', title: 'Modo infinito', ruleNames: [], rules: mergeRules([]),
       seed: seed == null ? hashStr('infinito') : seed >>> 0, waves: Infinity, off: 0, start: 220, level: 1,
-      boss: n => n >= 20 && n % 10 === 0 ? Math.floor(n / 20) : 0,
+      boss: n => n >= 20 && n % 10 === 0 ? Math.floor(n / 20) : 0, tracos: true,
       bounty: 1, hpMul: 1
     };
     setInfLevel(c, 1);
@@ -240,6 +251,13 @@
 
   /* ---------- ondas ---------- */
   function makeWave(n, R, cfg) {
+    // ameaça especial: a partir do nível 3 do modo infinito, cada vez mais frequente
+    let traco = null;
+    if (cfg.tracos) {
+      const L = infLevelOf(n), ok = TRACO_ORDER.filter(t => TRACOS[t].from <= L);
+      if (ok.length && n > 8 && R() < Math.min(.8, .25 + .05 * (L - 3))) traco = ok[Math.floor(R() * ok.length)];
+    }
+    const cMul = traco === 'manada' ? 1.7 : traco === 'gigantes' ? .45 : 1;
     const ns = 1 + (n - 1) * (cfg.nScale || 1) + (n - 1) * (n - 1) * (cfg.nQuad || 0); // no modo infinito: começa devagar e acelera
     const rules = cfg.rules, k = ns + cfg.off; // k = força da onda
     const groups = [];
@@ -249,7 +267,7 @@
     const ramp = cfg.off ? Math.min(1, .7 + .3 * (n - 1) / Math.max(1, cfg.waves - 2)) : 1;
     const pack = (type, count) => {
       if (!ok(type)) return;
-      count = Math.round(count * m(type) * (type === 'lobo' ? Math.max(ramp, .7) : ramp));
+      count = Math.round(count * m(type) * cMul * (type === 'lobo' ? Math.max(ramp, .7) : ramp));
       while (count > 0) {
         const big = type === 'lobo' || type === 'hiena' || type === 'corvo';
         const c = big ? Math.min(count, 3 + Math.floor(R() * 4)) : Math.min(count, 1 + Math.floor(R() * 2));
@@ -264,18 +282,20 @@
     if (k >= 6) pack('corvo', 3 + Math.floor(k / 2));
     if (k >= 7) pack('urso', Math.floor((k - 3) / 4));
     if (k >= 9) pack('rinoceronte', Math.floor((k - 5) / 5));
+    if (traco === 'ceu') { pack('abutre', 3 + k / 3); pack('corvo', 5 + k / 2); }
     for (let i = groups.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [groups[i], groups[j]] = [groups[j], groups[i]]; }
     const boss = rules.bossWave[n] != null ? rules.bossWave[n] : cfg.boss(n);
     if (boss) groups.push({ type: 'mamute', count: boss });
-    const kh = ns + cfg.off * 1.25, sc = (1 + 0.1 * (kh - 1) + 0.01 * (kh - 1) * (kh - 1)) * (cfg.hpMul || 1);
+    const kh = ns + cfg.off * 1.25, sc = (1 + 0.1 * (kh - 1) + 0.01 * (kh - 1) * (kh - 1)) * (cfg.hpMul || 1) * (traco === 'gigantes' ? 2.4 : traco === 'manada' ? .7 : 1);
+    const arm = traco === 'couraca' ? .4 : 0, spdMul = traco === 'pressa' ? 1.4 : 1;
     const spawns = []; const preview = {};
     let t = 0;
     for (const g of groups) {
-      for (let q = 0; q < g.count; q++) { spawns.push({ t, type: g.type, hpMul: sc, x: R() }); t += ENEMIES[g.type].gap; }
+      for (let q = 0; q < g.count; q++) { spawns.push({ t, type: g.type, hpMul: sc, x: R(), arm, spdMul }); t += ENEMIES[g.type].gap; }
       preview[g.type] = (preview[g.type] || 0) + g.count;
       t += 1.4;
     }
-    return { n, spawns, preview };
+    return { n, spawns, preview, traco };
   }
 
   /* ---------- grelha e caminhos ---------- */
@@ -538,7 +558,7 @@
   function spawn(g, s, aw) {
     const E = ENEMIES[s.type];
     const hp = E.hp * s.hpMul;
-    const e = { id: g.nextId++, type: s.type, hp, maxhp: hp, spd: E.spd, armor: E.armor, fly: !!E.fly, wave: aw.n,
+    const e = { id: g.nextId++, type: s.type, hp, maxhp: hp, spd: E.spd * (s.spdMul || 1), armor: Math.min(.85, E.armor + (s.arm || 0)), armored: !!s.arm, fly: !!E.fly, wave: aw.n,
       x: 4, y: -.5, tc: 4, tr: 0, jump: E.jump ? 1 : 0, slow: 0, stun: 0, burn: 0, burnDps: 0, dir: 1, dist: 99, hit: 0 };
     if (e.fly) { e.x = .5 + s.x * 7; e.y = -1; e.tx = 4; e.ty = 13.1; }
     g.enemies.push(e);
@@ -890,7 +910,7 @@
 
   root.UgoCore = {
     COLS, ROWS, N, ENTRY, EXIT, TOTAL_WAVES, LIVES, LEVELS, LEVEL_NAMES, levelConfig, levelUnlocks, maxTowersAt, towerCount, lockedNext, makeCarry, levelBonus, TOWERS, TOWER_ORDER, ENEMIES, ENEMY_ORDER, CHALLENGES, DAILY_RULES,
-    HEROIS, HEROI_ORDER, WAVES_PER_LEVEL, infLevelOf, infiniteConfig, rng, hashStr, dayKey, dayNumber, dailyConfig, challengeConfig, freeConfig, newGame, canPlace, place, upgrade, upgradeCost,
+    TRACOS, TRACO_ORDER, HEROIS, HEROI_ORDER, WAVES_PER_LEVEL, infLevelOf, infiniteConfig, rng, hashStr, dayKey, dayNumber, dailyConfig, challengeConfig, freeConfig, newGame, canPlace, place, upgrade, upgradeCost,
     specialize, sell, sellValue, stats, costOf, allowed, startWave, canCallNext, update, grito, currentPath, pathLength, previewPath, remainingCount, resultSquares, applyBuffs, computeFields
   };
 })(typeof window !== 'undefined' ? window : globalThis);
