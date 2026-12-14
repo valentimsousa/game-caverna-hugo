@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Caverna do Ugo</title>
+<meta name="claude:search" content="Caverna do Ugo é um jogo de defesa de torres pré-histórico: os animais selvagens atacam a caverna e tu constróis caçadores, fogueiras, arqueiras e estacas para os travar. Os animais contornam as defesas, por isso a posição e os upgrades decidem tudo. Tem desafio do dia, desafios especiais e resultados para partilhar.">
+<meta name="description" content="Os animais selvagens querem a comida da caverna. Constrói o labirinto, melhora as defesas e aguenta 20 ondas. Desafio novo todos os dias.">
+<meta name="theme-color" content="#2b211c">
+<meta property="og:title" content="Caverna do Ugo">
+<meta property="og:description" content="Os animais selvagens querem a comida da caverna. Consegues aguentar 20 ondas?">
+<meta property="og:image" content="assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ MENU ============ -->
+  <section id="menu" class="ecra ativo">
+    <div class="vista" id="v-desafios">
+      <header class="topo"><h1>Desafios</h1><span class="chip-seq"><svg viewBox="0 0 40 40"><use href="#chama"/></svg><span id="seq">0 dias</span></span></header>
+      <article class="dia" id="cartao-dia">
+        <div class="ceu">
+          <span class="etiqueta" id="dia-num">Desafio do dia</span>
+          <svg viewBox="0 0 358 118" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="358" height="118" fill="#1f2d4f"/>
+            <g fill="#f3e9d6"><circle cx="24" cy="48" r="1.4"/><circle cx="74" cy="20" r="1.2"/><circle cx="134" cy="38" r="1.6"/><circle cx="194" cy="16" r="1.2"/><circle cx="234" cy="58" r="1.3"/><circle cx="334" cy="88" r="1.2"/></g>
+            <circle cx="296" cy="46" r="24" fill="#f3e9d6"/><circle cx="288" cy="40" r="4" fill="#ddd0b6"/><circle cx="302" cy="54" r="3" fill="#ddd0b6"/>
+            <path d="M0 118V94C24 84 54 86 80 96C104 80 144 78 174 92C204 84 244 88 274 100C304 92 334 94 358 100V118Z" fill="#141c33"/>
+            <path d="M44 118C50 100 74 94 96 98C114 94 134 102 140 118Z" fill="#6b6357" stroke="#2a1a12" stroke-width="2"/>
+            <use href="#lobo" x="54" y="58" width="50" height="50"/>
+            <use href="#lobo" transform="translate(204 68) scale(-1 1)" width="44" height="44"/>
+          </svg>
+        </div>
+        <div class="corpo">
+          <h2 id="dia-titulo">A noite mais longa</h2>
+          <div class="regras" id="dia-regras"></div>
+          <div class="melhor"><div><small>O teu melhor</small><b id="dia-melhor">—</b></div><div class="estrelas" id="dia-estrelas"></div></div>
+          <div class="botoes"><button class="btn fogo" id="b-dia">Jogar</button><button class="btn contorno" id="b-dia-partilhar">Partilhar</button></div>
+        </div>
+      </article>
+      <h3 class="sub">Mais desafios</h3>
+      <div id="lista-desafios"></div>
+    </div>
+
+    <div class="vista" id="v-jogar" hidden>
+      <header class="topo"><h1>Caverna do Ugo</h1></header>
+      <div class="heroi-capa"><svg viewBox="0 0 100 100" overflow="visible"><use href="#ugo"/></svg></div>
+      <p class="intro">Os animais selvagens querem a comida da caverna. Constrói defesas onde quiseres: eles contornam tudo o que pões no caminho.</p>
+      <button class="btn fogo grande" id="b-livre">Jogo livre</button>
+      <ul class="dicas">
+        <li><b>Labirinto.</b> Estacas e defesas bloqueiam. Quanto mais longo o caminho, mais tempo para atacar.</li>
+        <li><b>Xamã.</b> Dá +25% às defesas encostadas a ele. Põe-no no meio.</li>
+        <li><b>Abutres</b> voam por cima de tudo. Só a Arqueira e o Ugo lhes acertam.</li>
+        <li><b>Grito do Ugo.</b> Toca no botão para atordoar os animais perto da caverna.</li>
+        <li><b>Juros.</b> No fim de cada onda ganhas 5% dos ossos que guardaste.</li>
+      </ul>
+      <button class="btn contorno claro" id="b-som">Som: ligado</button>
+    </div>
+
+    <div class="vista" id="v-recordes" hidden>
+      <header class="topo"><h1>Recordes</h1></header>
+      <div id="lista-recordes"></div>
+      <p class="nota">Os recordes ficam guardados neste dispositivo.</p>
+    </div>
+
+    <nav class="separadores">
+      <button data-v="v-jogar"><svg viewBox="0 0 100 100"><use href="#fogueira"/></svg>Jogar</button>
+      <button data-v="v-desafios" class="ativo"><svg viewBox="0 0 40 40"><use href="#estrela"/></svg>Desafios</button>
+      <button data-v="v-recordes"><svg viewBox="0 0 100 100"><use href="#osso"/></svg>Recordes</button>
+    </nav>
+  </section>
+
+  <!-- ============ JOGO ============ -->
+  <section id="jogo" class="ecra">
+    <header class="hud">
+      <span class="v"><svg viewBox="0 0 100 100"><use href="#osso"/></svg><b id="h-ossos">0</b></span>
+      <span class="v"><svg viewBox="0 0 100 100"><use href="#carne"/></svg><b id="h-carne">20</b><i>/20</i></span>
+      <span class="v onda">Onda <b id="h-onda">0</b><i>/20</i></span>
+      <button class="redondo amarelo" id="b-vel" aria-label="Velocidade">1×</button>
+      <button class="redondo" id="b-pausa" aria-label="Pausa"><svg viewBox="0 0 20 20"><path d="M6 4v12M14 4v12" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button>
+    </header>
+    <div class="prox">
+      <span class="rot">Próxima</span>
+      <span id="prox-lista"></span>
+      <button class="btn escuro" id="b-onda">Começar</button>
+    </div>
+    <div id="palco">
+      <canvas id="tela"></canvas>
+      <button id="b-grito" aria-label="Grito do Ugo"><span>Grito</span></button>
+      <div id="aviso" role="status"></div>
+    </div>
+    <div id="barra"></div>
+    <div id="ficha" hidden></div>
+  </section>
+
+  <!-- ============ DIÁLOGOS ============ -->
+  <div class="veu" id="d-pausa" hidden>
+    <div class="caixa">
+      <h2>Pausa</h2>
+      <button class="btn fogo grande" id="b-continuar">Continuar</button>
+      <button class="btn contorno" id="b-recomecar">Recomeçar</button>
+      <button class="btn contorno" id="b-som2">Som: ligado</button>
+      <button class="btn contorno" id="b-sair">Sair para o menu</button>
+    </div>
+  </div>
+
+  <div class="veu" id="d-fim" hidden>
+    <div class="caixa fim">
+      <span class="etiqueta" id="f-modo"></span>
+      <div class="estrelas grandes" id="f-estrelas"></div>
+      <h2 id="f-titulo"></h2>
+      <div class="numeros" id="f-numeros"></div>
+      <small class="rot-ondas">As tuas 20 ondas</small>
+      <div class="ondas" id="f-ondas"></div>
+      <p id="f-recorde"></p>
+      <button class="btn fogo grande" id="b-copiar">Copiar resultado</button>
+      <button class="btn contorno" id="b-partilhar" hidden>Partilhar</button>
+      <div class="linha"><button class="btn contorno" id="b-denovo">Jogar outra vez</button><button class="btn contorno" id="b-menu">Menu</button></div>
+    </div>
+  </div>
+
+  <div class="veu" id="d-intro" hidden>
+    <div class="caixa">
+      <span class="etiqueta" id="i-modo"></span>
+      <h2 id="i-titulo"></h2>
+      <div class="regras" id="i-regras"></div>
+      <p id="i-texto"></p>
+      <button class="btn fogo grande" id="b-i-jogar">Jogar</button>
+      <button class="btn contorno" id="b-i-menu">Ver desafios</button>
+    </div>
+  </div>
+
+  <div class="veu" id="d-ajuda" hidden>
+    <div class="caixa">
+      <h2>Como se joga</h2>
+      <ol class="passos">
+        <li>Escolhe uma defesa na barra de baixo e toca numa casa do mapa.</li>
+        <li>Os animais contornam o que constróis. Usa estacas para lhes alongar o caminho.</li>
+        <li>Toca numa defesa para a melhorar, mudar o alvo ou vender.</li>
+        <li>Quando estiveres pronto, toca em <b>Começar</b>.</li>
+      </ol>
+      <button class="btn fogo grande" id="b-ajuda-ok">Percebi</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/sprites.js"></script>
+<script src="js/core.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "game-caverna-hugo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Caverna do Ugo: tower defense pré-histórico para o browser, sem dependências.",
+  "scripts": {
+    "start": "npx --yes serve -l 8080 .",
+    "test": "node test/sim.js",
+    "sprites": "node tools/build-sprites.js"
+  }
+}
