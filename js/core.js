@@ -347,17 +347,17 @@
   // abre defesas, animais e melhorias conforme o nível (o mesmo ritmo da antiga aventura)
   function setInfLevel(c, L) {
     c.level = L;
-    c.rules.towerHurt = Math.min(1.4, .6 + .1 * (L - 1)); // as mordidas doem cada vez mais
+    c.rules.towerHurt = Math.min(2, .8 + .15 * (L - 1)); // as mordidas doem cada vez mais
     c.types = TOWER_ORDER.filter(t => TOWERS[t].unlock <= L);
     c.enemies = ENEMY_ORDER.filter(e => ENEMIES[e].from <= L);
     c.maxLv = L >= 3 ? 2 : 1; c.specs = L >= 5;
     c.rules.maxTowers = maxTowersAt(L);
-    c.bounty = 1 / (1 + .1 * (L - 1)); // mais à frente cada animal vale menos ossos
+    c.bounty = 1 / (1 + .15 * (L - 1)); // mais à frente cada animal vale menos ossos
   }
   // força de cada onda no modo infinito: os animais ficam mais resistentes e dão menos ossos
   function infWaveCfg(c, n) {
     const L = infLevelOf(n);
-    return { ...c, enemies: ENEMY_ORDER.filter(e => ENEMIES[e].from <= L), nScale: .6, nQuad: .011, hpMul: 1, wander: Math.min(.45, .12 + .012 * n) };
+    return { ...c, enemies: ENEMY_ORDER.filter(e => ENEMIES[e].from <= L), nScale: .7, nQuad: .012, hpMul: 1 + .03 * n, wander: Math.min(.45, .12 + .012 * n) };
   }
   function ensureWaves(g) {
     if (isFinite(g.total)) return;
