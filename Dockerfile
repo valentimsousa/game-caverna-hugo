@@ -1,8 +1,13 @@
-# Irmãos Labregos — servidor estático com nginx
-FROM nginx:1.27-alpine
-COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
-COPY index.html /usr/share/nginx/html/
-COPY css /usr/share/nginx/html/css
-COPY js /usr/share/nginx/html/js
-COPY assets /usr/share/nginx/html/assets
-EXPOSE 80
+# Irmãos Labregos: jogo + placar (Node, sem dependências)
+FROM node:22-alpine
+WORKDIR /app
+COPY server.js index.html ./
+COPY css ./css
+COPY js ./js
+COPY assets ./assets
+ENV PORT=8080 DATA_DIR=/data
+RUN mkdir -p /data && chown node:node /data
+USER node
+VOLUME /data
+EXPOSE 8080
+CMD ["node", "server.js"]

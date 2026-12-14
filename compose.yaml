@@ -2,5 +2,10 @@ services:
   jogo:
     build: .
     ports:
-      - "8082:80"
+      - "8082:8080"
+    volumes:
+      - placar:/data   # o top dos jogadores fica guardado aqui
     restart: unless-stopped
+
+volumes:
+  placar:

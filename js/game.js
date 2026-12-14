@@ -88,7 +88,7 @@
     document.querySelectorAll('.separadores button').forEach(b => b.classList.toggle('ativo', b.dataset.v === id));
     if (id === 'v-recordes') renderRecords();
     if (id === 'v-desafios') renderMenu();
-    if (id === 'v-aventura') renderAdventure();
+    if (id === 'v-infinito') renderInfinito();
   }
   /* ---------- aventura ---------- */
   const nextLevel = () => { let L = 1; while (L <= U.LEVELS && save.levels[L]) L++; return Math.min(L, U.LEVELS); };
@@ -99,28 +99,91 @@
     for (const p of u.perks) out.push({ id: p.startsWith('Esp') ? 'estrela' : 'torre', n: p, d: p.startsWith('Esp') ? 'No nível máximo, escolhe uma de duas especializações.' : 'As defesas sobem a uma torre de pedra e atacam de outra forma.', tag: 'NOVO' });
     return out;
   }
-  function renderAdventure() {
-    const L = nextLevel(), done = Object.keys(save.levels).length;
-    const tot = Object.values(save.levels).reduce((a, b) => a + b, 0);
-    $('#av-estrelas').textContent = tot + '/' + U.LEVELS * 3;
-    $('#av-num').textContent = done >= U.LEVELS ? 'Aventura completa!' : 'Nível ' + L + ' de ' + U.LEVELS;
-    $('#av-titulo').textContent = U.LEVEL_NAMES[L - 1];
-    const nv = novidades(L);
-    $('#av-novo').innerHTML = nv.map(x => `<span>Novo: ${esc(x.n)}</span>`).join('');
-    const bicho = U.levelUnlocks(L).enemies[0] || U.levelConfig(L).enemies.slice(-1)[0];
-    $('#av-bicho').innerHTML = `<use href="#${bicho}"/>`;
-    $('#b-av-jogar').textContent = save.levels[L] ? 'Jogar outra vez' : L === 1 && !done ? 'Começar a aventura' : 'Jogar nível ' + L;
-    $('#b-av-jogar').onclick = () => start(U.levelConfig(L));
-    $('#lista-niveis').innerHTML = Array.from({ length: U.LEVELS }, (_, i) => {
-      const n = i + 1, st = save.levels[n] || 0, open = n <= L;
-      return `<button class="nv ${n === L ? 'atual' : ''} ${open ? '' : 'fechado'}" data-n="${n}" aria-label="Nível ${n}">${open ? n : '<svg class="cad" viewBox="0 0 40 40"><use href="#cadeado"/></svg>'}<span class="e">${open ? stars(st) : ''}</span></button>`;
-    }).join('');
-    document.querySelectorAll('.nv').forEach(b => b.onclick = () => {
-      const n = +b.dataset.n;
-      if (n > L) { SFX.erro(); return; }
-      start(U.levelConfig(n));
-    });
+  /* ---------- placar (top 10) ----------
+     1. servidor do jogo (Docker: /api/placar) -> todos os jogadores
+     2. base de dados do artifact no Claude -> quem abre o jogo
+     3. senão, só neste dispositivo */
+  const Placar = (() => {
+    let modo = null, db = null, uid = null;
+    const limpo = n => String(n || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
+    const mesmo = (a, b) => limpo(a).toLocaleLowerCase('pt-PT') === limpo(b).toLocaleLowerCase('pt-PT');
+    const ordenar = l => l.sort((a, b) => b.pontos - a.pontos || (a.at || 0) - (b.at || 0));
+    const comTempo = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
+    function guardarLocal(e) {
+      const l = (save.placar || []).filter(x => x && x.nome);
+      const i = l.findIndex(x => mesmo(x.nome, e.nome));
+      if (i >= 0 && l[i].pontos >= e.pontos) return;
+      if (i >= 0) l.splice(i, 1);
+      l.push(e); save.placar = ordenar(l).slice(0, 10); persist();
+    }
+    async function servidor(metodo, corpo) {
+      if (!/^https?:$/.test(location.protocol)) return null;
+      try {
+        const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 4000);
+        const r = await fetch('api/placar', { method: metodo, cache: 'no-store', signal: ctl.signal,
+          headers: corpo ? { 'Content-Type': 'application/json' } : {}, body: corpo ? JSON.stringify(corpo) : undefined });
+        clearTimeout(t);
+        if (!r.ok || !/json/.test(r.headers.get('content-type') || '')) return null;
+        return await r.json();
+      } catch (e) { return null; }
+    }
+    const pronto = (async () => {
+      const s = await servidor('GET');
+      if (Array.isArray(s)) { modo = 'servidor'; return; }
+      try {
+        if (window.claude && typeof window.claude.use === 'function') {
+          db = await comTempo(window.claude.use('db'), 10000);
+          if (db) { const u = await comTempo(window.claude.use('user'), 5000); uid = u ? await comTempo(u.id(), 5000) : null; modo = 'db'; return; }
+        }
+      } catch (e) { db = null; }
+      modo = 'local';
+    })();
+    const linha = d => ({ nome: limpo(d.nome), pontos: Math.max(0, Math.floor(+d.pontos || 0)), onda: Math.floor(+d.onda || 0), nivel: Math.floor(+d.nivel || 1), at: +d.at || 0 });
+    async function top() {
+      await pronto;
+      if (modo === 'servidor') { const s = await servidor('GET'); if (Array.isArray(s)) return s.map(linha).filter(x => x.nome); }
+      if (modo === 'db') {
+        try { const q = await comTempo(db.collection('placar').orderBy('pontos', 'desc').limit(10).get(), 10000); if (q) return q.docs.map(d => linha(d.data() || {})).filter(x => x.nome); } catch (e) { }
+      }
+      return ordenar((save.placar || []).map(linha)).slice(0, 10);
+    }
+    async function enviar(e) {
+      e = linha({ ...e, at: Date.now() });
+      guardarLocal(e);
+      await pronto;
+      let partilhado = modo === 'local';
+      if (modo === 'servidor') partilhado = !!(await servidor('POST', e));
+      if (modo === 'db' && uid) {
+        try {
+          const ref = db.doc('placar/' + uid), atual = await ref.get(); // cada pessoa guarda só o seu melhor
+          if (!atual.exists || !(atual.data().pontos >= e.pontos)) await ref.set(e);
+          partilhado = true;
+        } catch (err) { partilhado = false; }
+      }
+      return { top: await top(), partilhado };
+    }
+    const fonte = () => modo === 'servidor' ? 'de todos os jogadores' : modo === 'db' ? 'de quem joga aqui' : 'neste dispositivo';
+    return { top, enviar, fonte, pronto, mesmo };
+  })();
+  const topHtml = (l, eu) => l.length ? l.map(x => `<li class="${Placar.mesmo(x.nome, eu) ? 'eu' : ''}"><span class="n">${esc(x.nome)}<small>Onda ${x.onda} · Nível ${x.nivel}</small></span><b class="p">${fmt(x.pontos)}</b></li>`).join('')
+    : '<li class="vazio">Ainda ninguém jogou. Sê o primeiro!</li>';
+
+  /* ---------- modo infinito: nome e top 10 ---------- */
+  function renderInfinito() {
+    const inp = $('#i-nome');
+    if (document.activeElement !== inp) inp.value = save.nome || '';
+    const b = save.best.infinito;
+    $('#inf-meu').textContent = b ? `O teu recorde: ${fmt(b.score)} pontos (onda ${b.onda || '?'})` : '';
+    Placar.top().then(l => { $('#top10').innerHTML = topHtml(l, save.nome); $('#top-fonte').textContent = Placar.fonte(); });
   }
+  $('#f-nome').addEventListener('submit', ev => {
+    ev.preventDefault();
+    const inp = $('#i-nome'), nome = inp.value.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
+    if (!nome) { inp.classList.remove('erro'); void inp.offsetWidth; inp.classList.add('erro'); inp.focus(); SFX.erro(); return; }
+    save.nome = nome; persist(); inp.blur();
+    start(U.infiniteConfig());
+  });
+
   document.querySelectorAll('.separadores button').forEach(b => b.onclick = () => showView(b.dataset.v));
 
   const stars = (n, of = 3) => Array.from({ length: of }, (_, i) => `<svg viewBox="0 0 40 40" style="fill:${i < n ? '#ffb02e' : '#d9ccb3'}"><use href="#estrela"/></svg>`).join('');
@@ -182,7 +245,7 @@
     try { if (window.top !== window.self) return ''; } catch (e) { return ''; } // dentro de outra página: sem link
     return location.origin + location.pathname;
   }
-  function linkFor(code) { const b = baseUrl(); return b ? '\n' + b + '#' + code : ''; }
+  function linkFor(code) { const b = baseUrl(); return b ? '\n' + b + (code ? '#' + code : '') : ''; }
   async function copy(text) {
     try { await navigator.clipboard.writeText(text); return true; } catch (e) { }
     try {
@@ -229,7 +292,7 @@
     document.querySelectorAll('.veu').forEach(v => v.hidden = true);
     $('#jogo').classList.remove('ativo'); $('#menu').classList.add('ativo');
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
-    showView(cfg && cfg.mode === 'nivel' ? 'v-aventura' : 'v-desafios');
+    showView(cfg && (cfg.mode === 'infinito' || cfg.mode === 'nivel') ? 'v-infinito' : cfg && cfg.mode === 'livre' ? 'v-jogar' : 'v-desafios');
   }
   $('#b-ajuda-ok').onclick = () => { save.helped = true; persist(); $('#d-ajuda').hidden = true; paused = false; if (g && cfg.mode === 'nivel') showLevelIntro(); };
 
@@ -359,7 +422,7 @@
     lastHud = key;
     $('#h-ossos').textContent = fmt(g.bones);
     $('#h-vidas').innerHTML = Array.from({ length: g.maxLives }, (_, i) => `<svg viewBox="0 0 100 100" class="${i < g.lives ? '' : 'perdida'}"><use href="#carne"/></svg>`).join('');
-    $('#h-total').textContent = '/' + g.total;
+    $('#h-total').textContent = isFinite(g.total) ? '/' + g.total : ' · Nv' + g.cfg.level;
     const capped = isFinite(g.rules.maxTowers);
     $('#h-defs').hidden = !capped;
     if (capped) { $('#h-ndefs').textContent = U.towerCount(g); $('#h-maxdefs').textContent = '/' + g.rules.maxTowers; }
@@ -871,7 +934,7 @@
         case 'kill': SFX.kill(); floats.push({ txt: '+' + ev.bones, x: ev.x, y: ev.y, t: 0, life: .9, col: '#f3e9d6' }); hud = true; break;
         case 'steal': SFX.steal(); floats.push({ txt: ev.lives ? (ev.lives === 1 ? 'Última vida!' : '−1 vida') : 'Passaram 3!', x: 4, y: 12.2, t: 0, life: 1.4, col: '#ff6a4a', big: true }); hurt = 1; hud = true; navigator.vibrate && navigator.vibrate(120); break;
         case 'shot': SFX.shot(); break;
-        case 'wave': SFX.wave(); toast('Onda ' + ev.n + ' a caminho!', 1500, { kind: 'bom' }); hud = true; break;
+        case 'wave': SFX.wave(); if (!g.events.some(e => e.t === 'level')) toast('Onda ' + ev.n + ' a caminho!', 1500, { kind: 'bom' }); hud = true; break;
         case 'waveDone':
           floats.push({ txt: 'Onda ' + ev.n + ' +' + ev.bonus, x: 4, y: 6, t: 0, life: 1.6, col: '#ffb02e' });
           if (ev.perfect) { floats.push({ txt: (ev.streak > 1 ? 'Perfeita ×' + ev.streak : 'Onda perfeita!') + ' +' + ev.perfect, x: 4, y: 7, t: 0, life: 1.9, col: '#9be07a', big: true }); SFX.perfeita(); }
@@ -880,6 +943,12 @@
         case 'smash': floats.push({ txt: 'Crac!', x: ev.x, y: ev.y, t: 0, life: .8, col: '#f3e9d6' }); if (sel && !g.towers.includes(sel)) { sel = null; closeSheet(); } break;
         case 'grito': SFX.grito(); break;
         case 'upgrade': SFX.upgrade(); if (ev.txt) floats.push({ txt: ev.txt, x: ev.c, y: ev.r, t: 0, life: 1.3, col: '#ffb02e' }); break;
+        case 'level': {
+          const u = ev.unlocks, novo = [...u.towers.map(t => U.TOWERS[t].n), ...u.enemies.map(e => U.ENEMIES[e].n), ...u.perks];
+          toast(`Nível ${ev.L}! ${novo.length ? 'Novo: ' + novo.join(', ') + '. ' : ''}+${ev.bonus} ossos${ev.life ? ', +1 vida' : ''}, até ${g.rules.maxTowers} defesas.`, 5500,
+            { kind: 'bom', icon: u.towers[0] || u.enemies[0] || 'estrela' });
+          SFX.perfeita(); floats.push({ txt: 'Nível ' + ev.L + '!', x: 4, y: 3.5, t: 0, life: 1.8, col: '#ffb02e', big: true }); hud = true; break;
+        }
         case 'win': SFX.win(); break;
         case 'lose': SFX.lose(); break;
       }
@@ -903,6 +972,8 @@
       }
       if (!save.days.includes(cfg.key)) save.days.push(cfg.key);
     }
+    const inf = cfg.mode === 'infinito';
+    if (inf && isRecord) save.best[code].onda = g.wave;
     const lvl = cfg.mode === 'nivel';
     if (lvl && g.won) {
       save.levels[cfg.level] = Math.max(save.levels[cfg.level] || 0, g.stars);
@@ -926,19 +997,37 @@
     $('#f-recorde').textContent = fr && fr.code === code ? (g.score > fr.score ? `Bateste os ${fmt(fr.score)} pontos do teu amigo!` : `O teu amigo fez ${fmt(fr.score)}. Tenta outra vez!`)
       : isRecord && prev ? 'Novo recorde!' : prev ? 'O teu recorde: ' + fmt(prev.score) : '';
     $('#b-partilhar').hidden = !navigator.share;
+    $('#f-top').hidden = !inf;
+    $('#f-estrelas').hidden = inf;
+    if (inf) {
+      $('#f-titulo').textContent = 'Chegaste à onda ' + g.wave + '!';
+      $('#f-numeros').innerHTML = `<div><b>${g.wave}</b><span>onda</span></div><div><b>${g.cfg.level}</b><span>nível</span></div><div><b>${fmt(g.score)}</b><span>pontos</span></div>`;
+      $('#f-rot-ondas').textContent = 'As tuas últimas ondas';
+      $('#b-copiar').className = 'btn contorno'; $('#b-denovo').className = 'btn fogo'; $('#b-denovo').textContent = 'Jogar outra vez';
+      $('#f-top').innerHTML = '<li class="vazio">A guardar no top 10…</li>';
+      const eu = save.nome || 'Labrego', fim = g;
+      Placar.enviar({ nome: eu, pontos: fim.score, onda: fim.wave, nivel: fim.cfg.level }).then(r => {
+        if (g !== fim) return;
+        $('#f-top').innerHTML = topHtml(r.top, eu);
+        const pos = r.top.findIndex(x => Placar.mesmo(x.nome, eu) && x.pontos === fim.score) + 1;
+        $('#f-recorde').textContent = pos ? `Ficaste em ${pos}.º lugar no top 10 ${Placar.fonte()}!` : isRecord && prev ? 'Novo recorde pessoal!' : prev ? 'O teu recorde: ' + fmt(prev.score) : '';
+        if (!r.partilhado) $('#f-recorde').textContent += ' (o resultado ficou só neste dispositivo)';
+      });
+    }
     $('#d-fim').hidden = false;
   }
   function modeLabel(c) {
     if (c.mode === 'dia') return 'Desafio do dia #' + c.num;
     if (c.mode === 'desafio') return 'Desafio: ' + c.title;
     if (c.mode === 'nivel') return 'Aventura · Nível ' + c.level;
+    if (c.mode === 'infinito') return 'Modo infinito';
     return 'Jogo livre';
   }
   function resultText() {
     const sq = U.resultSquares(g).map(k => ({ g: '🟩', y: '🟨', r: '🟥', x: '⬛' }[k]));
     return `Irmãos Labregos · ${modeLabel(cfg)}${cfg.mode === 'dia' ? ': ' + cfg.title : ''}\n` +
-      `${g.won ? 'A caverna resistiu' : 'Caí na onda ' + g.wave} · ${'❤️'.repeat(g.lives)}${'🖤'.repeat(g.maxLives - g.lives)} · ${fmt(g.score)} pts\n` +
-      sq.join('') + '\nConsegues fazer melhor?' + (cfg.mode === 'nivel' ? '' : linkFor(cfg.code + '-p' + g.score));
+      `${g.won ? 'A caverna resistiu' : (cfg.mode === 'infinito' ? 'Cheguei à onda ' : 'Caí na onda ') + g.wave} · ${'❤️'.repeat(g.lives)}${'🖤'.repeat(g.maxLives - g.lives)} · ${fmt(g.score)} pts\n` +
+      sq.join('') + '\nConsegues fazer melhor?' + (cfg.mode === 'nivel' || cfg.mode === 'infinito' ? linkFor('') : linkFor(cfg.code + '-p' + g.score));
   }
   $('#b-copiar').onclick = async () => { const ok = await copy(resultText()); toastFim(ok ? 'Copiado! Cola onde quiseres.' : 'Não foi possível copiar'); };
   $('#b-partilhar').onclick = () => shareText(resultText());
@@ -991,7 +1080,7 @@
     return true;
   }
 
-  showView('v-aventura');
+  showView('v-infinito');
   fromHash();
   window.addEventListener('hashchange', () => { if (!g) fromHash(); });
 })();

@@ -179,6 +179,38 @@
       boss: n => n === LEVEL_WAVES[L - 1] && (L % 5 === 0 || L >= 11) ? (L >= 15 ? 2 : 1) : 0
     };
   }
+  /* ---------- modo infinito: as ondas nunca acabam e o nível sobe sem parar o jogo ---------- */
+  const WAVES_PER_LEVEL = 4;
+  const infLevelOf = n => 1 + Math.floor((Math.max(1, n) - 1) / WAVES_PER_LEVEL);
+  function infiniteConfig(seed) {
+    const c = {
+      mode: 'infinito', code: 'infinito', title: 'Modo infinito', ruleNames: [], rules: mergeRules([]),
+      seed: seed == null ? hashStr('infinito') : seed >>> 0, waves: Infinity, off: 0, start: 220, level: 1,
+      boss: n => n >= 20 && n % 10 === 0 ? Math.floor(n / 20) : 0,
+      bounty: 1, hpMul: 1
+    };
+    setInfLevel(c, 1);
+    return c;
+  }
+  // abre defesas, animais e melhorias conforme o nível (o mesmo ritmo da antiga aventura)
+  function setInfLevel(c, L) {
+    c.level = L;
+    c.types = TOWER_ORDER.filter(t => TOWERS[t].unlock <= L);
+    c.enemies = ENEMY_ORDER.filter(e => ENEMIES[e].from <= L);
+    c.maxLv = L >= 3 ? 2 : 1; c.specs = L >= 5;
+    c.rules.maxTowers = maxTowersAt(L);
+    c.bounty = 1 / (1 + .1 * (L - 1)); // mais à frente cada animal vale menos ossos
+  }
+  // força de cada onda no modo infinito: os animais ficam mais resistentes e dão menos ossos
+  function infWaveCfg(c, n) {
+    const L = infLevelOf(n);
+    return { ...c, enemies: ENEMY_ORDER.filter(e => ENEMIES[e].from <= L), nScale: .5, nQuad: .01, hpMul: 1 };
+  }
+  function ensureWaves(g) {
+    if (isFinite(g.total)) return;
+    while (g.waves.length < g.wave + 2) { const n = g.waves.length + 1; g.waves.push(makeWave(n, g.rw, infWaveCfg(g.cfg, n))); }
+  }
+
   function mergeRules(list) {
     const r = { noTypes: [], onlyTypes: null, maxTowers: Infinity, enemyMult: {}, boneMult: 1, enemySpeed: 1, towerRate: 1, bossWave: {}, ugoMult: 1, ugoRange: 3.2, ugoRate: 1.2, gritoCd: 25, costMult: {} };
     for (const x of list) {
@@ -201,7 +233,8 @@
 
   /* ---------- ondas ---------- */
   function makeWave(n, R, cfg) {
-    const rules = cfg.rules, k = n + cfg.off; // k = força da onda
+    const ns = 1 + (n - 1) * (cfg.nScale || 1) + (n - 1) * (n - 1) * (cfg.nQuad || 0); // no modo infinito: começa devagar e acelera
+    const rules = cfg.rules, k = ns + cfg.off; // k = força da onda
     const groups = [];
     const m = t => rules.enemyMult[t] || 1;
     const ok = t => cfg.enemies.includes(t);
@@ -227,7 +260,7 @@
     for (let i = groups.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [groups[i], groups[j]] = [groups[j], groups[i]]; }
     const boss = rules.bossWave[n] != null ? rules.bossWave[n] : cfg.boss(n);
     if (boss) groups.push({ type: 'mamute', count: boss });
-    const kh = n + cfg.off * 1.25, sc = (1 + 0.1 * (kh - 1) + 0.01 * (kh - 1) * (kh - 1)) * (cfg.hpMul || 1);
+    const kh = ns + cfg.off * 1.25, sc = (1 + 0.1 * (kh - 1) + 0.01 * (kh - 1) * (kh - 1)) * (cfg.hpMul || 1);
     const spawns = []; const preview = {};
     let t = 0;
     for (const g of groups) {
@@ -306,8 +339,9 @@
       if (f.d[ENTRY] === Infinity) { grid[i] = null; continue; }
       placed++;
     }
-    const RW2 = cfg.level ? rng(hashStr('ondas-' + cfg.level)) : RW; // ondas próprias de cada nível
-    for (let n = 1; n <= g.total; n++) g.waves.push(makeWave(n, RW2, cfg));
+    const RW2 = cfg.mode === 'nivel' ? rng(hashStr('ondas-' + cfg.level)) : RW; // ondas próprias de cada nível
+    if (isFinite(g.total)) for (let n = 1; n <= g.total; n++) g.waves.push(makeWave(n, RW2, cfg));
+    else { g.rw = RW2; g.level = 1; ensureWaves(g); }
     g.fields = computeFields(grid);
     if (cfg.carry) loadCarry(g, cfg.carry);
     return g;
@@ -393,8 +427,8 @@
   }
   function lockedNext(g, t) { // o próximo nível existe mas ainda está fechado
     const d = TOWERS[t.type];
-    if (t.lv < d.lv.length - 1 && t.lv >= g.cfg.maxLv) return 'Nível ' + (t.lv + 2) + ' abre no nível 3 da aventura';
-    if (t.lv === d.lv.length - 1 && d.specs.length && !t.spec && !g.cfg.specs) return 'Especializações abrem no nível 5 da aventura';
+    if (t.lv < d.lv.length - 1 && t.lv >= g.cfg.maxLv) return 'Nível ' + (t.lv + 2) + ' abre no nível 3';
+    if (t.lv === d.lv.length - 1 && d.specs.length && !t.spec && !g.cfg.specs) return 'Especializações abrem no nível 5';
     return null;
   }
   function upgrade(g, t) {
@@ -477,6 +511,16 @@
     if (!canCallNext(g)) return false;
     const early = g.state === 'wave';
     g.wave++;
+    if (!isFinite(g.total)) {
+      const L = infLevelOf(g.wave);
+      if (L > g.level) { // sobe de nível sem parar: abre coisas novas, dá ossos e devolve uma vida
+        g.level = L; setInfLevel(g.cfg, L);
+        const bonus = levelBonus(L); g.bones += bonus;
+        const life = g.lives < g.maxLives; if (life) g.lives++;
+        g.events.push({ t: 'level', L, bonus, life, unlocks: levelUnlocks(L) });
+      }
+      ensureWaves(g);
+    }
     g.active.push({ w: g.waves[g.wave - 1], t: 0, idx: 0, lost: 0, n: g.wave });
     if (early) { g.bones += 15; g.events.push({ t: 'bonus', v: 15 }); }
     g.state = 'wave';
@@ -828,7 +872,8 @@
 
   function resultSquares(g) {
     const out = [];
-    for (let n = 1; n <= g.total; n++) {
+    const last = isFinite(g.total) ? g.total : g.wave;
+    for (let n = Math.max(1, last - 29); n <= last; n++) {
       const r = g.results.find(x => x.n === n);
       out.push(!r ? 'x' : r.lost === 0 ? 'g' : r.lost === 1 ? 'y' : 'r');
     }
@@ -837,7 +882,7 @@
 
   root.UgoCore = {
     COLS, ROWS, N, ENTRY, EXIT, TOTAL_WAVES, LIVES, LEVELS, LEVEL_NAMES, levelConfig, levelUnlocks, maxTowersAt, towerCount, lockedNext, makeCarry, levelBonus, TOWERS, TOWER_ORDER, ENEMIES, ENEMY_ORDER, CHALLENGES, DAILY_RULES,
-    rng, hashStr, dayKey, dayNumber, dailyConfig, challengeConfig, freeConfig, newGame, canPlace, place, upgrade, upgradeCost,
+    WAVES_PER_LEVEL, infLevelOf, infiniteConfig, rng, hashStr, dayKey, dayNumber, dailyConfig, challengeConfig, freeConfig, newGame, canPlace, place, upgrade, upgradeCost,
     specialize, sell, sellValue, stats, costOf, allowed, startWave, canCallNext, update, grito, currentPath, pathLength, previewPath, remainingCount, resultSquares, applyBuffs, computeFields
   };
 })(typeof window !== 'undefined' ? window : globalThis);

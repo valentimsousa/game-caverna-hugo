@@ -75,6 +75,7 @@ function mazeRow(g, k) {
 }
 function smart(g) {
   if (g._rows == null) { g._rows = 0; g._k = 0; }
+  if (g._lv !== g.cfg.level) { g._lv = g.cfg.level; g._k = 0; } // no modo infinito abrem defesas novas: volta a percorrer a lista
   // labirinto: uma fila de estacas de cada vez, enquanto houver ossos para defesas
   for (let guard = 0; guard < 60; guard++) {
     const nT = g.towers.filter(t => t.type !== 'estacas').length;
@@ -82,7 +83,7 @@ function smart(g) {
     const towers = g.towers.filter(t => t.type !== 'estacas');
     let up = null, uc = Infinity;
     for (const t of towers) { const c = U.upgradeCost(g, t); if (c != null && c < uc) { uc = c; up = t; } }
-    const wantMore = towers.length < 3 + g.wave * 1.2 + g.cfg.off * .3;
+    const wantMore = towers.length < 3 + g.wave * 1.2 + (g.cfg.off || 0) * .3;
     let next = null; while (g._k < ORDER.length && !can(g, ORDER[g._k])) g._k++;
     if (g._k < ORDER.length) next = ORDER[g._k];
     // voadores na próxima onda e nada que lhes acerte? primeiro uma arqueira ou redeira
@@ -124,3 +125,8 @@ for (const [name, bot] of [['ingénuo', naive], ['esperto', smart]]) {
 const days = ['20261214', '20261215', '20261216', '20261217', '20261218'];
 console.log('dia        ', days.map(d => res(play(U.dailyConfig(d), smart))).join('  '), ' livre', [11, 22, 33].map(s => res(play(U.freeConfig(s), smart))).join(' '));
 for (const ch of U.CHALLENGES) console.log('desafio', ch.id.padEnd(8), res(play(U.challengeConfig(ch.id), smart)));
+// modo infinito: até que onda chega cada bot
+for (const [name, bot] of [['ingénuo', naive], ['esperto', smart]]) {
+  const g = play(U.infiniteConfig(), bot);
+  console.log('infinito', name.padEnd(8), 'onda', g.wave, 'nível', g.cfg.level, 'pontos', g.score);
+}

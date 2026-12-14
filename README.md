@@ -6,8 +6,9 @@ Jogo de defesa de torres pré-histórico para o browser. Os animais selvagens qu
 
 ## Como se joga
 
-- **Aventura:** 15 níveis no mesmo cenário, cada um com 5 a 12 ondas. Quando passas um nível, **as tuas defesas e os ossos continuam** no nível seguinte, mais um bónus de ossos. Cada nível deixa ter mais defesas (6 no nível 1, mais 2 por nível; as estacas não contam), e o contador aparece no topo. Tens **3 vidas**: se 3 animais chegarem à caverna, recomeças o nível tal como estava quando entraste. Ganhas 1 a 3 estrelas conforme as vidas que sobram.
-- Cada nível traz novidades: novas defesas, novos animais, o nível 3 das defesas (a partir do nível 3) e as especializações (a partir do nível 5). As ondas ficam mais fortes de nível para nível.
+- **Modo infinito:** ao abrir, escreves o teu nome e vês o **top 10** dos jogadores. As ondas nunca acabam e o jogo não para entre níveis: a cada 4 ondas sobes de nível, abrem defesas e animais novos, podes ter mais defesas (6 no nível 1, mais 2 por nível; as estacas não contam), ganhas ossos e recuperas uma vida. Os animais ficam cada vez mais fortes e numerosos, e cada um vale menos ossos. Tens **3 vidas**: quando 3 animais chegam à caverna, o jogo acaba e a pontuação entra no top 10.
+- O que abre por nível: Fosso e Javali no 2, Bruto, Hiena e o nível 3 das defesas no 3, Arqueira e Abutre no 4, Tigre e especializações no 5, Redeira e Corvo no 6, Urso no 7, Xamã no 8, Rinoceronte no 9. A partir da onda 20 aparecem mamutes a cada 10 ondas.
+- Há ainda o **desafio do dia**, desafios fixos e o **jogo livre** (15 ondas).
 - Arrasta uma defesa da barra para o mapa, ou toca nela e depois numa casa. Enquanto arrastas, vês como fica o caminho (`+3 casas`). Com estacas, arrastar o dedo põe várias seguidas.
 - Os animais procuram sempre o caminho mais curto até à caverna. Com estacas e defesas fazes um labirinto que lhes alonga o caminho. Nunca podes fechar a passagem toda. O **Fosso** vai em cima do caminho e não o bloqueia.
 - Toca numa defesa para a melhorar, mudar o alvo ou vender. O painel abre em baixo, sem tapar o mapa. Cada melhoria muda a defesa e a forma de atacar: no nível 2 sobe para um palanque de madeira, no nível 3 para uma torre de pedra com coroa de penas. Na fase de construção, vender devolve 100%.
@@ -17,7 +18,7 @@ Jogo de defesa de torres pré-histórico para o browser. Os animais selvagens qu
 
 Teclado: `espaço` começa a onda, `1` a `8` escolhem a defesa, `G` faz o Grito e `Esc` cancela.
 
-| Animal | Aparece no nível | O que faz |
+| Animal | Aparece no nível (modo infinito) | O que faz |
 |---|---|---|
 | Lobo | 1 | Rápido, vem em alcateia |
 | Javali | 2 | Resistente, com um pouco de armadura |
@@ -29,7 +30,7 @@ Teclado: `espaço` começa a onda, `1` a `8` escolhem a defesa, `G` faz o Grito 
 | Urso das cavernas | 7 | Armadura de 50% (o fogo ignora-a) |
 | Rinoceronte-lanudo | 9 | Armadura. Quando fica ferido, carrega a correr e ignora o abrandamento |
 
-| Defesa | Abre no nível | Custo | Níveis | Especializações |
+| Defesa | Abre no nível (modo infinito) | Custo | Níveis | Especializações |
 |---|---|---|---|---|
 | Caçador | 1 | 50 | Lança → lança pesada → lança que atravessa 3 | Lança Dupla / Lança de Fogo |
 | Fogueira | 1 | 70 | Chamas → fogo alto com faíscas → altar com labaredas | Grande Fogueira / Tochas |
@@ -59,7 +60,7 @@ São só ficheiros estáticos (HTML, CSS, JS e SVG), sem build nem dependências
 - **Netlify / Cloudflare Pages / Vercel:** importa o repositório, deixa o comando de build vazio e usa `.` como pasta de publicação.
 - **Qualquer servidor:** copia a pasta inteira para lá.
 
-### Docker
+### Docker (com top 10 partilhado)
 
 ```bash
 docker compose up -d --build
@@ -67,22 +68,24 @@ docker compose up -d --build
 
 O jogo fica em http://localhost:8082. Para parar, usa `docker compose down`.
 
+A imagem corre `server.js` em Node, sem dependências. Serve os ficheiros do jogo e guarda o top 10 em `/data/placar.json`, num volume do Docker (`placar`), por isso o placar não se perde quando atualizas a imagem. Todos os jogadores que usam esse endereço partilham o mesmo top 10. Cada nome fica só com o seu melhor resultado.
+
 Sem Compose:
 
 ```bash
-docker build -t caverna-ugo .
-docker run -d -p 8082:80 --name caverna-ugo caverna-ugo
+docker build -t irmaos-labregos .
+docker run -d -p 8082:8080 -v placar:/data --name irmaos-labregos irmaos-labregos
 ```
 
-A imagem usa nginx (`docker/nginx.conf`) e serve apenas os ficheiros do jogo.
-
-Para testar localmente sem Docker:
+Para testar localmente sem Docker (precisa de Node):
 
 ```bash
 npm start
 ```
 
-Também abre com duplo clique no `index.html`, mas os links de desafio só ficam completos quando o jogo está alojado num endereço `http(s)`.
+O jogo abre em http://localhost:8080 com o top 10 guardado na pasta `data/`. Num alojamento só de ficheiros estáticos, ou com duplo clique no `index.html`, o jogo funciona na mesma, mas o top 10 fica só nesse dispositivo. Como artifact no Claude, o top 10 fica na base de dados do artifact.
+
+O placar não tem contas nem verificação de batota: serve para jogar entre amigos.
 
 Para a pré-visualização dos links nas redes sociais, troca `assets/og.png` em `index.html` por um URL absoluto do teu domínio.
 
@@ -90,6 +93,7 @@ Para a pré-visualização dos links nas redes sociais, troca `assets/og.png` em
 
 ```
 index.html          ecrãs e diálogos
+server.js           servidor do jogo e do top 10 (Node, sem dependências)
 css/style.css       estilo
 js/core.js          regras do jogo, sem DOM (corre em Node)
 js/game.js          interface, desenho no canvas, som e partilha
@@ -105,4 +109,4 @@ test/sim.js         testes da lógica e bots de equilíbrio
 npm test
 ```
 
-Este comando verifica que a mesma semente dá o mesmo mapa e as mesmas ondas, e que o jogo não deixa fechar o caminho. Depois põe dois bots a jogar os 15 níveis da aventura, os desafios do dia e os desafios fixos: um ingénuo, que perde a partir do nível 4, e um que constrói labirinto e melhora as defesas, que ganha os 15 níveis seguidos, com o último à justa. Serve para afinar o equilíbrio em `js/core.js`.
+Este comando verifica que a mesma semente dá o mesmo mapa e as mesmas ondas, e que o jogo não deixa fechar o caminho. Depois põe dois bots a jogar os desafios do dia, os desafios fixos e o modo infinito: um ingénuo, que cai por volta da onda 14, e um que constrói labirinto e melhora as defesas, que chega perto da onda 60. Serve para afinar o equilíbrio em `js/core.js`.
