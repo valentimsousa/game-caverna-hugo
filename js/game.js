@@ -295,7 +295,7 @@
     const inp = $('#i-nome'), nome = inp.value.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
     if (!nome) { inp.classList.remove('erro'); void inp.offsetWidth; inp.classList.add('erro'); inp.focus(); SFX.erro(); return; }
     save.nome = nome; persist(); inp.blur();
-    start(U.infiniteConfig());
+    start(U.infiniteConfig(desafio ? desafio.seed : undefined));
   });
 
   document.querySelectorAll('.separadores button').forEach(b => b.onclick = () => showView(b.dataset.v));
@@ -354,9 +354,10 @@
   $('#b-som').textContent = somLabel(); $('#b-som2').textContent = somLabel();
 
   /* ---------- ligações e partilha ---------- */
+  const ARTIFACT_URL = 'https://claude.ai/artifact/F7nxDWXiMHPvjWoeNqYr3j';
   function baseUrl() {
     if (!/^https?:$/.test(location.protocol)) return '';
-    try { if (window.top !== window.self) return ''; } catch (e) { return ''; } // dentro de outra página: sem link
+    try { if (window.top !== window.self) return /claude\.ai|claudeusercontent/.test(location.hostname + document.referrer) ? ARTIFACT_URL : ''; } catch (e) { return ''; } // dentro do Claude: o link do artifact
     return location.origin + location.pathname;
   }
   function linkFor(code) { const b = baseUrl(); return b ? '\n' + b + (code ? '#' + code : '') : ''; }
@@ -371,6 +372,23 @@
     if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     const ok = await copy(text);
     toast(ok ? 'Copiado! Cola onde quiseres.' : 'Não foi possível copiar');
+  }
+
+  /* ---------- desafiar um amigo (modo infinito) ----------
+     link: #i-SEMENTE-pPONTOS-oONDA-nNOME (só letras, números e hífenes, para passar pelo link do Claude) */
+  let desafio = null; // { seed, score, wave, nome }
+  const slugNome = n => String(n || 'Labrego').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]/g, '').slice(0, 14) || 'Labrego';
+  const codigoDesafio = () => `i-${g.cfg.seed}-p${g.score}-o${g.wave}-n${slugNome(save.nome)}`;
+  function textoDesafio() {
+    const H = U.HEROIS[g.heroi].n;
+    return `⚔️ Desafio nos Irmãos Labregos!\n${save.nome || 'Um Labrego'} chegou à onda ${g.wave} com ${fmt(g.score)} pontos a jogar com ${g.heroi === 'alice' ? 'a' : 'o'} ${H}. Mesmo mapa, mesmas ondas: consegues bater?` + linkFor(codigoDesafio());
+  }
+  function renderDesafio() {
+    const d = desafio, el = $('#desafio');
+    el.hidden = !d;
+    if (!d) return;
+    el.innerHTML = `<span class="esp">⚔️</span><b>Desafio de ${esc(d.nome)}</b><button type="button" id="b-desafio-x" aria-label="Recusar desafio">×</button><small>Bate os ${fmt(d.score)} pontos (onda ${d.wave}) no mesmo mapa e com as mesmas ondas.</small>`;
+    $('#b-desafio-x').onclick = () => { desafio = null; renderDesafio(); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } };
   }
 
   /* ---------- começar jogo ---------- */
@@ -1037,6 +1055,12 @@
     for (const e of g.enemies) if (e.fly) drawEnemy(e, time);
 
     drawClima(time);
+    if (desafio && cfg.mode === 'infinito' && desafio.seed === cfg.seed) { // alvo do desafio no canto
+      const bate = g.score > desafio.score, txt = bate ? `⚔️ ${desafio.nome}: batido!` : `⚔️ ${desafio.nome} ${fmt(desafio.score)}`;
+      ctx.font = `${Math.round(cs * .3)}px "Lilita One", Impact, sans-serif`; ctx.textAlign = 'left'; ctx.lineWidth = 3; ctx.strokeStyle = '#2a1a12';
+      ctx.fillStyle = bate ? '#9be07a' : '#ffd36b'; ctx.strokeText(txt, cs * .15, cs * .42); ctx.fillText(txt, cs * .15, cs * .42);
+      if (bate && !g._bateu) { g._bateu = true; toast(`Bateste os ${fmt(desafio.score)} pontos de ${desafio.nome}!`, 3500, { kind: 'bom', icon: 'estrela' }); SFX.perfeita(); }
+    }
     if (mira) { // alvo do poder do herói
       const R = (g.heroi === 'alice' ? 1.9 : 1.35) * cs, m = miraPos || { x: 4, y: 6 }, X = px(m.x), Y = py(m.y);
       ctx.save(); ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.lineDashOffset = -time / 40;
@@ -1372,6 +1396,19 @@
     $('#f-recorde').textContent = fr && fr.code === code ? (g.score > fr.score ? `Bateste os ${fmt(fr.score)} pontos do teu amigo!` : `O teu amigo fez ${fmt(fr.score)}. Tenta outra vez!`)
       : isRecord && prev ? 'Novo recorde!' : prev ? 'O teu recorde: ' + fmt(prev.score) : '';
     $('#b-partilhar').hidden = !navigator.share;
+    // desafio: resultado contra o amigo e botão para desafiar
+    const vsAmigo = inf && desafio && desafio.seed === cfg.seed ? desafio : null;
+    $('#f-amigo').hidden = !vsAmigo;
+    if (vsAmigo) {
+      const ganhou = g.score > vsAmigo.score;
+      $('#f-amigo').textContent = ganhou ? `⚔️ Bateste ${vsAmigo.nome} por ${fmt(g.score - vsAmigo.score)} pontos!` : `⚔️ Faltaram ${fmt(vsAmigo.score - g.score + 1)} pontos para bater ${vsAmigo.nome}.`;
+      $('#f-amigo').classList.toggle('ganhou', ganhou);
+      if (ganhou) festejar();
+    }
+    $('#b-desafiar').hidden = !inf;
+    $('#b-desafiar').textContent = vsAmigo ? (g.score > vsAmigo.score ? `Desafiar ${vsAmigo.nome} de volta` : 'Desafiar outro amigo') : 'Desafiar um amigo';
+    $('#f-link').hidden = true;
+    if (inf) try { history.replaceState(null, '', '#' + codigoDesafio()); } catch (e) { }
     $('#f-top').hidden = !inf;
     $('#f-estrelas').hidden = inf;
     if (inf) {
@@ -1404,6 +1441,15 @@
       `${g.won ? 'A caverna resistiu' : (cfg.mode === 'infinito' ? 'Cheguei à onda ' : 'Caí na onda ') + g.wave} · ${'❤️'.repeat(g.lives)}${'🖤'.repeat(g.maxLives - g.lives)} · ${fmt(g.score)} pts\n` +
       sq.join('') + '\nConsegues fazer melhor?' + (cfg.mode === 'nivel' || cfg.mode === 'infinito' ? linkFor('') : linkFor(cfg.code + '-p' + g.score));
   }
+  $('#b-desafiar').onclick = async () => {
+    const txt = textoDesafio();
+    if (navigator.share) { try { await navigator.share({ text: txt }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    const ok = await copy(txt);
+    const link = linkFor(codigoDesafio()).trim();
+    $('#f-link').hidden = !link; $('#f-link').textContent = link;
+    toastFim(ok ? 'Desafio copiado! Envia-o a um amigo (WhatsApp, mensagem…).' : 'Não foi possível copiar: copia o link abaixo.');
+    if (!baseUrl()) $('#f-link').textContent = 'O código do desafio: #' + codigoDesafio();
+  };
   $('#b-copiar').onclick = async () => { const ok = await copy(resultText()); toastFim(ok ? 'Copiado! Cola onde quiseres.' : 'Não foi possível copiar'); };
   $('#b-partilhar').onclick = () => shareText(resultText());
   $('#b-denovo').onclick = () => start(cfg);
@@ -1437,6 +1483,13 @@
   let friendTarget = null;
   function fromHash() {
     const h = decodeURIComponent(location.hash.slice(1));
+    const mi = /^i-(\d+)-p(\d+)-o(\d+)-n([A-Za-z0-9]{1,14})$/.exec(h);
+    if (mi) { // desafio de um amigo no modo infinito: fica à espera no menu, por cima do botão Jogar
+      desafio = { seed: +mi[1], score: +mi[2], wave: +mi[3], nome: mi[4] };
+      showView('v-infinito'); renderDesafio();
+      if (!g) setTimeout(() => { const i = $('#i-nome'); if (i && !i.value) i.focus(); }, 300);
+      return true;
+    }
     const m = /^(d-\d{8}|c-[a-z]+|s-\d+)(?:-p(\d+))?$/.exec(h);
     if (!m) return false;
     let c = null;

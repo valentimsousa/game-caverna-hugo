@@ -12,7 +12,7 @@
 <meta property="og:image" content="assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=20">
+<link rel="stylesheet" href="css/style.css?v=21">
 </head>
 <body>
 <div id="app">
@@ -23,6 +23,7 @@
       <header class="topo"><h1>Irmãos Labregos</h1></header>
       <article class="nivel-atual" id="inf-cartao">
         <div class="ilus"><svg viewBox="0 0 100 100" overflow="visible" id="inf-heroi"><use href="#ugo"/></svg><svg viewBox="0 0 100 100" overflow="visible" id="av-bicho"><use href="#mamute"/></svg></div>
+        <div class="desafio" id="desafio" hidden></div>
         <form class="corpo" id="f-nome" autocomplete="off">
           <span class="etiqueta">Modo infinito</span>
           <span class="rot-nome" id="rot-heroi">Joga com</span>
@@ -165,11 +166,14 @@
       <h2 id="f-titulo"></h2>
       <div class="numeros" id="f-numeros"></div>
       <p class="ganhos" id="f-dentes"></p>
+      <p class="amigo" id="f-amigo" hidden></p>
       <small class="rot-ondas" id="f-rot-ondas">As tuas ondas</small>
       <div class="ondas" id="f-ondas"></div>
       <p id="f-recorde"></p>
       <ol class="top10 mini" id="f-top" hidden></ol>
       <button class="btn fogo grande" id="b-seguinte" hidden>Próximo nível</button>
+      <button class="btn fogo grande" id="b-desafiar" hidden>Desafiar um amigo</button>
+      <p class="link-desafio" id="f-link" hidden></p>
       <button class="btn fogo grande" id="b-copiar">Copiar resultado</button>
       <button class="btn contorno" id="b-partilhar" hidden>Partilhar</button>
       <div class="linha"><button class="btn contorno" id="b-denovo">Jogar outra vez</button><button class="btn contorno" id="b-menu">Menu</button></div>
@@ -219,9 +223,9 @@
     d.textContent = 'Erro: ' + (e.message || e) + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '');
   });
 </script>
-<script src="js/sprites.js?v=20"></script>
-<script src="js/core.js?v=20"></script>
-<script src="js/game.js?v=20"></script>
+<script src="js/sprites.js?v=21"></script>
+<script src="js/core.js?v=21"></script>
+<script src="js/game.js?v=21"></script>
 <div id="aviso-menu" role="status" aria-live="polite"></div>
 </body>
 </html>

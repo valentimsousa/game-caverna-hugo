@@ -361,3 +361,12 @@ svg{display:block}
 #b-poder.mira{animation:pisca .7s ease-in-out infinite}
 #b-poder.mira span{background:#ffd36b}
 .heroi small b.pod{font-family:inherit;font-weight:900;font-size:inherit;color:#1f5f8f}
+.desafio{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;margin:12px 14px 0;padding:10px 12px;border-radius:16px;background:#2b211c;color:var(--osso);border:2.5px solid var(--tinta)}
+.desafio[hidden]{display:none}
+.desafio .esp{font-size:26px;grid-row:span 2}
+.desafio b{font-family:var(--titulo);font-weight:400;font-size:18px;line-height:1.1;color:var(--fogo)}
+.desafio small{font-weight:700;font-size:13px;line-height:1.25;color:#e3d3b8}
+.desafio button{grid-row:span 2;width:32px;height:32px;border-radius:50%;border:2px solid var(--linha);background:transparent;color:var(--osso);font-size:18px}
+.amigo{font-family:var(--titulo);font-weight:400!important;font-size:19px;color:var(--fogo)!important}
+.amigo.ganhou{color:#9be07a!important}
+.link-desafio{font-size:12.5px;word-break:break-all;background:#1a1310;border-radius:10px;padding:6px 8px;user-select:text;-webkit-user-select:text}
