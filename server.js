@@ -30,7 +30,7 @@ function guardar() {
 
 // nome limpo: letras, números, espaços e alguns sinais; até 16 caracteres
 const limparNome = s => String(s || '').normalize('NFC').replace(/[^\p{L}\p{N} ._\-!?']/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16);
-const top = () => placar.slice(0, 10).map(({ nome, pontos, onda, nivel, at }) => ({ nome, pontos, onda, nivel, at }));
+const top = () => placar.slice(0, 10).map(({ nome, heroi, pontos, onda, nivel, at }) => ({ nome, heroi: heroi || 'hugo', pontos, onda, nivel, at }));
 
 // limite simples por endereço: 20 envios por 10 minutos
 const envios = new Map();
@@ -52,7 +52,7 @@ function api(req, res) {
   req.on('data', c => { raw += c; if (raw.length > 2000) req.destroy(); });
   req.on('end', () => {
     let b; try { b = JSON.parse(raw); } catch (e) { return json(res, 400, { erro: 'json' }); }
-    const nome = limparNome(b.nome), pontos = Math.floor(+b.pontos), onda = Math.floor(+b.onda), nivel = Math.floor(+b.nivel) || 1;
+    const heroi = b.heroi === 'alice' ? 'alice' : 'hugo', nome = limparNome(b.nome), pontos = Math.floor(+b.pontos), onda = Math.floor(+b.onda), nivel = Math.floor(+b.nivel) || 1;
     if (!nome || !(pontos >= 0 && pontos < 1e9) || !(onda >= 0 && onda < 10000)) return json(res, 400, { erro: 'dados' });
     if (limitado(req.socket.remoteAddress)) return json(res, 429, { erro: 'calma' });
     // cada nome fica só com o seu melhor resultado
@@ -61,7 +61,7 @@ function api(req, res) {
     let melhorou = true;
     if (i >= 0) { if (placar[i].pontos >= pontos) melhorou = false; else placar.splice(i, 1); }
     if (melhorou) {
-      placar.push({ nome, pontos, onda, nivel, at: Date.now() });
+      placar.push({ nome, heroi, pontos, onda, nivel, at: Date.now() });
       placar.sort((a, b) => b.pontos - a.pontos || a.at - b.at);
       placar = placar.slice(0, KEEP);
       guardar();

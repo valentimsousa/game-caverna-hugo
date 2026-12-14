@@ -276,3 +276,13 @@ svg{display:block}
 .top10.mini li::before{font-size:16px}
 .top10.mini .p{font-size:15px}
 .hud .onda{white-space:nowrap}
+/* escolha do herói */
+.herois{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.heroi{display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto;column-gap:6px;align-items:center;text-align:left;padding:6px 8px 6px 4px;border-radius:14px;border:2.5px solid var(--linha-c,#cdb890);background:#fffaf0;color:var(--tinta);font:inherit;cursor:pointer}
+.heroi svg{grid-row:span 2;width:44px;height:44px}
+.heroi b{font-family:var(--titulo);font-weight:400;font-size:18px;line-height:1}
+.heroi small{font-weight:700;font-size:11px;line-height:1.15;color:#6b5040}
+.heroi.sel{border-color:var(--tinta);background:var(--fogo);box-shadow:0 3px 0 var(--tinta)}
+.heroi.sel small{color:#4a2a10}
+.top10 li{grid-template-columns:30px 26px 1fr auto}
+.top10 li svg{width:26px;height:26px}

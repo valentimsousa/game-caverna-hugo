@@ -9,7 +9,7 @@
   document.body.insertAdjacentHTML('afterbegin', window.UGO_SPRITES);
   const DEFS = window.UGO_SPRITES.slice(window.UGO_SPRITES.indexOf('<defs>') + 6, window.UGO_SPRITES.lastIndexOf('</defs>'));
   const IMG = {};
-  const SPRITE_IDS = ['ugo', 'irmao', 'cacador', 'fogueira', 'bruto', 'arqueira', 'xama', 'estacas', 'fosso', 'redeira', 'lobo', 'javali', 'hiena', 'tigre', 'urso', 'rinoceronte', 'abutre', 'corvo', 'mamute',
+  const SPRITE_IDS = ['ugo', 'alice', 'cacador', 'fogueira', 'bruto', 'arqueira', 'xama', 'estacas', 'fosso', 'redeira', 'lobo', 'javali', 'hiena', 'tigre', 'urso', 'rinoceronte', 'abutre', 'corvo', 'mamute',
     'osso', 'carne', 'rocha', 'feto', 'cranio', 'lanca', 'lanca-fogo', 'pedrinha', 'flecha', 'chama', 'estrela', 'rede', 'palanque', 'torre', 'penas', 'coroa'];
   function svgImage(markup, w, h, vb) {
     const s = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${vb}"><defs>${DEFS}</defs>${markup}</svg>`;
@@ -22,8 +22,11 @@
   const SMALL = new Set(['lanca', 'lanca-fogo', 'pedrinha', 'flecha', 'chama', 'estrela', 'cadeado', 'rede', 'penas', 'coroa']);
   const icon = id => ICON(id, SMALL.has(id) ? '0 0 40 40' : '0 0 100 100');
 
-  // caverna (faixa de baixo), desenhada uma vez
-  const CAVE_SVG = (() => {
+  // caverna (faixa de baixo): o herói escolhido fica à esquerda a atirar pedras, o outro irmão guarda a carne
+  const HERO_SPR = { hugo: 'ugo', alice: 'alice' };
+  const caveCache = {};
+  const caveImg = heroi => caveCache[heroi] || (caveCache[heroi] = (() => {
+    const outro = HERO_SPR[heroi === 'alice' ? 'hugo' : 'alice'];
     let s = `<defs><pattern id="rp" width="60" height="30" patternUnits="userSpaceOnUse"><rect width="60" height="30" fill="#8a7f70"/><path d="M0 10Q15 6 30 10T60 10M0 22Q15 18 30 22T60 22" fill="none" stroke="#756b5e" stroke-width="2"/></pattern>
       <radialGradient id="bc"><stop offset="0" stop-color="#ff8a2a" stop-opacity=".75"/><stop offset=".6" stop-color="#6a2a10" stop-opacity=".6"/><stop offset="1" stop-color="#1e1410" stop-opacity="0"/></radialGradient></defs>`;
     s += `<rect width="360" height="68" fill="url(#rp)"/>`;
@@ -33,12 +36,12 @@
     s += `<path d="M44 56C47 48 58 45 66 48C70 46 75 48 76 52L77 58M72 58V64M50 57L49 64M56 58L57 64" fill="none" stroke="#a8432a" stroke-opacity=".6" stroke-width="2.4" stroke-linecap="round"/>`;
     s += `<path d="M140 68C138 34 156 10 180 10C204 10 222 34 220 68Z" fill="#1e1410" stroke="#2a1a12" stroke-width="2.5"/>`;
     s += `<ellipse cx="180" cy="54" rx="36" ry="30" fill="url(#bc)"/><use href="#fogueira" x="165" y="36" width="30" height="30"/>`;
-    s += `<use href="#ugo" x="86" y="2" width="62" height="62"/>`;
+    s += `<use href="#${outro}" x="40" y="8" width="54" height="54"/>`; // o outro irmão ajuda a vigiar
+    s += `<use href="#${HERO_SPR[heroi] || 'ugo'}" x="86" y="2" width="62" height="62"/>`;
     s += `<g stroke="#2a1a12" stroke-linecap="round"><path d="M228 66L236 24M276 66L268 24" stroke-width="6"/><path d="M228 66L236 24M276 66L268 24" stroke="#9a6a3a" stroke-width="3"/><path d="M230 28H274" stroke-width="6"/><path d="M230 28H274" stroke="#9a6a3a" stroke-width="3"/></g>`;
     s += `<use href="#carne" x="232" y="28" width="22" height="22"/><use href="#carne" x="250" y="30" width="20" height="20"/>`;
-    s += `<use href="#irmao" x="282" y="2" width="62" height="62"/>`;
     return svgImage(s, 720, 136, '0 0 360 68');
-  })();
+  })());
 
   /* ---------- guardar ---------- */
   const KEY = 'caverna-do-ugo.v1';
@@ -138,7 +141,7 @@
       } catch (e) { db = null; }
       modo = 'local';
     })();
-    const linha = d => ({ nome: limpo(d.nome), pontos: Math.max(0, Math.floor(+d.pontos || 0)), onda: Math.floor(+d.onda || 0), nivel: Math.floor(+d.nivel || 1), at: +d.at || 0 });
+    const linha = d => ({ heroi: d.heroi === 'alice' ? 'alice' : 'hugo', nome: limpo(d.nome), pontos: Math.max(0, Math.floor(+d.pontos || 0)), onda: Math.floor(+d.onda || 0), nivel: Math.floor(+d.nivel || 1), at: +d.at || 0 });
     async function top() {
       await pronto;
       if (modo === 'servidor') { const s = await servidor('GET'); if (Array.isArray(s)) return s.map(linha).filter(x => x.nome); }
@@ -165,11 +168,22 @@
     const fonte = () => modo === 'servidor' ? 'de todos os jogadores' : modo === 'db' ? 'de quem joga aqui' : 'neste dispositivo';
     return { top, enviar, fonte, pronto, mesmo };
   })();
-  const topHtml = (l, eu) => l.length ? l.map(x => `<li class="${Placar.mesmo(x.nome, eu) ? 'eu' : ''}"><span class="n">${esc(x.nome)}<small>Onda ${x.onda} · Nível ${x.nivel}</small></span><b class="p">${fmt(x.pontos)}</b></li>`).join('')
+  const topHtml = (l, eu) => l.length ? l.map(x => `<li class="${Placar.mesmo(x.nome, eu) ? 'eu' : ''}">${icon(HERO_SPR[x.heroi])}<span class="n">${esc(x.nome)}<small>Onda ${x.onda} · Nível ${x.nivel}</small></span><b class="p">${fmt(x.pontos)}</b></li>`).join('')
     : '<li class="vazio">Ainda ninguém jogou. Sê o primeiro!</li>';
 
   /* ---------- modo infinito: nome e top 10 ---------- */
+  function renderHerois() {
+    const h = save.heroi || 'hugo';
+    $('#herois').innerHTML = U.HEROI_ORDER.map(id => `<button type="button" role="radio" aria-checked="${id === h}" class="heroi${id === h ? ' sel' : ''}" data-h="${id}">${icon(HERO_SPR[id])}<b>${U.HEROIS[id].n}</b><small>${esc(U.HEROIS[id].d)}</small></button>`).join('');
+    $('#inf-heroi').innerHTML = `<use href="#${HERO_SPR[h]}"/>`;
+    $('#inf-outro').innerHTML = `<use href="#${HERO_SPR[h === 'alice' ? 'hugo' : 'alice']}"/>`;
+  }
+  $('#herois').addEventListener('click', ev => {
+    const b = ev.target.closest('.heroi'); if (!b) return;
+    save.heroi = b.dataset.h; persist(); renderHerois(); SFX.build();
+  });
   function renderInfinito() {
+    renderHerois();
     const inp = $('#i-nome');
     if (document.activeElement !== inp) inp.value = save.nome || '';
     const b = save.best.infinito;
@@ -266,6 +280,7 @@
       if (snap) c.carry = snap;
       else { c.fresh = true; c.start += 110 * (c.level - 1); } // sem defesas herdadas: mais ossos para começar
     }
+    c.heroi = save.heroi || 'hugo';
     cfg = c; g = U.newGame(c); sel = null; buildType = null; floats = []; paused = false; speed = 1;
     $('#b-vel').textContent = '1×';
     document.querySelectorAll('.veu').forEach(v => v.hidden = true);
@@ -455,7 +470,7 @@
     javali: 'Javali: aguenta muitas pancadas e tem couro duro.',
     tigre: 'Tigre: salta por cima de UMA estaca. Guarda defesas para o fim do caminho.',
     urso: 'Urso: lento mas com pele grossa (−50% dano). O fogo ignora a pele.',
-    abutre: 'Abutre: voa direto à caverna, por cima de tudo. Só a Arqueira e o Ugo lhe acertam.',
+    abutre: 'Abutre: voa direto à caverna, por cima de tudo. Só a Arqueira, a Redeira e o teu herói lhe acertam.',
     mamute: 'Mamute: chefe enorme que parte estacas pelo caminho. Junta muito dano no fim!',
     hiena: 'Hiena: a mais rápida de todas, vem em bando. Fossos e fogueiras travam-nas.',
     corvo: 'Corvo: bandos de pássaros pequenos que voam direto à caverna. A Redeira e a Arqueira apanham-nos.',
@@ -521,6 +536,7 @@
     for (let c = 0; c <= COLS; c++) { b.moveTo(c * cs + .5, 0); b.lineTo(c * cs + .5, ROWS * cs); }
     for (let r = 0; r <= ROWS; r++) { b.moveTo(0, r * cs + .5); b.lineTo(COLS * cs, r * cs + .5); }
     b.stroke();
+    const CAVE_SVG = caveImg(g ? g.heroi : 'hugo');
     const drawCave = () => b.drawImage(CAVE_SVG, 0, ROWS * cs - 2, COLS * cs, CAVE * cs + 2);
     if (CAVE_SVG.complete && CAVE_SVG.naturalWidth) drawCave(); else CAVE_SVG.onload = () => { drawBackground(); };
   }
@@ -1006,7 +1022,7 @@
       $('#b-copiar').className = 'btn contorno'; $('#b-denovo').className = 'btn fogo'; $('#b-denovo').textContent = 'Jogar outra vez';
       $('#f-top').innerHTML = '<li class="vazio">A guardar no top 10…</li>';
       const eu = save.nome || 'Labrego', fim = g;
-      Placar.enviar({ nome: eu, pontos: fim.score, onda: fim.wave, nivel: fim.cfg.level }).then(r => {
+      Placar.enviar({ nome: eu, heroi: fim.heroi, pontos: fim.score, onda: fim.wave, nivel: fim.cfg.level }).then(r => {
         if (g !== fim) return;
         $('#f-top').innerHTML = topHtml(r.top, eu);
         const pos = r.top.findIndex(x => Placar.mesmo(x.nome, eu) && x.pontos === fim.score) + 1;

@@ -12,7 +12,7 @@
 <meta property="og:image" content="assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=8">
+<link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body>
 <div id="app">
@@ -22,9 +22,11 @@
     <div class="vista" id="v-infinito">
       <header class="topo"><h1>Irmãos Labregos</h1></header>
       <article class="nivel-atual" id="inf-cartao">
-        <div class="ilus"><svg viewBox="0 0 100 100" overflow="visible"><use href="#ugo"/></svg><svg viewBox="0 0 100 100" overflow="visible" class="irmao"><use href="#irmao"/></svg><svg viewBox="0 0 100 100" overflow="visible" id="av-bicho"><use href="#mamute"/></svg></div>
+        <div class="ilus"><svg viewBox="0 0 100 100" overflow="visible" id="inf-heroi"><use href="#ugo"/></svg><svg viewBox="0 0 100 100" overflow="visible" class="irmao" id="inf-outro"><use href="#alice"/></svg><svg viewBox="0 0 100 100" overflow="visible" id="av-bicho"><use href="#mamute"/></svg></div>
         <form class="corpo" id="f-nome" autocomplete="off">
           <span class="etiqueta">Modo infinito</span>
+          <span class="rot-nome" id="rot-heroi">Joga com</span>
+          <div class="herois" id="herois" role="radiogroup" aria-labelledby="rot-heroi"></div>
           <label class="rot-nome" for="i-nome">O teu nome</label>
           <input id="i-nome" name="nome" maxlength="16" placeholder="Escreve o teu nome" enterkeyhint="go" spellcheck="false" required>
           <button class="btn fogo grande" id="b-inf-jogar" type="submit">Jogar</button>
@@ -64,15 +66,15 @@
 
     <div class="vista" id="v-jogar" hidden>
       <header class="topo"><h1>Irmãos Labregos</h1></header>
-      <div class="heroi-capa"><svg viewBox="0 0 100 100" overflow="visible"><use href="#ugo"/></svg><svg viewBox="0 0 100 100" overflow="visible"><use href="#irmao"/></svg></div>
+      <div class="heroi-capa"><svg viewBox="0 0 100 100" overflow="visible"><use href="#ugo"/></svg><svg viewBox="0 0 100 100" overflow="visible" style="transform:scaleX(-1)"><use href="#alice"/></svg></div>
       <p class="intro">Os animais selvagens querem a comida da caverna. Constrói defesas onde quiseres: eles contornam tudo o que pões no caminho.</p>
       <button class="btn fogo grande" id="b-livre">Jogo livre</button>
       <ul class="dicas">
         <li><b>Labirinto.</b> Estacas e defesas bloqueiam. Quanto mais longo o caminho, mais tempo para atacar.</li>
         <li><b>Xamã.</b> Dá +25% às defesas encostadas a ele. Põe-no no meio.</li>
-        <li><b>Abutres e corvos</b> voam a direito à caverna. Só a Arqueira, a Redeira e o Ugo lhes acertam.</li>
+        <li><b>Abutres e corvos</b> voam a direito à caverna. Só a Arqueira, a Redeira e o teu herói lhes acertam.</li>
         <li><b>Fosso.</b> Põe-no em cima do caminho: não bloqueia, mas prende quem lá cai.</li>
-        <li><b>Grito do Ugo.</b> Toca no botão para atordoar os animais perto da caverna.</li>
+        <li><b>Grito.</b> Toca no botão para atordoar os animais perto da caverna.</li>
         <li><b>Juros.</b> No fim de cada onda ganhas 5% dos ossos que guardaste.</li>
       </ul>
       <button class="btn contorno claro" id="b-som">Som: ligado</button>
@@ -112,7 +114,7 @@
     </div>
     <div id="palco">
       <canvas id="tela"></canvas>
-      <button id="b-grito" aria-label="Grito do Ugo"><span>Grito</span></button>
+      <button id="b-grito" aria-label="Grito do herói"><span>Grito</span></button>
     </div>
     <div id="barra"></div>
     <div id="ficha" hidden></div>
@@ -188,9 +190,9 @@
     d.textContent = 'Erro: ' + (e.message || e) + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '');
   });
 </script>
-<script src="js/sprites.js?v=8"></script>
-<script src="js/core.js?v=8"></script>
-<script src="js/game.js?v=8"></script>
+<script src="js/sprites.js?v=9"></script>
+<script src="js/core.js?v=9"></script>
+<script src="js/game.js?v=9"></script>
 <div id="aviso-menu" role="status" aria-live="polite"></div>
 </body>
 </html>

@@ -94,7 +94,7 @@
   const CHALLENGES = [
     { id: 'semfogo', n: 'Sem fogo', d: 'Vence sem fogueiras', icon: 'fogueira', rules: { noTypes: ['fogueira'] } },
     { id: 'manada', n: 'A manada', d: '3 mamutes na onda 10', icon: 'mamute', rules: { bossWave: { 10: 3 } } },
-    { id: 'sougo', n: 'Só o Ugo', d: 'Só o Ugo e estacas', icon: 'ugo', rules: { onlyTypes: ['estacas'], ugoMult: 2.5, ugoRange: 4.5, ugoRate: 3, gritoCd: 10 } },
+    { id: 'sougo', n: 'Só o herói', d: 'Só o teu herói e estacas', icon: 'ugo', rules: { onlyTypes: ['estacas'], ugoMult: 2.5, ugoRange: 4.5, ugoRate: 3, gritoCd: 10 } },
     { id: 'gelo', n: 'Era do gelo', d: 'Animais e defesas mais lentos', icon: 'urso', rules: { enemySpeed: .75, towerRate: .75 }, unlockDays: 3 }
   ];
   const DAILY_RULES = [
@@ -179,6 +179,13 @@
       boss: n => n === LEVEL_WAVES[L - 1] && (L % 5 === 0 || L >= 11) ? (L >= 15 ? 2 : 1) : 0
     };
   }
+  /* ---------- heróis: o Hugo e a Alice defendem a caverna (cada um com o seu jeito) ---------- */
+  const HEROIS = {
+    hugo: { n: 'Hugo', d: 'Pedradas fortes: +35% de dano', dmg: 1.35, rate: 1, range: 0 },
+    alice: { n: 'Alice', d: 'Funda rápida: atira mais depressa e mais longe', dmg: 1, rate: 1.4, range: .6 }
+  };
+  const HEROI_ORDER = ['hugo', 'alice'];
+
   /* ---------- modo infinito: as ondas nunca acabam e o nível sobe sem parar o jogo ---------- */
   const WAVES_PER_LEVEL = 4;
   const infLevelOf = n => 1 + Math.floor((Math.max(1, n) - 1) / WAVES_PER_LEVEL);
@@ -324,7 +331,7 @@
       bones: cfg.start || 250, lives: LIVES, maxLives: LIVES, total: cfg.waves || TOTAL_WAVES, wave: 0, score: 0, kills: 0, perfect: 0, time: 0, phase: 1,
       state: 'build', active: [], results: [], waves: [], fields: null,
       ugo: { cd: 0, gritoCd: 0 }, over: false, won: false, nextId: 1, lastStart: -99,
-      traps: new Array(N).fill(null)
+      traps: new Array(N).fill(null), heroi: HEROIS[cfg.heroi] ? cfg.heroi : 'hugo'
     };
     // obstáculos
     const types = ['rocha', 'rocha', 'feto', 'cranio'];
@@ -742,14 +749,15 @@
       if (s.shots > 1) t.burst = { n: s.shots - 1, cd: .13, tg };
       g.events.push({ t: 'shot', k: d.kind });
     }
-    // Ugo atira pedras
+    // o herói (Hugo ou Alice) atira pedras
+    const H = HEROIS[g.heroi];
     g.ugo.cd -= dt; if (g.ugo.gritoCd > 0) g.ugo.gritoCd -= dt;
     if (g.ugo.cd <= 0) {
-      let best = null, bd = g.rules.ugoRange;
+      let best = null, bd = g.rules.ugoRange + H.range;
       for (const e of g.enemies) { if (e.hp <= 0) continue; const dd = Math.hypot(e.x - 4, e.y - 12.9); if (dd < bd) { bd = dd; best = e; } }
       if (best) {
-        g.ugo.cd = 1 / g.rules.ugoRate;
-        g.projs.push({ k: 'pedrinha', x: 3.4, y: 12.8, sx: 3.4, sy: 12.8, e: best, tx: best.x, ty: best.y, spd: 9, dmg: 16 * g.rules.ugoMult });
+        g.ugo.cd = 1 / (g.rules.ugoRate * H.rate);
+        g.projs.push({ k: 'pedrinha', x: 3.4, y: 12.8, sx: 3.4, sy: 12.8, e: best, tx: best.x, ty: best.y, spd: 9, dmg: 16 * g.rules.ugoMult * H.dmg });
       }
     }
     // projéteis
@@ -882,7 +890,7 @@
 
   root.UgoCore = {
     COLS, ROWS, N, ENTRY, EXIT, TOTAL_WAVES, LIVES, LEVELS, LEVEL_NAMES, levelConfig, levelUnlocks, maxTowersAt, towerCount, lockedNext, makeCarry, levelBonus, TOWERS, TOWER_ORDER, ENEMIES, ENEMY_ORDER, CHALLENGES, DAILY_RULES,
-    WAVES_PER_LEVEL, infLevelOf, infiniteConfig, rng, hashStr, dayKey, dayNumber, dailyConfig, challengeConfig, freeConfig, newGame, canPlace, place, upgrade, upgradeCost,
+    HEROIS, HEROI_ORDER, WAVES_PER_LEVEL, infLevelOf, infiniteConfig, rng, hashStr, dayKey, dayNumber, dailyConfig, challengeConfig, freeConfig, newGame, canPlace, place, upgrade, upgradeCost,
     specialize, sell, sellValue, stats, costOf, allowed, startWave, canCallNext, update, grito, currentPath, pathLength, previewPath, remainingCount, resultSquares, applyBuffs, computeFields
   };
 })(typeof window !== 'undefined' ? window : globalThis);

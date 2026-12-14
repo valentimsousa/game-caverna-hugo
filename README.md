@@ -1,18 +1,19 @@
 # Irmãos Labregos
 
-Jogo de defesa de torres pré-histórico para o browser. Os animais selvagens querem a comida da caverna dos irmãos Labregos. O Ugo e o irmão constroem defesas onde quiserem, e os animais contornam tudo o que lhes aparece no caminho. Por isso a posição e os upgrades decidem o jogo.
+Jogo de defesa de torres pré-histórico para o browser. Os animais selvagens querem a comida da caverna dos irmãos Labregos. Escolhes jogar com o **Hugo** ou a **Alice**, os dois irmãos, e constróis defesas onde quiseres, e os animais contornam tudo o que lhes aparece no caminho. Por isso a posição e os upgrades decidem o jogo.
 
 ![Personagens](assets/personagens.png)
 
 ## Como se joga
 
-- **Modo infinito:** ao abrir, escreves o teu nome e vês o **top 10** dos jogadores. As ondas nunca acabam e o jogo não para entre níveis: a cada 4 ondas sobes de nível, abrem defesas e animais novos, podes ter mais defesas (6 no nível 1, mais 2 por nível; as estacas não contam), ganhas ossos e recuperas uma vida. Os animais ficam cada vez mais fortes e numerosos, e cada um vale menos ossos. Tens **3 vidas**: quando 3 animais chegam à caverna, o jogo acaba e a pontuação entra no top 10.
+- **Herói:** o Hugo atira pedradas mais fortes (+35% de dano); a Alice tem uma funda que atira mais depressa e mais longe. O herói fica à porta da caverna e acerta em tudo o que se aproxima, também nos animais que voam. A escolha fica guardada e aparece no top 10.
+- **Modo infinito:** ao abrir, escolhes o herói, escreves o teu nome e vês o **top 10** dos jogadores. As ondas nunca acabam e o jogo não para entre níveis: a cada 4 ondas sobes de nível, abrem defesas e animais novos, podes ter mais defesas (6 no nível 1, mais 2 por nível; as estacas não contam), ganhas ossos e recuperas uma vida. Os animais ficam cada vez mais fortes e numerosos, e cada um vale menos ossos. Tens **3 vidas**: quando 3 animais chegam à caverna, o jogo acaba e a pontuação entra no top 10.
 - O que abre por nível: Fosso e Javali no 2, Bruto, Hiena e o nível 3 das defesas no 3, Arqueira e Abutre no 4, Tigre e especializações no 5, Redeira e Corvo no 6, Urso no 7, Xamã no 8, Rinoceronte no 9. A partir da onda 20 aparecem mamutes a cada 10 ondas.
 - Há ainda o **desafio do dia**, desafios fixos e o **jogo livre** (15 ondas).
 - Arrasta uma defesa da barra para o mapa, ou toca nela e depois numa casa. Enquanto arrastas, vês como fica o caminho (`+3 casas`). Com estacas, arrastar o dedo põe várias seguidas.
 - Os animais procuram sempre o caminho mais curto até à caverna. Com estacas e defesas fazes um labirinto que lhes alonga o caminho. Nunca podes fechar a passagem toda. O **Fosso** vai em cima do caminho e não o bloqueia.
 - Toca numa defesa para a melhorar, mudar o alvo ou vender. O painel abre em baixo, sem tapar o mapa. Cada melhoria muda a defesa e a forma de atacar: no nível 2 sobe para um palanque de madeira, no nível 3 para uma torre de pedra com coroa de penas. Na fase de construção, vender devolve 100%.
-- O botão **Grito** atordoa os animais perto da caverna e tem um tempo de recarga. O Ugo também atira pedras aos animais que se aproximam.
+- O botão **Grito** atordoa os animais perto da caverna e tem um tempo de recarga. O teu herói também atira pedras aos animais que se aproximam.
 - No fim de cada onda ganhas ossos de bónus mais 5% de juros sobre o que guardaste. **Onda perfeita** (nenhum animal passou) dá ossos extra, e várias seguidas valem cada vez mais.
 - Uma seta verde numa defesa quer dizer que já tens ossos para a melhorar. Os animais novos aparecem com **NOVO** na barra da próxima onda. Toca neles para veres uma dica.
 
@@ -44,7 +45,7 @@ Teclado: `espaço` começa a onda, `1` a `8` escolhem a defesa, `G` faz o Grito 
 ## Desafios e partilha
 
 - **Desafio do dia:** 15 ondas com todas as defesas abertas. Mapa, ondas e duas regras especiais tirados da data, iguais para toda a gente. Conta os dias seguidos.
-- **Desafios fixos:** Sem fogo, A manada, Só o Ugo e Era do gelo (abre depois de 3 desafios do dia).
+- **Desafios fixos:** Sem fogo, A manada, Só o herói e Era do gelo (abre depois de 3 desafios do dia).
 - **Jogo livre:** mapa aleatório.
 - No fim de cada jogo, **Copiar resultado** gera um texto com uma grelha de quadrados por onda e um link para o mesmo mapa. Quem abre o link vê a pontuação a bater.
 
