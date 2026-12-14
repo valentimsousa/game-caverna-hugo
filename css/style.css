@@ -308,3 +308,44 @@ svg{display:block}
 #prox-lista .t-ceu{background:#3a3a6a}
 @keyframes pisca{50%{transform:scale(1.07)}}
 @media (prefers-reduced-motion:reduce){#prox-lista .traco{animation:none}}
+
+/* dentes de mamute, missões, melhorias e cartas */
+.dente{width:20px;height:20px;vertical-align:-4px;flex:none}
+.dentes-linha{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 2px 0}
+.chip-dentes{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--gruta2);border:1.6px solid var(--linha);font-weight:800}
+.chip-dentes b{font-family:var(--titulo);font-weight:400;font-size:20px;color:#fffaf0}
+#b-melhorias{position:relative;padding:8px 16px}
+#b-melhorias.pode::after{content:"";position:absolute;top:-4px;right:-4px;width:14px;height:14px;border-radius:50%;background:var(--ocre-v);border:2px solid var(--tinta)}
+.missoes{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.missoes li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:9px 12px;border-radius:14px;background:var(--gruta2);border:1.6px solid var(--linha)}
+.missoes .t{font-weight:800;line-height:1.2}
+.missoes .premio{display:flex;align-items:center;gap:3px;font-family:var(--titulo);font-size:16px;grid-row:span 2}
+.missoes .barra{height:8px;border-radius:6px;background:#1a1310;overflow:hidden;position:relative}
+.missoes .barra i{position:absolute;inset:0 auto 0 0;background:var(--fogo);border-radius:6px}
+.missoes .barra + small{grid-column:1;font-size:12px;color:var(--apagado);font-weight:700;margin-top:-2px}
+.missoes li.feita{border-color:#6fbf4a;background:rgba(111,191,74,.12)}
+.missoes li.feita .barra i{background:#6fbf4a}
+.missoes li.feita .premio{color:#9be07a}
+.melhorias{display:grid;gap:8px;text-align:left}
+.mel{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:9px 10px;border-radius:14px;background:var(--gruta2);border:1.6px solid var(--linha)}
+.mel b{display:block;font-family:var(--titulo);font-weight:400;font-size:17px;line-height:1.1}
+.mel small{display:block;color:#e3d3b8;font-weight:700;font-size:12.5px;line-height:1.2}
+.mel .pips{display:flex;gap:3px;margin-top:4px}
+.mel .pips i{width:14px;height:6px;border-radius:3px;background:#1a1310}
+.mel .pips i.on{background:var(--fogo)}
+.mel button{display:flex;align-items:center;gap:3px;padding:8px 10px;min-width:74px;justify-content:center;border-radius:12px;border:2px solid var(--tinta);background:var(--fogo);color:var(--tinta);font-family:var(--titulo);font-size:16px;box-shadow:0 3px 0 var(--tinta)}
+.mel button:disabled{background:#7a6a50;box-shadow:none;opacity:.8}
+.mel .max{font-family:var(--titulo);color:#9be07a;padding:0 6px}
+.cartas{display:grid;gap:10px}
+.carta{display:grid;grid-template-columns:56px 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;padding:10px 12px;border-radius:18px;border:2.5px solid var(--tinta);background:var(--osso);color:var(--tinta);font:inherit;cursor:pointer;box-shadow:0 4px 0 var(--tinta);animation:entra .35s ease-out both}
+.carta:nth-child(2){animation-delay:.08s}.carta:nth-child(3){animation-delay:.16s}
+.carta svg{grid-row:span 2;width:56px;height:56px}
+.carta b{font-family:var(--titulo);font-weight:400;font-size:20px;line-height:1.05}
+.carta small{font-weight:800;font-size:13.5px;line-height:1.2;color:#5a3a20}
+.carta:active{transform:translateY(3px);box-shadow:0 1px 0 var(--tinta)}
+@keyframes entra{from{opacity:0;transform:translateY(16px) scale(.95)}}
+.ganhos{display:grid;justify-items:center;gap:2px;font-family:var(--titulo);font-weight:400!important;font-size:18px;color:#fffaf0!important}
+.minhas-cartas{font-size:14px}
+.ganhos span{display:flex;align-items:center;gap:6px}
+.ganhos small{font-family:Nunito,sans-serif;font-weight:800;font-size:13px;color:var(--fogo)}
+.carta svg{fill:#ffb02e}

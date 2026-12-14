@@ -12,7 +12,7 @@
 <meta property="og:image" content="assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=15">
+<link rel="stylesheet" href="css/style.css?v=16">
 </head>
 <body>
 <div id="app">
@@ -33,6 +33,9 @@
           <p class="meu" id="inf-meu"></p>
         </form>
       </article>
+      <div class="dentes-linha"><span class="chip-dentes" id="m-dentes"></span><button class="btn contorno" id="b-melhorias">Melhorias</button></div>
+      <h3 class="sub">Missões de hoje <small>novas à meia-noite</small></h3>
+      <ul class="missoes" id="missoes"></ul>
       <h3 class="sub">Top 10 <small id="top-fonte"></small></h3>
       <ol class="top10" id="top10"><li class="vazio">A carregar…</li></ol>
       <p class="nota">As ondas nunca acabam. A cada 4 ondas sobes de nível sem parar o jogo: abrem defesas novas, podes ter mais defesas, recuperas uma vida e os animais ficam mais fortes. Se 3 animais chegarem à caverna, acaba.</p>
@@ -126,10 +129,30 @@
   <div class="veu" id="d-pausa" hidden>
     <div class="caixa">
       <h2>Pausa</h2>
+      <p class="minhas-cartas" id="p-cartas" hidden></p>
       <button class="btn fogo grande" id="b-continuar">Continuar</button>
       <button class="btn contorno" id="b-recomecar">Recomeçar</button>
       <button class="btn contorno" id="b-som2">Som: ligado</button>
       <button class="btn contorno" id="b-sair">Sair para o menu</button>
+    </div>
+  </div>
+
+  <div class="veu" id="d-cartas" hidden>
+    <div class="caixa">
+      <span class="etiqueta" id="c-nivel">Nível 2!</span>
+      <h2>Escolhe uma carta</h2>
+      <p>Fica até ao fim desta partida.</p>
+      <div class="cartas" id="cartas"></div>
+    </div>
+  </div>
+
+  <div class="veu" id="d-melhorias" hidden>
+    <div class="caixa">
+      <h2>Melhorias</h2>
+      <p>Ficam para sempre, em todas as partidas. Ganhas dentes de mamute ao jogar e nas missões do dia.</p>
+      <span class="chip-dentes" id="mel-dentes"></span>
+      <div class="melhorias" id="melhorias"></div>
+      <button class="btn fogo grande" id="b-mel-ok">Feito</button>
     </div>
   </div>
 
@@ -139,6 +162,7 @@
       <div class="estrelas grandes" id="f-estrelas"></div>
       <h2 id="f-titulo"></h2>
       <div class="numeros" id="f-numeros"></div>
+      <p class="ganhos" id="f-dentes"></p>
       <small class="rot-ondas" id="f-rot-ondas">As tuas ondas</small>
       <div class="ondas" id="f-ondas"></div>
       <p id="f-recorde"></p>
@@ -193,9 +217,9 @@
     d.textContent = 'Erro: ' + (e.message || e) + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '');
   });
 </script>
-<script src="js/sprites.js?v=15"></script>
-<script src="js/core.js?v=15"></script>
-<script src="js/game.js?v=15"></script>
+<script src="js/sprites.js?v=16"></script>
+<script src="js/core.js?v=16"></script>
+<script src="js/game.js?v=16"></script>
 <div id="aviso-menu" role="status" aria-live="polite"></div>
 </body>
 </html>

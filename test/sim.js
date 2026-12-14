@@ -44,6 +44,7 @@ function play(cfg, bot) {
   while (!g.over && guard++ < 300000) {
     if (g.state === 'build') { bot(g); U.startWave(g); }
     U.update(g, 1 / 30);
+    if (g.pendingCards) U.applyCard(g, g.pendingCards[0]);
     if (bot.mid && g.state === 'wave' && guard % 30 === 0) bot.mid(g);
     if (g.state === 'wave' && g.enemies.some(e => e.y > 10)) U.grito(g);
   }
@@ -149,5 +150,11 @@ for (const ch of U.CHALLENGES) console.log('desafio', ch.id.padEnd(8), res(play(
 // modo infinito: até que onda chega cada bot
 for (const [name, bot] of [['ingénuo', naive], ['esperto', smart]]) {
   const g = play(U.infiniteConfig(), bot);
-  console.log('infinito', name.padEnd(8), 'onda', g.wave, 'nível', g.cfg.level, 'pontos', g.score);
+  console.log('infinito', name.padEnd(8), 'onda', g.wave, 'nível', g.cfg.level, 'pontos', g.score, 'dentes', U.dentesGanhos(g), 'cartas', (g.cards || []).join(','));
+}
+// com todas as melhorias permanentes compradas
+{
+  const perm = {}; for (const p of U.PERM) perm[p.id] = p.max;
+  const g = play(Object.assign(U.infiniteConfig(), { perm }), smart);
+  console.log('infinito esperto + melhorias máximas: onda', g.wave, 'nível', g.cfg.level);
 }

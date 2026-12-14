@@ -47,6 +47,7 @@
   let save = { best: {}, stars: {}, lastDay: null, streak: 0, days: [], mute: false, helped: false, recent: [], levels: {} };
   try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { }
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { } };
+  save.dentes = save.dentes | 0; save.perm = save.perm || {};
 
   /* ---------- som ---------- */
   let AC = null;
@@ -213,7 +214,66 @@
     const b = ev.target.closest('.heroi'); if (!b) return;
     save.heroi = b.dataset.h; persist(); renderHerois(); SFX.build();
   });
+  /* ---------- dentes de mamute, melhorias permanentes e missões do dia ---------- */
+  const DENTE = '<svg class="dente" viewBox="0 0 24 24"><path d="M5 4c2-2 5-1.4 7-.4 2-1 5-1.6 7 .4 2 3 .2 7-.8 10-.8 3-1 7-3 7-1.3 0-1.4-4.2-3.2-4.2S10.4 21 9 21c-2 0-2.2-4-3-7C5 11 3 7 5 4z" fill="#fffaf0" stroke="#2a1a12" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+  const permLv = id => save.perm[id] | 0;
+  const podeMelhorar = () => U.PERM.some(p => { const c = U.permCost(p.id, permLv(p.id)); return c != null && save.dentes >= c; });
+  function missoesHoje() {
+    const dia = todayKey();
+    if (!save.missoes || save.missoes.dia !== dia) save.missoes = { dia, prog: {}, feitas: [] };
+    return U.dailyMissions(dia);
+  }
+  function missao(stat, v, isMax) {
+    const lista = missoesHoje(), m = lista.find(x => x.id === stat);
+    if (!m || save.missoes.feitas.includes(stat)) return;
+    const pr = save.missoes.prog;
+    pr[stat] = isMax ? Math.max(pr[stat] || 0, v) : (pr[stat] || 0) + v;
+    if (pr[stat] >= m.x) {
+      save.missoes.feitas.push(stat); save.dentes += m.premio; persist();
+      if (g && !g.over) { toast(`Missão cumprida: ${m.txt}! +${m.premio} dentes`, 4000, { kind: 'bom', icon: 'estrela' }); SFX.upgrade(); }
+    }
+  }
+  function renderProgresso() {
+    $('#m-dentes').innerHTML = `${DENTE}<b>${fmt(save.dentes)}</b> dentes`;
+    $('#b-melhorias').classList.toggle('pode', podeMelhorar());
+    const lista = missoesHoje(), pr = save.missoes.prog;
+    $('#missoes').innerHTML = lista.map(m => {
+      const feita = save.missoes.feitas.includes(m.id), v = Math.min(m.x, pr[m.id] || 0);
+      return `<li class="${feita ? 'feita' : ''}"><span class="t">${feita ? '✓ ' : ''}${esc(m.txt)}</span><span class="premio">${DENTE}${m.premio}</span>`
+        + `<span class="barra"><i style="width:${v / m.x * 100}%"></i></span><small>${feita ? 'Cumprida!' : fmt(v) + ' / ' + fmt(m.x)}</small></li>`;
+    }).join('');
+  }
+  function renderMelhorias() {
+    $('#mel-dentes').innerHTML = `${DENTE}<b>${fmt(save.dentes)}</b> dentes`;
+    $('#melhorias').innerHTML = U.PERM.map(p => {
+      const lv = permLv(p.id), c = U.permCost(p.id, lv);
+      const pips = p.max > 1 ? `<span class="pips">${Array.from({ length: p.max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span>` : '';
+      return `<div class="mel"><div><b>${esc(p.n)}</b><small>${esc(p.d)}</small>${pips}</div>`
+        + (c == null ? '<span class="max">Máx.</span>' : `<button data-id="${p.id}" ${save.dentes < c ? 'disabled' : ''}>${DENTE}${c}</button>`) + '</div>';
+    }).join('');
+    $('#melhorias').querySelectorAll('button').forEach(b => b.onclick = () => {
+      const id = b.dataset.id, c = U.permCost(id, permLv(id));
+      if (c == null || save.dentes < c) return;
+      save.dentes -= c; save.perm[id] = permLv(id) + 1; persist(); SFX.upgrade(); renderMelhorias(); renderProgresso();
+    });
+  }
+  $('#b-melhorias').onclick = () => { renderMelhorias(); $('#d-melhorias').hidden = false; };
+  $('#b-mel-ok').onclick = () => { $('#d-melhorias').hidden = true; renderProgresso(); };
+  // cartas: a cada nível novo do modo infinito o jogo para e escolhes uma
+  const cardIcon = c => c.icon === 'heroi' ? (g.heroi === 'alice' ? 'alice' : 'ugo') : c.icon;
+  function showCards(L, ids) {
+    paused = true;
+    $('#c-nivel').textContent = 'Nível ' + L + '!';
+    $('#cartas').innerHTML = ids.map(id => { const c = U.CARDS.find(x => x.id === id); return `<button class="carta" data-id="${id}">${icon(cardIcon(c))}<b>${esc(c.n)}</b><small>${esc(c.d)}</small></button>`; }).join('');
+    $('#cartas').querySelectorAll('.carta').forEach(b => b.onclick = () => {
+      if (!U.applyCard(g, b.dataset.id)) return;
+      $('#d-cartas').hidden = true; paused = false; SFX.upgrade(); handleEvents(); refreshHud(true);
+    });
+    $('#d-cartas').hidden = false;
+  }
+
   function renderInfinito() {
+    renderProgresso();
     renderHerois();
     const inp = $('#i-nome');
     if (document.activeElement !== inp) inp.value = save.nome || '';
@@ -312,6 +372,7 @@
       else { c.fresh = true; c.start += 110 * (c.level - 1); } // sem defesas herdadas: mais ossos para começar
     }
     c.heroi = save.heroi || 'hugo';
+    c.perm = Object.assign({}, save.perm);
     autoT = null; heroAnim.festa = -99;
     cfg = c; g = U.newGame(c); sel = null; buildType = null; floats = []; paused = false; speed = 1;
     $('#b-vel').textContent = '1×';
@@ -319,6 +380,7 @@
     $('#menu').classList.remove('ativo'); $('#jogo').classList.add('ativo');
     try { history.replaceState(null, '', '#' + c.code); } catch (e) { }
     buildBar(); closeSheet(); resize(); refreshHud(true);
+    missao('jogos', 1); persist();
     if (!save.helped) { $('#d-ajuda').hidden = false; paused = true; }
     else if (c.mode === 'nivel') showLevelIntro();
   }
@@ -467,7 +529,7 @@
     const left = g.state === 'wave' ? U.remainingCount(g) : 0;
     const rAll = U.repairAllCost(g), nBroken = g.towers.filter(t => t.broken).length;
     const key = [rAll, nBroken, autoT == null ? -1 : Math.ceil(autoT), g.bones, g.towers.length, g.lives, g.wave, g.state, U.canCallNext(g), g.over, Math.ceil(g.ugo.gritoCd), left].join('|');
-    const p = g.ugo.gritoCd > 0 ? 100 - g.ugo.gritoCd / g.rules.gritoCd * 100 : 100;
+    const p = g.ugo.gritoCd > 0 ? 100 - g.ugo.gritoCd / U.gritoMax(g) * 100 : 100;
     $('#b-grito').style.setProperty('--p', p + '%');
     $('#b-grito').disabled = g.ugo.gritoCd > 0;
     if (!force && key === lastHud) return;
@@ -533,8 +595,12 @@
     rinoceronte: 'Rinoceronte-lanudo: pele grossa. Ferido, carrega a correr e ignora o abrandamento!'
   };
   $('#b-vel').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; $('#b-vel').textContent = speed + '×'; };
-  $('#b-pausa').onclick = () => { paused = true; $('#d-pausa').hidden = false; };
-  $('#b-continuar').onclick = () => { paused = false; $('#d-pausa').hidden = true; };
+  $('#b-pausa').onclick = () => {
+    paused = true; $('#d-pausa').hidden = false;
+    const cs2 = (g.cards || []).map(id => U.CARDS.find(c => c.id === id).n);
+    $('#p-cartas').hidden = !cs2.length; $('#p-cartas').textContent = 'As tuas cartas: ' + cs2.join(', ');
+  };
+  $('#b-continuar').onclick = () => { $('#d-pausa').hidden = true; paused = !$('#d-cartas').hidden; };
   $('#b-recomecar').onclick = () => start(cfg);
   $('#b-sair').onclick = toMenu;
   $('#b-reparar').onclick = () => {
@@ -1095,10 +1161,11 @@
     let hud = false;
     for (const ev of g.events) {
       switch (ev.t) {
-        case 'kill': SFX.kill(); floats.push({ txt: '+' + ev.bones, x: ev.x, y: ev.y, t: 0, life: .9, col: '#f3e9d6' }); hud = true; break;
+        case 'kill': missao('kills', 1); missao('kill_' + ev.type, 1); SFX.kill(); floats.push({ txt: '+' + ev.bones, x: ev.x, y: ev.y, t: 0, life: .9, col: '#f3e9d6' }); hud = true; break;
         case 'steal': SFX.steal(); floats.push({ txt: ev.lives ? (ev.lives === 1 ? 'Última vida!' : '−1 vida') : 'Passaram 3!', x: 4, y: 12.2, t: 0, life: 1.4, col: '#ff6a4a', big: true }); hurt = 1; hud = true; navigator.vibrate && navigator.vibrate(120); break;
         case 'shot': SFX.shot(); break;
         case 'wave': {
+          if (!isFinite(g.total)) missao('onda', ev.n, true);
           const tr = g.waves[ev.n - 1] && g.waves[ev.n - 1].traco;
           if (tr) SFX.traco[tr](); else SFX.wave();
           if (tr) toast(`Onda ${ev.n}: ${U.TRACOS[tr].n}! ${U.TRACOS[tr].curta}`, 4000, { kind: 'erro' });
@@ -1108,12 +1175,15 @@
           hud = true; break;
         }
         case 'waveDone':
+          if (ev.perfect) missao('perfeitas', 1); persist();
           floats.push({ txt: 'Onda ' + ev.n + ' +' + ev.bonus, x: 4, y: 6, t: 0, life: 1.6, col: '#ffb02e' });
           if (ev.perfect) { floats.push({ txt: (ev.streak > 1 ? 'Perfeita ×' + ev.streak : 'Onda perfeita!') + ' +' + ev.perfect, x: 4, y: 7, t: 0, life: 1.9, col: '#9be07a', big: true }); SFX.perfeita(); }
           hud = true; break;
         case 'bonus': hud = true; break;
         case 'smash': floats.push({ txt: 'Crac!', x: ev.x, y: ev.y, t: 0, life: .8, col: '#f3e9d6' }); if (sel && !g.towers.includes(sel)) { sel = null; closeSheet(); } break;
-        case 'grito': SFX.grito(); break;
+        case 'grito': SFX.grito(); missao('grito', 1); break;
+        case 'card': missao('cartas', 1); break;
+        case 'build': missao('build_' + ev.type, 1); break;
         case 'bite': SFX.morde(); break;
         case 'broken': {
           SFX.partir(); hud = true; navigator.vibrate && navigator.vibrate(60);
@@ -1122,13 +1192,15 @@
           if (sel && sel.c === ev.c && sel.r === ev.r && !$('#ficha').hidden) openSheet(sel);
           break;
         }
-        case 'repair': SFX.reparar(); hud = true; if (ev.all) floats.push({ txt: ev.all === 1 ? 'Reparada!' : ev.all + ' reparadas!', x: 4, y: 11.6, t: 0, life: 1.2, col: '#9be07a', big: true });
+        case 'repair': missao('reparar', ev.all || 1); SFX.reparar(); hud = true; if (ev.all) floats.push({ txt: ev.all === 1 ? 'Reparada!' : ev.all + ' reparadas!', x: 4, y: 11.6, t: 0, life: 1.2, col: '#9be07a', big: true });
           else floats.push({ txt: 'Reparada!', x: ev.c, y: ev.r - .3, t: 0, life: 1.1, col: '#9be07a' }); break;
-        case 'upgrade': SFX.upgrade(); if (ev.txt) floats.push({ txt: ev.txt, x: ev.c, y: ev.r, t: 0, life: 1.3, col: '#ffb02e' }); break;
+        case 'upgrade': missao('melhorar', 1); SFX.upgrade(); if (ev.txt) floats.push({ txt: ev.txt, x: ev.c, y: ev.r, t: 0, life: 1.3, col: '#ffb02e' }); break;
         case 'level': {
           const u = ev.unlocks, novo = [...u.towers.map(t => U.TOWERS[t].n), ...u.enemies.map(e => U.ENEMIES[e].n), ...u.perks];
           toast(`Nível ${ev.L}! ${novo.length ? 'Novo: ' + novo.join(', ') + '. ' : ''}+${ev.bonus} ossos${ev.life ? ', +1 vida' : ''}, até ${g.rules.maxTowers} defesas.`, 5500,
             { kind: 'bom', icon: u.towers[0] || u.enemies[0] || 'estrela' });
+          missao('nivel', ev.L, true);
+          if (ev.cards && g.pendingCards) showCards(ev.L, ev.cards);
           festejar(); floats.push({ txt: 'Nível ' + ev.L + '!', x: 4, y: 3.5, t: 0, life: 1.8, col: '#ffb02e', big: true }); hud = true; break;
         }
         case 'win': SFX.win(); festejar(); break;
@@ -1161,7 +1233,9 @@
       save.levels[cfg.level] = Math.max(save.levels[cfg.level] || 0, g.stars);
       if (cfg.level < U.LEVELS) (save.snap = save.snap || {})[cfg.level + 1] = U.makeCarry(g); // o cenário continua no nível seguinte
     }
+    const dentes = U.dentesGanhos(g); save.dentes += dentes;
     persist();
+    $('#f-dentes').innerHTML = `<span>${DENTE} +${dentes} dentes de mamute</span>` + (podeMelhorar() ? '<small>Já podes comprar uma melhoria no menu!</small>' : '');
     $('#f-modo').textContent = label;
     $('#f-estrelas').innerHTML = starsDark(g.stars);
     $('#f-titulo').textContent = g.won ? (lvl ? 'Nível ' + cfg.level + ' completo!' : 'A caverna resistiu!') : 'Passaram 3 animais na onda ' + g.wave;

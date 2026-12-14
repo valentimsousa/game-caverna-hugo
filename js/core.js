@@ -76,10 +76,10 @@
   };
   // vida das defesas: os animais mordem as defesas por onde passam; partidas deixam de funcionar até serem reparadas
   const TOWER_HP = { cacador: 110, fogueira: 140, fosso: 90, bruto: 170, arqueira: 100, redeira: 110, xama: 110, estacas: 150 };
-  function maxHpOf(t) { return Math.round(TOWER_HP[t.type] * (1 + .5 * (t.lv || 0)) * (t.spec ? 1.25 : 1)); }
+  function maxHpOf(t) { return Math.round(TOWER_HP[t.type] * (1 + .5 * (t.lv || 0)) * (t.spec ? 1.25 : 1) * (t.hpMul || 1)); }
   function hpFrac(t) { return t.hp == null ? 1 : t.hp / maxHpOf(t); }
   function towerEff(t) { return t.broken ? 0 : .4 + .6 * hpFrac(t); } // ferida trabalha mais devagar
-  function repairCost(g, t) { const f = 1 - hpFrac(t); return f <= 0 ? 0 : Math.max(1, Math.ceil(t.invested * .45 * f)); }
+  function repairCost(g, t) { const f = 1 - hpFrac(t); return f <= 0 ? 0 : Math.max(1, Math.ceil(t.invested * .45 * f * (g.mods ? g.mods.repair : 1))); }
   function repair(g, t) {
     const c = repairCost(g, t);
     if (!c || g.bones < c) return false;
@@ -97,7 +97,7 @@
   }
   function hurtTower(g, t, dmg) {
     if (t.broken || t.hp == null) return;
-    t.hp -= dmg * (g.rules.towerHurt ?? 1); t.hurtAt = g.time; g.events.push({ t: 'bite' });
+    t.hp -= dmg * (g.rules.towerHurt ?? 1) * (g.mods ? g.mods.hurt : 1); t.hurtAt = g.time; g.events.push({ t: 'bite' });
     if (t.hp > 0) return;
     t.hp = 0;
     if (t.type === 'estacas') { // as estacas desfazem-se e o caminho abre
@@ -108,6 +108,104 @@
     t.broken = true; t.burst = null;
     g.fx.push({ k: 'parte', x: t.c, y: t.r, t: 0, life: .8 });
     g.events.push({ t: 'broken', type: t.type, c: t.c, r: t.r });
+  }
+
+  /* ---------- melhorias permanentes (compradas com dentes de mamute entre partidas) ---------- */
+  const PERM = [
+    { id: 'ossos', n: 'Bolsa de ossos', d: '+30 ossos no início de cada partida', max: 5 },
+    { id: 'heroi', n: 'Braço forte', d: '+12% de dano do herói', max: 5 },
+    { id: 'vida', n: 'Madeira dura', d: 'Defesas e estacas com +10% de vida', max: 5 },
+    { id: 'reparo', n: 'Mãos habilidosas', d: 'Reparar custa −10%', max: 5 },
+    { id: 'caca', n: 'Caçador de ossos', d: '+5% de ossos por animal', max: 5 },
+    { id: 'grito', n: 'Pulmões de mamute', d: 'O Grito recarrega 2 s mais depressa', max: 5 },
+    { id: 'carne', n: 'Despensa cheia', d: 'Começas com +1 vida', max: 1, c: [150] }
+  ];
+  const PERM_COST = [10, 20, 35, 55, 80];
+  function permCost(id, lv) { const p = PERM.find(x => x.id === id); return lv >= p.max ? null : (p.c || PERM_COST)[lv]; }
+  function newMods() {
+    return { dmg: {}, hp: {}, shots: {}, reload: {}, allDmg: 1, hpAll: 1, hurt: 1, repair: 1, kill: 1, heroDmg: 1, heroRate: 1, gritoSec: 0, gritoMul: 1, thorns: 0, buff: 0 };
+  }
+  function applyPerm(g, p) {
+    const m = g.mods = newMods(), lv = id => Math.max(0, Math.min(PERM.find(x => x.id === id).max, p[id] | 0));
+    g.bones += 30 * lv('ossos');
+    m.heroDmg *= 1 + .12 * lv('heroi');
+    m.hpAll *= 1 + .1 * lv('vida');
+    m.repair *= 1 - .1 * lv('reparo');
+    m.kill *= 1 + .05 * lv('caca');
+    m.gritoSec = 2 * lv('grito');
+    if (lv('carne')) { g.lives += 1; g.maxLives += 1; }
+  }
+  function hpMulFor(g, type) { return g.mods ? g.mods.hpAll * (g.mods.hp[type] || 1) : 1; }
+  function refreshHpMul(g) { // uma carta mudou a vida máxima: ajusta as defesas que já existem
+    for (const t of g.towers) { const n = hpMulFor(g, t.type), o = t.hpMul || 1; if (n !== o) { t.hpMul = n; if (!t.broken) t.hp *= n / o; } }
+  }
+  function gritoMax(g) { return Math.max(5, (g.rules.gritoCd - (g.mods ? g.mods.gritoSec : 0)) * (g.mods ? g.mods.gritoMul : 1)); }
+  // dentes de mamute ganhos no fim de uma partida
+  function dentesGanhos(g) {
+    if (!isFinite(g.total)) return g.wave + 2 * ((g.cfg.level || 1) - 1);
+    return Math.round(g.wave * .6 + (g.won ? 5 + 3 * g.stars : 0));
+  }
+
+  /* ---------- cartas: a cada subida de nível do modo infinito escolhes 1 de 3 ---------- */
+  const CARDS = [
+    { id: 'carne', n: 'Carne fresca', d: '+1 vida', icon: 'carne', apply: g => { g.lives++; g.maxLives++; } },
+    { id: 'saco', n: 'Saco de ossos', d: 'Ganhas ossos já', icon: 'osso', apply: g => { g.bones += 80 + 30 * (g.level || 1); } },
+    { id: 'lancas', n: 'Lanças afiadas', d: 'Caçadores com +35% de dano', icon: 'cacador', req: 'cacador', apply: g => { g.mods.dmg.cacador = (g.mods.dmg.cacador || 1) * 1.35; } },
+    { id: 'brasas', n: 'Brasas vivas', d: 'Fogueiras queimam +40%', icon: 'fogueira', req: 'fogueira', apply: g => { g.mods.dmg.fogueira = (g.mods.dmg.fogueira || 1) * 1.4; } },
+    { id: 'fundo', n: 'Fosso fundo', d: 'Fossos com +40% de dano e mais rápidos', icon: 'fosso', req: 'fosso', apply: g => { g.mods.dmg.fosso = (g.mods.dmg.fosso || 1) * 1.4; g.mods.reload.fosso = (g.mods.reload.fosso || 1) * .75; } },
+    { id: 'pedregulho', n: 'Pedregulhos', d: 'Bruto com +35% de dano', icon: 'bruto', req: 'bruto', apply: g => { g.mods.dmg.bruto = (g.mods.dmg.bruto || 1) * 1.35; } },
+    { id: 'aljava', n: 'Aljava cheia', d: 'Arqueiras atiram +1 flecha por rajada', icon: 'arqueira', req: 'arqueira', apply: g => { g.mods.shots.arqueira = (g.mods.shots.arqueira || 0) + 1; } },
+    { id: 'redes', n: 'Redes de pedra', d: 'Redeiras com +60% de dano', icon: 'redeira', req: 'redeira', apply: g => { g.mods.dmg.redeira = (g.mods.dmg.redeira || 1) * 1.6; } },
+    { id: 'tambor', n: 'Tambor grande', d: 'Xamãs dão +15% a mais', icon: 'xama', req: 'xama', apply: g => { g.mods.buff += .15; } },
+    { id: 'espinhos', n: 'Estacas com espinhos', d: 'Quem morde uma estaca fica ferido', icon: 'estacas', req: 'estacas', apply: g => { g.mods.thorns += 12; } },
+    { id: 'muralha', n: 'Muralha', d: 'Estacas com o dobro da vida', icon: 'estacas', req: 'estacas', apply: g => { g.mods.hp.estacas = (g.mods.hp.estacas || 1) * 2; refreshHpMul(g); } },
+    { id: 'couro', n: 'Peles grossas', d: 'Defesas levam −25% de dano', icon: 'torre', apply: g => { g.mods.hurt *= .75; } },
+    { id: 'oficina', n: 'Oficina', d: 'Reparar custa −40%', icon: 'torre', apply: g => { g.mods.repair *= .6; } },
+    { id: 'heroi', n: 'Herói lendário', d: 'Herói com +40% de dano e +20% de cadência', icon: 'heroi', apply: g => { g.mods.heroDmg *= 1.4; g.mods.heroRate *= 1.2; } },
+    { id: 'berro', n: 'Grande berro', d: 'O Grito recarrega 40% mais depressa', icon: 'heroi', apply: g => { g.mods.gritoMul *= .6; } },
+    { id: 'caca', n: 'Boa caça', d: '+15% de ossos por animal', icon: 'osso', apply: g => { g.mods.kill *= 1.15; } },
+    { id: 'furia', n: 'Fúria', d: 'Todas as defesas com +10% de dano', icon: 'estrela', apply: g => { g.mods.allDmg *= 1.1; } }
+  ];
+  function cardChoices(g) {
+    const ok = CARDS.filter(c => !c.req || ((!g.cfg.types || g.cfg.types.includes(c.req)) && !g.rules.noTypes.includes(c.req)));
+    const out = [];
+    while (out.length < 3 && out.length < ok.length) { const c = ok[Math.floor(g.rr() * ok.length)]; if (!out.includes(c.id)) out.push(c.id); }
+    return out;
+  }
+  function applyCard(g, id) {
+    if (!g.pendingCards || !g.pendingCards.includes(id)) return false;
+    CARDS.find(c => c.id === id).apply(g);
+    (g.cards = g.cards || []).push(id); g.pendingCards = null;
+    g.events.push({ t: 'card', id }); return true;
+  }
+
+  /* ---------- missões diárias: 3 por dia, iguais para todos, somam entre partidas ---------- */
+  const MISSOES = [
+    { id: 'kills', d: 'Derrota {x} animais', x: [150, 250, 400] },
+    { id: 'kill_lobo', d: 'Derrota {x} lobos', x: [60, 100, 160] },
+    { id: 'kill_javali', d: 'Derrota {x} javalis', x: [12, 25, 40] },
+    { id: 'kill_hiena', d: 'Derrota {x} hienas', x: [15, 30, 50] },
+    { id: 'onda', d: 'Chega à onda {x} no modo infinito', x: [10, 15, 20], max: true },
+    { id: 'nivel', d: 'Chega ao nível {x} no modo infinito', x: [3, 4, 5], max: true },
+    { id: 'reparar', d: 'Repara {x} defesas', x: [6, 12, 20] },
+    { id: 'melhorar', d: 'Melhora defesas {x} vezes', x: [6, 12, 20] },
+    { id: 'perfeitas', d: 'Faz {x} ondas perfeitas', x: [5, 10, 15] },
+    { id: 'grito', d: 'Usa o Grito {x} vezes', x: [4, 8, 12] },
+    { id: 'build_fogueira', d: 'Constrói {x} fogueiras', x: [4, 7, 10] },
+    { id: 'build_estacas', d: 'Põe {x} estacas', x: [20, 35, 50] },
+    { id: 'cartas', d: 'Escolhe {x} cartas', x: [2, 3, 5] },
+    { id: 'jogos', d: 'Joga {x} partidas', x: [2, 3, 4] }
+  ];
+  const MISSAO_PREMIO = [10, 15, 25];
+  function dailyMissions(key) {
+    const R = rng(hashStr('missoes-' + key)), out = [];
+    while (out.length < 3) {
+      const m = MISSOES[Math.floor(R() * MISSOES.length)];
+      if (out.some(o => o.id === m.id)) continue;
+      const k = Math.floor(R() * 3);
+      out.push({ id: m.id, x: m.x[k], max: !!m.max, txt: m.d.replace('{x}', m.x[k]), premio: MISSAO_PREMIO[k] });
+    }
+    return out;
   }
 
   const TOWER_ORDER = ['cacador', 'fogueira', 'fosso', 'bruto', 'arqueira', 'redeira', 'xama', 'estacas'];
@@ -241,7 +339,7 @@
       mode: 'infinito', code: 'infinito', title: 'Modo infinito', ruleNames: [], rules: mergeRules([]),
       seed: seed == null ? hashStr('infinito') : seed >>> 0, waves: Infinity, off: 0, start: 220, level: 1,
       boss: n => n >= 20 && n % 10 === 0 ? Math.floor(n / 20) : 0, tracos: true,
-      bounty: 1, hpMul: 1
+      bounty: 1, hpMul: 1, cards: true
     };
     setInfLevel(c, 1);
     return c;
@@ -410,6 +508,7 @@
     if (isFinite(g.total)) for (let n = 1; n <= g.total; n++) g.waves.push(makeWave(n, RW2, cfg));
     else { g.rw = RW2; g.level = 1; ensureWaves(g); }
     g.fields = computeFields(grid);
+    applyPerm(g, cfg.perm || {});
     if (cfg.carry) loadCarry(g, cfg.carry);
     return g;
   }
@@ -429,7 +528,7 @@
       if (!d || g.grid[i] || g.traps[i] || i === ENTRY || i === EXIT) continue;
       const t = { id: g.nextId++, type: o.type, c: o.c, r: o.r, lv: Math.min(o.lv || 0, d.lv.length - 1), spec: o.spec || null, cd: 0,
         invested: o.invested || d.cost, phase: 0, target: o.target || 'primeiro', buff: 0, rateBuff: 0, aim: 0 };
-      t.hp = maxHpOf(t); // passar de nível repara tudo
+      t.hpMul = hpMulFor(g, o.type); t.hp = maxHpOf(t); // passar de nível repara tudo
       if (d.kind === 'trap') g.traps[i] = t; else g.grid[i] = t;
       g.towers.push(t);
       if (computeFields(g.grid).d[ENTRY] === Infinity) { g.grid[i] = null; g.towers.pop(); } // nunca fechar o caminho
@@ -480,7 +579,7 @@
     if (!p.ok) return p;
     const cost = costOf(g, type);
     const t = { id: g.nextId++, type, c, r, lv: 0, spec: null, cd: 0, invested: cost, phase: g.phase, target: 'primeiro', buff: 0, rateBuff: 0, aim: 0 };
-    t.hp = maxHpOf(t);
+    t.hpMul = hpMulFor(g, type); t.hp = maxHpOf(t);
     if (TOWERS[type].kind === 'trap') g.traps[r * COLS + c] = t; else g.grid[r * COLS + c] = t;
     g.towers.push(t); g.bones -= cost;
     g.fields = computeFields(g.grid);
@@ -541,6 +640,14 @@
       case 'rapida': s.rate *= 2; break;
       case 'certeira': s.dmg *= 5; s.shots = 1; s.targets = 1; s.pierce = 3; s.fast = 1; s.range += .8; break;
     }
+    const M = g.mods;
+    if (M) { // cartas e melhorias permanentes
+      const dm = (M.dmg[t.type] || 1) * M.allDmg;
+      if (s.dmg) s.dmg *= dm; if (s.dps) s.dps *= dm; if (s.pulse) s.pulse *= dm; if (s.bleed) s.bleed *= dm;
+      if (M.shots[t.type] && s.shots) s.shots += M.shots[t.type];
+      if (M.reload[t.type] && s.reload) s.reload *= M.reload[t.type];
+      if (s.buff != null) s.buff += M.buff;
+    }
     if (d.kind !== 'buff' && d.kind !== 'wall') {
       const b = t.buff || 0;
       if (s.dmg) s.dmg *= 1 + b;
@@ -590,7 +697,8 @@
         g.level = L; setInfLevel(g.cfg, L);
         const bonus = levelBonus(L); g.bones += bonus;
         const life = g.lives < g.maxLives; if (life) g.lives++;
-        g.events.push({ t: 'level', L, bonus, life, unlocks: levelUnlocks(L) });
+        if (g.cfg.cards) g.pendingCards = cardChoices(g);
+        g.events.push({ t: 'level', L, bonus, life, unlocks: levelUnlocks(L), cards: g.pendingCards || null });
       }
       ensureWaves(g);
     }
@@ -650,7 +758,7 @@
     e.hp -= dmg; e.hit = .12;
     if (e.hp <= 0) {
       const E = ENEMIES[e.type];
-      const b = Math.max(1, Math.round(E.bones * g.rules.boneMult * (g.cfg.bounty || 1)));
+      const b = Math.max(1, Math.round(E.bones * g.rules.boneMult * (g.cfg.bounty || 1) * g.mods.kill));
       g.bones += b; g.kills++; g.score += E.bones * 10;
       g.events.push({ t: 'kill', type: e.type, x: e.x, y: e.y, bones: b });
     }
@@ -684,7 +792,7 @@
 
   function grito(g) {
     if (g.ugo.gritoCd > 0 || g.over) return false;
-    g.ugo.gritoCd = g.rules.gritoCd;
+    g.ugo.gritoCd = gritoMax(g);
     for (const e of g.enemies) {
       if (e.y > 8.5) { e.stun = Math.max(e.stun, 2); damage(g, e, 20 * g.rules.ugoMult, false); }
     }
@@ -745,7 +853,7 @@
             if (!bt) bt = wall;
           }
         }
-        if (bt) { e.biteCd = 1.1; e.biting = .2; e.bx = bt.c; e.by = bt.r; hurtTower(g, bt, e.bite * (bt.type === 'estacas' ? .6 : 1)); }
+        if (bt) { e.biteCd = 1.1; e.biting = .2; e.bx = bt.c; e.by = bt.r; hurtTower(g, bt, e.bite * (bt.type === 'estacas' ? .6 : 1)); if (bt.type === 'estacas' && g.mods.thorns) damage(g, e, g.mods.thorns * (1 + .25 * ((g.level || 1) - 1)), false); }
         else e.biteCd = .15;
       }
       if (e.biting > 0) e.biting -= dt;
@@ -856,8 +964,8 @@
       let best = null, bd = g.rules.ugoRange + H.range;
       for (const e of g.enemies) { if (e.hp <= 0) continue; const dd = Math.hypot(e.x - 4, e.y - 12.9); if (dd < bd) { bd = dd; best = e; } }
       if (best) {
-        g.ugo.cd = 1 / (g.rules.ugoRate * H.rate);
-        g.projs.push({ k: 'pedrinha', x: 3.4, y: 12.8, sx: 3.4, sy: 12.8, e: best, tx: best.x, ty: best.y, spd: 9, dmg: 16 * g.rules.ugoMult * H.dmg });
+        g.ugo.cd = 1 / (g.rules.ugoRate * H.rate * g.mods.heroRate);
+        g.projs.push({ k: 'pedrinha', x: 3.4, y: 12.8, sx: 3.4, sy: 12.8, e: best, tx: best.x, ty: best.y, spd: 9, dmg: 16 * g.rules.ugoMult * H.dmg * g.mods.heroDmg });
       }
     }
     // projéteis
@@ -991,6 +1099,7 @@
   root.UgoCore = {
     COLS, ROWS, N, ENTRY, EXIT, TOTAL_WAVES, LIVES, LEVELS, LEVEL_NAMES, levelConfig, levelUnlocks, maxTowersAt, towerCount, lockedNext, makeCarry, levelBonus, TOWERS, TOWER_ORDER, ENEMIES, ENEMY_ORDER, CHALLENGES, DAILY_RULES,
     TRACOS, TRACO_ORDER, HEROIS, HEROI_ORDER, WAVES_PER_LEVEL, infLevelOf, infiniteConfig, rng, hashStr, dayKey, dayNumber, dailyConfig, challengeConfig, freeConfig, newGame, canPlace, place, upgrade, upgradeCost,
+    PERM, permCost, CARDS, cardChoices, applyCard, gritoMax, dentesGanhos, MISSOES, dailyMissions,
     specialize, sell, sellValue, maxHpOf, hpFrac, towerEff, repairCost, repair, repairAll, repairAllCost, damagedTowers, TOWER_HP, stats, costOf, allowed, startWave, canCallNext, update, grito, currentPath, pathLength, previewPath, remainingCount, resultSquares, applyBuffs, computeFields
   };
 })(typeof window !== 'undefined' ? window : globalThis);
