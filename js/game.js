@@ -242,7 +242,7 @@
         if (b._dragged) { b._dragged = false; return; }
         const t = b.dataset.t;
         const why = U.allowed(g, t);
-        if (why) { toast(why); SFX.erro(); return; }
+        if (why) { toast(why, 0, { kind: 'erro' }); SFX.erro(); return; }
         buildType = buildType === t ? null : t;
         sel = null; closeSheet(); refreshBar();
         if (buildType) toast(t === 'estacas' ? 'Arrasta o dedo no mapa para pôr várias estacas seguidas' : t === 'fosso' ? 'Põe o Fosso EM CIMA do caminho: os animais caem lá dentro' : 'Toca numa casa livre ou arrasta o ícone para o mapa', 3000);
@@ -373,7 +373,7 @@
       if (fresh.length && g.introduced !== g.wave && $('#d-ajuda').hidden) {
         g.introduced = g.wave;
         const k = fresh.includes('mamute') ? 'mamute' : fresh[fresh.length - 1];
-        setTimeout(() => { if (g && g.state === 'build') { toast((g.wave ? 'Novo animal! ' : '') + DICA[k], 4800); SFX.novo(); } }, g.wave ? 600 : 300);
+        setTimeout(() => { if (g && g.state === 'build') { toast((g.wave ? 'Novo animal! ' : '') + DICA[k], 5200, { icon: k }); SFX.novo(); } }, g.wave ? 600 : 300);
       }
     }
     const b = $('#b-onda');
@@ -386,7 +386,7 @@
   $('#b-onda').onclick = () => {
     if (g && U.startWave(g)) { const w = g.waves[g.wave - 1]; for (const k in w.preview) (g.seen || (g.seen = new Set())).add(k); refreshHud(true); }
   };
-  $('#prox-lista').addEventListener('click', ev => { const b = ev.target.closest('.bicho'); if (b) toast(DICA[b.dataset.k], 4800); });
+  $('#prox-lista').addEventListener('click', ev => { const b = ev.target.closest('.bicho'); if (b) toast(DICA[b.dataset.k], 5200, { icon: b.dataset.k }); });
   const DICA = {
     lobo: 'Lobo: rápido e anda em matilha. A Fogueira e o Bruto apanham vários de uma vez.',
     javali: 'Javali: aguenta muitas pancadas e tem couro duro.',
@@ -414,7 +414,15 @@
   });
 
   let toastT = 0;
-  function toast(t, ms) { const a = $('#aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => a.classList.remove('on'), ms || 2200); }
+  // mensagens: durante o jogo aparecem na barra da próxima onda (não tapam o mapa); toca para fechar
+  function toast(t, ms, o = {}) {
+    const inGame = $('#jogo').classList.contains('ativo'), a = $(inGame ? '#aviso' : '#aviso-menu');
+    if (inGame) { a.innerHTML = (o.icon ? icon(o.icon) : '') + `<span class="tx">${esc(t)}</span>`; a.className = o.kind || ''; }
+    else a.textContent = t;
+    void a.offsetWidth; a.classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(() => a.classList.remove('on'), ms || Math.min(5000, 1600 + t.length * 30));
+  }
+  $('#aviso').addEventListener('click', () => { clearTimeout(toastT); $('#aviso').classList.remove('on'); });
 
   /* ---------- tamanho e fundo ---------- */
   function resize() {
@@ -467,7 +475,7 @@
     const res = U.place(g, c, r, buildType);
     if (!res.ok) {
       if (!quiet || /caminho|animal/.test(res.why || '')) { flash = { c, r, t: .5 }; SFX.erro(); }
-      if (res.why && (!quiet || res.why !== lastWhy)) toast(res.why);
+      if (res.why && (!quiet || res.why !== lastWhy)) toast(res.why, 0, { kind: 'erro' });
       lastWhy = res.why;
       return false;
     }
@@ -863,7 +871,7 @@
         case 'kill': SFX.kill(); floats.push({ txt: '+' + ev.bones, x: ev.x, y: ev.y, t: 0, life: .9, col: '#f3e9d6' }); hud = true; break;
         case 'steal': SFX.steal(); floats.push({ txt: ev.lives ? (ev.lives === 1 ? 'Última vida!' : '−1 vida') : 'Passaram 3!', x: 4, y: 12.2, t: 0, life: 1.4, col: '#ff6a4a', big: true }); hurt = 1; hud = true; navigator.vibrate && navigator.vibrate(120); break;
         case 'shot': SFX.shot(); break;
-        case 'wave': SFX.wave(); toast('Onda ' + ev.n + '!'); hud = true; break;
+        case 'wave': SFX.wave(); toast('Onda ' + ev.n + ' a caminho!', 1500, { kind: 'bom' }); hud = true; break;
         case 'waveDone':
           floats.push({ txt: 'Onda ' + ev.n + ' +' + ev.bonus, x: 4, y: 6, t: 0, life: 1.6, col: '#ffb02e' });
           if (ev.perfect) { floats.push({ txt: (ev.streak > 1 ? 'Perfeita ×' + ev.streak : 'Onda perfeita!') + ' +' + ev.perfect, x: 4, y: 7, t: 0, life: 1.9, col: '#9be07a', big: true }); SFX.perfeita(); }

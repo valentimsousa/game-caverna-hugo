@@ -12,7 +12,7 @@
 <meta property="og:image" content="assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
 <div id="app">
@@ -102,14 +102,16 @@
       <button class="redondo" id="b-pausa" aria-label="Pausa"><svg viewBox="0 0 20 20"><path d="M6 4v12M14 4v12" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button>
     </header>
     <div class="prox">
-      <span class="rot">Próxima</span>
-      <span id="prox-lista"></span>
+      <div class="prox-info">
+        <span class="rot">Próxima</span>
+        <span id="prox-lista"></span>
+        <div id="aviso" role="status" aria-live="polite"></div>
+      </div>
       <button class="btn escuro" id="b-onda">Começar</button>
     </div>
     <div id="palco">
       <canvas id="tela"></canvas>
       <button id="b-grito" aria-label="Grito do Ugo"><span>Grito</span></button>
-      <div id="aviso" role="status"></div>
     </div>
     <div id="barra"></div>
     <div id="ficha" hidden></div>
@@ -184,8 +186,9 @@
     d.textContent = 'Erro: ' + (e.message || e) + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '');
   });
 </script>
-<script src="js/sprites.js?v=6"></script>
-<script src="js/core.js?v=6"></script>
-<script src="js/game.js?v=6"></script>
+<script src="js/sprites.js?v=7"></script>
+<script src="js/core.js?v=7"></script>
+<script src="js/game.js?v=7"></script>
+<div id="aviso-menu" role="status" aria-live="polite"></div>
 </body>
 </html>
