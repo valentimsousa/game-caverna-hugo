@@ -12,7 +12,7 @@
 <meta property="og:image" content="assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=13">
+<link rel="stylesheet" href="css/style.css?v=14">
 </head>
 <body>
 <div id="app">
@@ -115,6 +115,7 @@
     </div>
     <div id="palco">
       <canvas id="tela"></canvas>
+      <button id="b-reparar" hidden aria-label="Reparar todas as defesas"></button>
       <button id="b-grito" aria-label="Grito do herói"><span>Grito</span></button>
     </div>
     <div id="barra"></div>
@@ -177,6 +178,7 @@
         <li>Arrasta uma defesa da barra para o mapa (ou toca nela e depois numa casa).</li>
         <li>Os animais contornam o que constróis. Usa estacas para lhes alongar o caminho.</li>
         <li>Toca numa defesa para a melhorar: sobe ao palanque, depois à torre, e ataca de outra forma.</li>
+        <li>Os animais <b>mordem as defesas</b> por onde passam. Feridas trabalham mais devagar e partidas param: toca nelas ou em <b>Reparar</b>. Os animais com <b>?</b> andam ao calhas fora do caminho.</li>
         <li>Tens <b>3 vidas</b>: se 3 animais chegarem à caverna, o jogo acaba. Cada nível novo devolve uma vida.</li>
       </ol>
       <button class="btn fogo grande" id="b-ajuda-ok">Percebi</button>
@@ -191,9 +193,9 @@
     d.textContent = 'Erro: ' + (e.message || e) + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '');
   });
 </script>
-<script src="js/sprites.js?v=13"></script>
-<script src="js/core.js?v=13"></script>
-<script src="js/game.js?v=13"></script>
+<script src="js/sprites.js?v=14"></script>
+<script src="js/core.js?v=14"></script>
+<script src="js/game.js?v=14"></script>
 <div id="aviso-menu" role="status" aria-live="polite"></div>
 </body>
 </html>

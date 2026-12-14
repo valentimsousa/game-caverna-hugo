@@ -76,11 +76,15 @@
   }
   const later = (ms, fn) => setTimeout(fn, ms);
   let lastShot = 0;
+  let lastMorde = 0;
   const SFX = {
     shot: () => { const n = performance.now(); if (n - lastShot > 70) { lastShot = n; tone(520, .05, 'triangle', .025, -200); } },
     kill: () => tone(300, .12, 'square', .03, 300),
     steal: () => tone(140, .3, 'sawtooth', .06, -60),
     build: () => tone(180, .08, 'triangle', .07, -40),
+    partir: () => { noise(.35, .09, 500, 0, .8); tone(220, .25, 'sawtooth', .05, -160); },
+    morde: () => { const n = performance.now(); if (n - lastMorde > 160) { lastMorde = n; noise(.05, .03, 2400, 0, 3); } },
+    reparar: () => { [0, 110, 220].forEach((d, k) => later(d, () => { noise(.04, .06, 3000, 0, 4); tone(700 + k * 120, .05, 'square', .03); })); },
     upgrade: () => { tone(400, .1, 'triangle', .05, 200); setTimeout(() => tone(600, .12, 'triangle', .05, 200), 90); },
     wave: () => { tone(110, .18, 'triangle', .09); setTimeout(() => tone(110, .18, 'triangle', .09), 200); },
     grito: () => tone(220, .5, 'sawtooth', .07, -120),
@@ -410,6 +414,7 @@
     const chips = [];
     const chip = (label, cur, nx, fmtv) => chips.push(`<span>${label} <b>${fmtv(cur)}</b>${nx != null && fmtv(nx) !== fmtv(cur) ? `<em>→${fmtv(nx)}</em>` : ''}</span>`);
     const n1 = v => (Math.round(v * 10) / 10).toLocaleString('pt-PT');
+    if (t.type !== 'estacas') chips.push(`<span class="vida${t.broken ? ' partida' : U.hpFrac(t) < .5 ? ' ferida' : ''}">Vida <b>${Math.ceil(t.hp)}/${U.maxHpOf(t)}</b></span>`);
     if (s.dmg != null) chip('Dano', s.dmg, next && next.dmg, v => Math.round(v));
     if (s.dps != null) chip('Queima', s.dps, next && next.dps, v => Math.round(v) + '/s');
     if (s.rate != null) chip('Cadência', s.rate, next && next.rate, v => n1(v) + '/s');
@@ -426,7 +431,7 @@
     const maxLv = d.lv.length;
     const spec = t.spec && d.specs.find(x => x.id === t.spec);
     const choosing = nextCost == null && d.specs.length && !t.spec && g.cfg.specs;
-    const curTxt = t.type === 'estacas' ? 'Só bloqueia: alonga o caminho. O mamute parte-as.' : spec ? spec.d : d.lv[t.lv].t;
+    const curTxt = t.broken ? 'Partida! Os animais estragaram-na e não funciona até a reparares.' : t.type === 'estacas' ? 'Só bloqueia: alonga o caminho. O mamute parte-as.' : spec ? spec.d : d.lv[t.lv].t;
     const lvTxt = (maxLv > 1 ? Array.from({ length: maxLv }, (_, i) => `<i class="${i <= t.lv ? 'on' : ''}"></i>`).join('') + ` Nv ${t.lv + 1}` : '') + (spec ? ' · ' + esc(spec.n) : '');
     const cab = `<div class="cab">${icon(t.type)}<div class="nome"><b>${esc(d.n)}</b><span class="niv">${lvTxt}</span></div></div>`;
     const vender = `<div class="linha2"><button class="vender" id="f-vender">Vender <b>+${U.sellValue(g, t)}</b></button><button class="fechar" id="f-fechar" aria-label="Fechar">×</button></div>`;
@@ -435,11 +440,13 @@
       html = `<div class="topo">${cab}${vender}</div><div class="specs">` + d.specs.map(sp => `<button class="spec" data-s="${sp.id}" ${g.bones < sp.c ? 'disabled' : ''}><span class="l1"><b>${esc(sp.n)}</b><span class="preco">${icon('osso')}${sp.c}</span></span><small>${esc(sp.d)}</small></button>`).join('') + `</div>`;
     } else {
       const hasTarget = d.kind !== 'aura' && d.kind !== 'buff' && d.kind !== 'wall';
+      const rc = U.repairCost(g, t);
       html = `<div class="esq">${cab}<p class="desc">${esc(curTxt)}${nextCost != null ? ` <span class="seg">→ ${esc(d.lv[t.lv + 1].t)}</span>` : ''}</p>${chips.length ? `<div class="chips">${chips.join('')}</div>` : ''}</div><div class="dir">`;
+      if (rc) html += `<button class="btn reparar${t.broken ? ' urgente' : ''}" id="f-rep" ${g.bones < rc ? 'disabled' : ''}>Reparar ${icon('osso')}${rc}</button>`;
       if (nextCost != null) html += `<button class="btn fogo" id="f-up" ${g.bones < nextCost ? 'disabled' : ''}>Melhorar ${icon('osso')}${nextCost}</button>`;
       else if (locked) html += `<span class="max fechado"><svg viewBox="0 0 40 40"><use href="#cadeado"/></svg>${esc(locked.replace(' da aventura', ''))}</span>`;
       else if (t.type !== 'estacas') html += `<span class="max">${spec ? 'Especialista' : 'Nível máximo'}</span>`;
-      if (hasTarget) html += `<button class="alvo" id="f-alvo">Alvo: <b>${ALVOS.find(a => a[0] === t.target)[1]}</b></button>`;
+      if (hasTarget && !rc) html += `<button class="alvo" id="f-alvo">Alvo: <b>${ALVOS.find(a => a[0] === t.target)[1]}</b></button>`;
       html += vender + `</div>`;
     }
     f.innerHTML = html; f.hidden = false; bar.hidden = true;
@@ -447,6 +454,7 @@
     if (barH) f.style.height = barH + 'px';
     $('#f-fechar').onclick = () => { sel = null; closeSheet(); };
     $('#f-vender').onclick = () => { U.sell(g, t); sel = null; closeSheet(); refreshHud(true); };
+    if ($('#f-rep')) $('#f-rep').onclick = () => { if (U.repair(g, t)) { openSheet(t); refreshHud(true); } };
     if ($('#f-up')) $('#f-up').onclick = () => { if (U.upgrade(g, t)) { openSheet(t); refreshHud(true); } };
     if ($('#f-alvo')) $('#f-alvo').onclick = () => { const i = ALVOS.findIndex(a => a[0] === t.target); t.target = ALVOS[(i + 1) % ALVOS.length][0]; openSheet(t); };
     f.querySelectorAll('.spec').forEach(b => b.onclick = () => { if (U.specialize(g, t, b.dataset.s)) { openSheet(t); refreshHud(true); } });
@@ -457,13 +465,17 @@
   function refreshHud(force) {
     if (!g) return;
     const left = g.state === 'wave' ? U.remainingCount(g) : 0;
-    const key = [autoT == null ? -1 : Math.ceil(autoT), g.bones, g.towers.length, g.lives, g.wave, g.state, U.canCallNext(g), g.over, Math.ceil(g.ugo.gritoCd), left].join('|');
+    const rAll = U.repairAllCost(g), nBroken = g.towers.filter(t => t.broken).length;
+    const key = [rAll, nBroken, autoT == null ? -1 : Math.ceil(autoT), g.bones, g.towers.length, g.lives, g.wave, g.state, U.canCallNext(g), g.over, Math.ceil(g.ugo.gritoCd), left].join('|');
     const p = g.ugo.gritoCd > 0 ? 100 - g.ugo.gritoCd / g.rules.gritoCd * 100 : 100;
     $('#b-grito').style.setProperty('--p', p + '%');
     $('#b-grito').disabled = g.ugo.gritoCd > 0;
     if (!force && key === lastHud) return;
     lastHud = key;
     $('#h-ossos').textContent = fmt(g.bones);
+    const br = $('#b-reparar');
+    br.hidden = !rAll; br.classList.toggle('urgente', nBroken > 0); br.disabled = g.bones < 1;
+    if (rAll) br.innerHTML = `<b>Reparar${nBroken ? ' (' + nBroken + '!)' : ''}</b><span>${icon('osso')}${fmt(rAll)}</span>`;
     $('#h-vidas').innerHTML = Array.from({ length: g.maxLives }, (_, i) => `<svg viewBox="0 0 100 100" class="${i < g.lives ? '' : 'perdida'}"><use href="#carne"/></svg>`).join('');
     $('#h-total').textContent = isFinite(g.total) ? '/' + g.total : ' · Nv' + g.cfg.level;
     const capped = isFinite(g.rules.maxTowers);
@@ -525,6 +537,10 @@
   $('#b-continuar').onclick = () => { paused = false; $('#d-pausa').hidden = true; };
   $('#b-recomecar').onclick = () => start(cfg);
   $('#b-sair').onclick = toMenu;
+  $('#b-reparar').onclick = () => {
+    if (!g) return;
+    if (U.repairAll(g)) { refreshHud(true); if (sel) openSheet(sel); } else { toast('Faltam ossos para reparar', 0, { kind: 'erro' }); SFX.erro(); }
+  };
   $('#b-grito').onclick = () => { if (g && U.grito(g)) refreshHud(true); };
   document.addEventListener('visibilitychange', () => { if (document.hidden && g && !g.over && g.state === 'wave') { paused = true; $('#d-pausa').hidden = false; } });
   document.addEventListener('keydown', e => {
@@ -559,6 +575,7 @@
     const bs = Math.max(50, Math.min(66, cs * 1.5));
     gb.style.width = gb.style.height = bs + 'px';
     gb.style.left = (offx + w - bs - 6) + 'px'; gb.style.top = (off + h - cs * CAVE / 2 - bs / 2) + 'px';
+    const rb = $('#b-reparar'); rb.style.left = (offx + 6) + 'px'; rb.style.top = (off + h - cs * CAVE / 2 - 26) + 'px';
     drawBackground();
   }
   new ResizeObserver(resize).observe(palco);
@@ -768,6 +785,27 @@
     }
   }
 
+  // dano: barra de vida, flash ao ser mordida, fumo e aviso quando está partida
+  function drawWear(t, time) {
+    const x = px(t.c), y = py(t.r), f = U.hpFrac(t);
+    if (g.time - (t.hurtAt || -9) < .18) { ctx.fillStyle = 'rgba(229,72,45,.28)'; ctx.beginPath(); ctx.arc(x, y, cs * .48, 0, 7); ctx.fill(); }
+    if (t.broken) {
+      for (let q = 0; q < 3; q++) { const ph = (time / 1400 + q / 3 + t.id * .1) % 1;
+        ctx.fillStyle = `rgba(70,60,55,${.55 * (1 - ph)})`; ctx.beginPath(); ctx.arc(x + Math.sin(q * 2 + time / 500) * cs * .15, y - cs * .2 - ph * cs * .8, cs * (.12 + ph * .18), 0, 7); ctx.fill(); }
+      ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = Math.max(1.5, cs * .05); ctx.beginPath(); // rachas
+      ctx.moveTo(x - cs * .25, y - cs * .35); ctx.lineTo(x - cs * .05, y - cs * .1); ctx.lineTo(x - cs * .15, y + cs * .05); ctx.lineTo(x + cs * .05, y + cs * .3);
+      ctx.moveTo(x + cs * .25, y - cs * .3); ctx.lineTo(x + cs * .1, y - cs * .12); ctx.stroke();
+      const by = y - cs * .62 + Math.sin(time / 180 + t.id) * cs * .06, R = cs * .2; // aviso a saltar
+      ctx.fillStyle = '#2a1a12'; ctx.beginPath(); ctx.arc(x, by, R + 2, 0, 7); ctx.fill();
+      ctx.fillStyle = '#e5482d'; ctx.beginPath(); ctx.arc(x, by, R, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = `${Math.round(cs * .3)}px "Lilita One", Impact, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', x, by + 1); ctx.textBaseline = 'alphabetic';
+    }
+    if (f < 1) {
+      const w = cs * .72, h = Math.max(4, cs * .1), bx = x - w / 2, by = y + cs * .5 - h;
+      ctx.fillStyle = '#2a1a12'; ctx.fillRect(bx - 1, by - 1, w + 2, h + 2);
+      ctx.fillStyle = f > .6 ? '#6fbf4a' : f > .3 ? '#ffb02e' : '#e5482d'; ctx.fillRect(bx, by, w * f, h);
+    }
+  }
   function drawThing(type, c, r, alpha) {
     const x = px(c), yb = py(r) + cs * .45;
     if (type === 'estacas') { const S = cs * 1.12; spr('estacas', x - S / 2, yb - S * .88, S, false, alpha); }
@@ -832,7 +870,7 @@
 
     // fossos (no chão)
     for (const t of g.towers) if (U.TOWERS[t.type].kind === 'trap') {
-      drawTrap(t, time);
+      if (t.broken) ctx.globalAlpha = .45; drawTrap(t, time); ctx.globalAlpha = 1; drawWear(t, time);
       if (canImprove(t)) drawArrow(px(t.c) + cs * .36, py(t.r) - cs * .05, time, t.id);
     }
     // ordenar por profundidade
@@ -842,7 +880,7 @@
     items.sort((a, b) => a.y - b.y);
     for (const it of items) {
       if (it.o) {
-        if (U.TOWERS[it.o.type] && it.o.type !== 'estacas') drawTower(it.o, time); else drawThing(it.o.type, it.c, it.r);
+        if (U.TOWERS[it.o.type] && it.o.type !== 'estacas') { if (it.o.broken) ctx.globalAlpha = .45; drawTower(it.o, time); ctx.globalAlpha = 1; drawWear(it.o, time); } else drawThing(it.o.type, it.c, it.r);
         if (it.o.lv) { // marcas de nível
           for (let k = 0; k < it.o.lv + (it.o.spec ? 1 : 0); k++) { ctx.fillStyle = it.o.spec && k === it.o.lv ? '#ffb02e' : '#a8432a'; ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 1.2;
             ctx.beginPath(); ctx.arc(px(it.c) - cs * .3 + k * cs * .2, py(it.r) + cs * .42, cs * .07, 0, 7); ctx.fill(); ctx.stroke(); }
@@ -1018,8 +1056,10 @@
     const E = U.ENEMIES[e.type];
     const S = cs * E.size * (e.fly ? 1.2 : 1.05);
     const bob = e.stun > 0 ? 0 : Math.sin(time / 90 + e.id) * cs * .03;
-    const x = px(e.x), y = py(e.y);
+    const x0 = px(e.x), y = py(e.y);
     let top = e.fly ? y - S * .62 + bob * 2 : y + cs * .32 - S * .86 + bob;
+    let x = x0;
+    if (e.biting > 0) { const k = Math.sin(e.biting / .2 * Math.PI), dx = e.bx - e.x, dy = e.by - e.y, L = Math.hypot(dx, dy) || 1; x += dx / L * cs * .22 * k; top += dy / L * cs * .22 * k; }
     if (e.jumping) top -= cs * .45;
     spr(e.type, x - S / 2, top, S, e.dir < 0);
     if (e.hit > 0) { ctx.globalAlpha = .35; spr(e.type, x - S / 2, top, S, e.dir < 0); ctx.globalAlpha = 1; }
@@ -1038,6 +1078,8 @@
       for (let q = 0; q < 3; q++) { const yy = top + S * (.4 + q * .15), xx = x - e.dir * S * .45; ctx.moveTo(xx, yy); ctx.lineTo(xx - e.dir * cs * .3, yy); }
       ctx.stroke();
     }
+    if (e.wander) { ctx.font = `${Math.round(cs * .3)}px "Lilita One", Impact, sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#2a1a12'; ctx.fillStyle = '#ffd36b';
+      const qy = top - cs * .05 + Math.sin(time / 250 + e.id) * cs * .05; ctx.strokeText('?', x + S * .3, qy); ctx.fillText('?', x + S * .3, qy); }
     if (e.netT > 0) spr('rede', x - S * .4, top + S * .25, S * .8, false, .8);
     if (e.burn > 0) spr('chama', x - cs * .1, top + S * .2, cs * .35);
     if (e.stun > 0) { ctx.fillStyle = '#ffb02e'; for (let k = 0; k < 3; k++) { const a = time / 200 + k * 2.1; ctx.beginPath(); ctx.arc(x + Math.cos(a) * cs * .25, top + S * .1 + Math.sin(a) * cs * .08, cs * .06, 0, 7); ctx.fill(); } }
@@ -1061,6 +1103,8 @@
           if (tr) SFX.traco[tr](); else SFX.wave();
           if (tr) toast(`Onda ${ev.n}: ${U.TRACOS[tr].n}! ${U.TRACOS[tr].curta}`, 4000, { kind: 'erro' });
           else if (!g.events.some(e => e.t === 'level')) toast('Onda ' + ev.n + ' a caminho!', 1500, { kind: 'bom' });
+          const w = g.waves[ev.n - 1];
+          if (w && w.spawns.some(s => s.wander) && !save.dicaErrante) { save.dicaErrante = true; persist(); later(tr ? 4200 : 1700, () => toast('Animais com ? andam ao calhas, saem do caminho e mordem as defesas!', 5000, { kind: 'erro' })); }
           hud = true; break;
         }
         case 'waveDone':
@@ -1070,6 +1114,16 @@
         case 'bonus': hud = true; break;
         case 'smash': floats.push({ txt: 'Crac!', x: ev.x, y: ev.y, t: 0, life: .8, col: '#f3e9d6' }); if (sel && !g.towers.includes(sel)) { sel = null; closeSheet(); } break;
         case 'grito': SFX.grito(); break;
+        case 'bite': SFX.morde(); break;
+        case 'broken': {
+          SFX.partir(); hud = true; navigator.vibrate && navigator.vibrate(60);
+          floats.push({ txt: 'Partiu!', x: ev.c, y: ev.r - .3, t: 0, life: 1.3, col: '#ff6a4a', big: true });
+          if (!g._avisoPartida) { g._avisoPartida = true; toast(U.TOWERS[ev.type].n + ' partiu-se! Toca nela ou em Reparar', 4500, { kind: 'erro' }); }
+          if (sel && sel.c === ev.c && sel.r === ev.r && !$('#ficha').hidden) openSheet(sel);
+          break;
+        }
+        case 'repair': SFX.reparar(); hud = true; if (ev.all) floats.push({ txt: ev.all === 1 ? 'Reparada!' : ev.all + ' reparadas!', x: 4, y: 11.6, t: 0, life: 1.2, col: '#9be07a', big: true });
+          else floats.push({ txt: 'Reparada!', x: ev.c, y: ev.r - .3, t: 0, life: 1.1, col: '#9be07a' }); break;
         case 'upgrade': SFX.upgrade(); if (ev.txt) floats.push({ txt: ev.txt, x: ev.c, y: ev.r, t: 0, life: 1.3, col: '#ffb02e' }); break;
         case 'level': {
           const u = ev.unlocks, novo = [...u.towers.map(t => U.TOWERS[t].n), ...u.enemies.map(e => U.ENEMIES[e].n), ...u.perks];

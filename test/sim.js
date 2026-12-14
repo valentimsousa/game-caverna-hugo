@@ -27,6 +27,7 @@ function play(cfg, bot) {
   while (!g.over && guard++ < 300000) {
     if (g.state === 'build') { bot(g); U.startWave(g); }
     U.update(g, 1 / 30);
+    if (bot.mid && g.state === 'wave' && guard % 30 === 0) bot.mid(g);
     if (g.state === 'wave' && g.enemies.some(e => e.y > 10)) U.grito(g);
   }
   return g;
@@ -73,7 +74,10 @@ const ORDER = ['cacador', 'cacador', 'fogueira', 'fosso', 'bruto', 'arqueira', '
 function mazeRow(g, k) {
   for (const [c, r] of MAZE.slice(k * 7, k * 7 + 7)) if (!g.grid[r * U.COLS + c] && !g.traps[r * U.COLS + c]) tryPlace(g, c, r, 'estacas');
 }
+// repara as defesas partidas logo, e as feridas quando sobram ossos
+smart.mid = g => { for (const t of g.towers) if (t.broken || U.hpFrac(t) < .4) U.repair(g, t); };
 function smart(g) {
+  U.repairAll(g);
   if (g._rows == null) { g._rows = 0; g._k = 0; }
   if (g._lv !== g.cfg.level) { g._lv = g.cfg.level; g._k = 0; } // no modo infinito abrem defesas novas: volta a percorrer a lista
   // labirinto: uma fila de estacas de cada vez, enquanto houver ossos para defesas

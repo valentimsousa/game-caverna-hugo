@@ -74,19 +74,55 @@
     },
     estacas: { n: 'Estacas', cost: 10, kind: 'wall', unlock: 1, lv: [{}], specs: [] }
   };
+  // vida das defesas: os animais mordem as defesas por onde passam; partidas deixam de funcionar até serem reparadas
+  const TOWER_HP = { cacador: 110, fogueira: 140, fosso: 90, bruto: 170, arqueira: 100, redeira: 110, xama: 110, estacas: 90 };
+  function maxHpOf(t) { return Math.round(TOWER_HP[t.type] * (1 + .5 * (t.lv || 0)) * (t.spec ? 1.25 : 1)); }
+  function hpFrac(t) { return t.hp == null ? 1 : t.hp / maxHpOf(t); }
+  function towerEff(t) { return t.broken ? 0 : .4 + .6 * hpFrac(t); } // ferida trabalha mais devagar
+  function repairCost(g, t) { const f = 1 - hpFrac(t); return f <= 0 ? 0 : Math.max(1, Math.ceil(t.invested * .45 * f)); }
+  function repair(g, t) {
+    const c = repairCost(g, t);
+    if (!c || g.bones < c) return false;
+    g.bones -= c; t.hp = maxHpOf(t); t.broken = false;
+    g.events.push({ t: 'repair', c: t.c, r: t.r }); return true;
+  }
+  function damagedTowers(g) { return g.towers.filter(t => repairCost(g, t) > 0); }
+  function repairAllCost(g) { return damagedTowers(g).reduce((a, t) => a + repairCost(g, t), 0); }
+  function repairAll(g) { // primeiro as partidas, depois as mais feridas
+    const list = damagedTowers(g).sort((a, b) => (b.broken - a.broken) || (hpFrac(a) - hpFrac(b)));
+    let n = 0;
+    for (const t of list) { const c = repairCost(g, t); if (g.bones >= c) { g.bones -= c; t.hp = maxHpOf(t); t.broken = false; n++; } }
+    if (n) g.events.push({ t: 'repair', all: n });
+    return n;
+  }
+  function hurtTower(g, t, dmg) {
+    if (t.broken || t.hp == null) return;
+    t.hp -= dmg * (g.rules.towerHurt ?? 1); t.hurtAt = g.time; g.events.push({ t: 'bite' });
+    if (t.hp > 0) return;
+    t.hp = 0;
+    if (t.type === 'estacas') { // as estacas desfazem-se e o caminho abre
+      g.grid[t.r * COLS + t.c] = null; g.towers = g.towers.filter(x => x !== t);
+      g.fields = computeFields(g.grid); g.events.push({ t: 'smash', x: t.c, y: t.r });
+      return;
+    }
+    t.broken = true; t.burst = null;
+    g.fx.push({ k: 'parte', x: t.c, y: t.r, t: 0, life: .8 });
+    g.events.push({ t: 'broken', type: t.type, c: t.c, r: t.r });
+  }
+
   const TOWER_ORDER = ['cacador', 'fogueira', 'fosso', 'bruto', 'arqueira', 'redeira', 'xama', 'estacas'];
 
   /* ---------- animais ---------- */
   const ENEMIES = {
-    lobo:   { n: 'Lobo', hp: 28, spd: 1.45, armor: 0, bones: 4, size: .85, gap: .45, from: 1 },
-    javali: { n: 'Javali', hp: 90, spd: 1.15, armor: .2, bones: 6, size: .9, gap: .9, from: 2 },
-    hiena:  { n: 'Hiena', hp: 42, spd: 1.9, armor: 0, bones: 5, size: .85, gap: .35, from: 3 },
-    abutre: { n: 'Abutre', hp: 48, spd: 1.3, armor: 0, bones: 5, size: 1.2, fly: true, gap: 1, from: 4 },
-    tigre:  { n: 'Tigre dentes-de-sabre', hp: 75, spd: 1.5, armor: 0, bones: 7, size: 1, jump: true, gap: 1, from: 5 },
-    corvo:  { n: 'Corvo', hp: 20, spd: 1.65, armor: 0, bones: 2, size: .8, fly: true, gap: .28, from: 6 },
-    urso:   { n: 'Urso das cavernas', hp: 220, spd: .8, armor: .5, bones: 11, size: 1.15, gap: 1.5, from: 7 },
-    rinoceronte: { n: 'Rinoceronte-lanudo', hp: 340, spd: .85, armor: .35, bones: 15, size: 1.3, gap: 1.8, charge: true, from: 9 },
-    mamute: { n: 'Mamute', hp: 700, spd: .5, armor: .3, bones: 60, size: 1.6, boss: true, gap: 3, from: 5 }
+    lobo:   { n: 'Lobo', hp: 28, bite: 5, spd: 1.45, armor: 0, bones: 4, size: .85, gap: .45, from: 1 },
+    javali: { n: 'Javali', hp: 90, bite: 9, spd: 1.15, armor: .2, bones: 6, size: .9, gap: .9, from: 2 },
+    hiena:  { n: 'Hiena', hp: 42, bite: 6, spd: 1.9, armor: 0, bones: 5, size: .85, gap: .35, from: 3 },
+    abutre: { n: 'Abutre', hp: 48, bite: 5, spd: 1.3, armor: 0, bones: 5, size: 1.2, fly: true, gap: 1, from: 4 },
+    tigre:  { n: 'Tigre dentes-de-sabre', hp: 75, bite: 10, spd: 1.5, armor: 0, bones: 7, size: 1, jump: true, gap: 1, from: 5 },
+    corvo:  { n: 'Corvo', hp: 20, bite: 3, spd: 1.65, armor: 0, bones: 2, size: .8, fly: true, gap: .28, from: 6 },
+    urso:   { n: 'Urso das cavernas', hp: 220, bite: 16, spd: .8, armor: .5, bones: 11, size: 1.15, gap: 1.5, from: 7 },
+    rinoceronte: { n: 'Rinoceronte-lanudo', hp: 340, bite: 22, spd: .85, armor: .35, bones: 15, size: 1.3, gap: 1.8, charge: true, from: 9 },
+    mamute: { n: 'Mamute', hp: 700, bite: 45, spd: .5, armor: .3, bones: 60, size: 1.6, boss: true, gap: 3, from: 5 }
   };
   const ENEMY_ORDER = ['lobo', 'javali', 'hiena', 'tigre', 'urso', 'rinoceronte', 'abutre', 'corvo', 'mamute'];
 
@@ -213,6 +249,7 @@
   // abre defesas, animais e melhorias conforme o nível (o mesmo ritmo da antiga aventura)
   function setInfLevel(c, L) {
     c.level = L;
+    c.rules.towerHurt = Math.min(1.4, .6 + .1 * (L - 1)); // as mordidas doem cada vez mais
     c.types = TOWER_ORDER.filter(t => TOWERS[t].unlock <= L);
     c.enemies = ENEMY_ORDER.filter(e => ENEMIES[e].from <= L);
     c.maxLv = L >= 3 ? 2 : 1; c.specs = L >= 5;
@@ -222,7 +259,7 @@
   // força de cada onda no modo infinito: os animais ficam mais resistentes e dão menos ossos
   function infWaveCfg(c, n) {
     const L = infLevelOf(n);
-    return { ...c, enemies: ENEMY_ORDER.filter(e => ENEMIES[e].from <= L), nScale: .5, nQuad: .01, hpMul: 1 };
+    return { ...c, enemies: ENEMY_ORDER.filter(e => ENEMIES[e].from <= L), nScale: .6, nQuad: .011, hpMul: 1, wander: Math.min(.45, .12 + .012 * n) };
   }
   function ensureWaves(g) {
     if (isFinite(g.total)) return;
@@ -230,7 +267,7 @@
   }
 
   function mergeRules(list) {
-    const r = { noTypes: [], onlyTypes: null, maxTowers: Infinity, enemyMult: {}, boneMult: 1, enemySpeed: 1, towerRate: 1, bossWave: {}, ugoMult: 1, ugoRange: 3.2, ugoRate: 1.2, gritoCd: 25, costMult: {} };
+    const r = { noTypes: [], onlyTypes: null, maxTowers: Infinity, enemyMult: {}, boneMult: 1, enemySpeed: 1, towerRate: 1, bossWave: {}, ugoMult: 1, ugoRange: 3.2, ugoRate: 1.2, gritoCd: 25, costMult: {}, towerHurt: .25 };
     for (const x of list) {
       if (x.noTypes) r.noTypes = r.noTypes.concat(x.noTypes);
       if (x.onlyTypes) r.onlyTypes = x.onlyTypes;
@@ -291,12 +328,15 @@
     const spawns = []; const preview = {};
     let t = 0;
     for (const g of groups) {
-      for (let q = 0; q < g.count; q++) { spawns.push({ t, type: g.type, hpMul: sc, x: R(), arm, spdMul }); t += ENEMIES[g.type].gap; }
+      const wp = WANDER.includes(g.type) ? (cfg.wander != null ? cfg.wander : .12) : 0; // alguns andam por caminhos ao calhas
+      for (let q = 0; q < g.count; q++) { spawns.push({ t, type: g.type, hpMul: sc, x: R(), arm, spdMul, wander: R() < wp }); t += ENEMIES[g.type].gap; }
       preview[g.type] = (preview[g.type] || 0) + g.count;
       t += 1.4;
     }
     return { n, spawns, preview, traco };
   }
+
+  const WANDER = ['lobo', 'javali', 'hiena', 'urso', 'rinoceronte'];
 
   /* ---------- grelha e caminhos ---------- */
   const NB = [];
@@ -351,7 +391,7 @@
       bones: cfg.start || 250, lives: LIVES, maxLives: LIVES, total: cfg.waves || TOTAL_WAVES, wave: 0, score: 0, kills: 0, perfect: 0, time: 0, phase: 1,
       state: 'build', active: [], results: [], waves: [], fields: null,
       ugo: { cd: 0, gritoCd: 0 }, over: false, won: false, nextId: 1, lastStart: -99,
-      traps: new Array(N).fill(null), heroi: HEROIS[cfg.heroi] ? cfg.heroi : 'hugo'
+      traps: new Array(N).fill(null), rr: rng(cfg.seed ^ 0x5bd1e995), heroi: HEROIS[cfg.heroi] ? cfg.heroi : 'hugo'
     };
     // obstáculos
     const types = ['rocha', 'rocha', 'feto', 'cranio'];
@@ -389,6 +429,7 @@
       if (!d || g.grid[i] || g.traps[i] || i === ENTRY || i === EXIT) continue;
       const t = { id: g.nextId++, type: o.type, c: o.c, r: o.r, lv: Math.min(o.lv || 0, d.lv.length - 1), spec: o.spec || null, cd: 0,
         invested: o.invested || d.cost, phase: 0, target: o.target || 'primeiro', buff: 0, rateBuff: 0, aim: 0 };
+      t.hp = maxHpOf(t); // passar de nível repara tudo
       if (d.kind === 'trap') g.traps[i] = t; else g.grid[i] = t;
       g.towers.push(t);
       if (computeFields(g.grid).d[ENTRY] === Infinity) { g.grid[i] = null; g.towers.pop(); } // nunca fechar o caminho
@@ -439,6 +480,7 @@
     if (!p.ok) return p;
     const cost = costOf(g, type);
     const t = { id: g.nextId++, type, c, r, lv: 0, spec: null, cd: 0, invested: cost, phase: g.phase, target: 'primeiro', buff: 0, rateBuff: 0, aim: 0 };
+    t.hp = maxHpOf(t);
     if (TOWERS[type].kind === 'trap') g.traps[r * COLS + c] = t; else g.grid[r * COLS + c] = t;
     g.towers.push(t); g.bones -= cost;
     g.fields = computeFields(g.grid);
@@ -461,16 +503,16 @@
   function upgrade(g, t) {
     const c = upgradeCost(g, t);
     if (c == null || g.bones < c) return false;
-    g.bones -= c; t.invested += c; t.lv++; g.events.push({ t: 'upgrade', c: t.c, r: t.r, txt: 'Nível ' + (t.lv + 1) + '!' }); g.fx.push({ k: 'evolui', x: t.c, y: t.r, t: 0, life: .9, lv: t.lv }); return true;
+    const m0 = maxHpOf(t); g.bones -= c; t.invested += c; t.lv++; if (!t.broken) t.hp += maxHpOf(t) - m0; g.events.push({ t: 'upgrade', c: t.c, r: t.r, txt: 'Nível ' + (t.lv + 1) + '!' }); g.fx.push({ k: 'evolui', x: t.c, y: t.r, t: 0, life: .9, lv: t.lv }); return true;
   }
   function specialize(g, t, id) {
     const d = TOWERS[t.type];
     if (t.spec || t.lv !== d.lv.length - 1 || !g.cfg.specs) return false;
     const s = d.specs.find(x => x.id === id);
     if (!s || g.bones < s.c) return false;
-    g.bones -= s.c; t.invested += s.c; t.spec = id; g.events.push({ t: 'upgrade', c: t.c, r: t.r, txt: s.n + '!' }); g.fx.push({ k: 'evolui', x: t.c, y: t.r, t: 0, life: 1.1, lv: 3 }); return true;
+    const m0 = maxHpOf(t); g.bones -= s.c; t.invested += s.c; t.spec = id; if (!t.broken) t.hp += maxHpOf(t) - m0; g.events.push({ t: 'upgrade', c: t.c, r: t.r, txt: s.n + '!' }); g.fx.push({ k: 'evolui', x: t.c, y: t.r, t: 0, life: 1.1, lv: 3 }); return true;
   }
-  function sellValue(g, t) { return t.phase === g.phase && g.state === 'build' ? t.invested : Math.floor(t.invested * 0.7); }
+  function sellValue(g, t) { return t.phase === g.phase && g.state === 'build' ? t.invested : Math.floor(t.invested * 0.7 * (t.broken ? .3 : .5 + .5 * hpFrac(t))); }
   function sell(g, t) {
     g.bones += sellValue(g, t);
     if (g.traps[t.r * COLS + t.c] === t) g.traps[t.r * COLS + t.c] = null; else g.grid[t.r * COLS + t.c] = null;
@@ -509,6 +551,10 @@
       if (s.rate) s.rate *= (1 + (t.rateBuff || 0)) * g.rules.towerRate;
       if (s.reload) s.reload /= (1 + (t.rateBuff || 0)) * g.rules.towerRate;
     }
+    const ef = towerEff(t);
+    if (ef < 1) {
+      if (s.rate) s.rate *= ef; if (s.dps) s.dps *= ef; if (s.pulse) s.pulse *= ef; if (s.reload) s.reload /= Math.max(ef, .05); if (s.buff) s.buff *= ef;
+    }
     if (d.kind === 'buff') { s.reach = t.spec === 'espiritos' ? 2 : 1; s.rateBuff = t.spec === 'ritmo' ? .3 : 0; }
     return s;
   }
@@ -516,7 +562,7 @@
   function applyBuffs(g) {
     for (const t of g.towers) { t.buff = 0; t.rateBuff = 0; }
     for (const x of g.towers) {
-      if (x.type !== 'xama') continue;
+      if (x.type !== 'xama' || x.broken) continue;
       const s = stats(g, x);
       for (const t of g.towers) {
         if (t === x || t.type === 'xama' || t.type === 'estacas') continue;
@@ -558,7 +604,7 @@
   function spawn(g, s, aw) {
     const E = ENEMIES[s.type];
     const hp = E.hp * s.hpMul;
-    const e = { id: g.nextId++, type: s.type, hp, maxhp: hp, spd: E.spd * (s.spdMul || 1), armor: Math.min(.85, E.armor + (s.arm || 0)), armored: !!s.arm, fly: !!E.fly, wave: aw.n,
+    const e = { id: g.nextId++, type: s.type, hp, maxhp: hp, spd: E.spd * (s.spdMul || 1), armor: Math.min(.85, E.armor + (s.arm || 0)), armored: !!s.arm, fly: !!E.fly, wave: aw.n, wander: !!s.wander, bite: E.bite * Math.sqrt(s.hpMul) * (s.arm ? 1.25 : 1), biteCd: .6,
       x: 4, y: -.5, tc: 4, tr: 0, jump: E.jump ? 1 : 0, slow: 0, stun: 0, burn: 0, burnDps: 0, dir: 1, dist: 99, hit: 0 };
     if (e.fly) { e.x = .5 + s.x * 7; e.y = -1; e.tx = 4; e.ty = 13.1; }
     g.enemies.push(e);
@@ -586,7 +632,13 @@
       const straight = (j - cur) === e.lastStep ? -0.01 : 0;
       if (v + straight < bv) { bv = v + straight; best = j; }
     }
+    // errante: muitas vezes vira para uma casa ao calhas (sem voltar para trás), desde que dali ainda chegue à caverna
+    if (e.wander && best >= 0 && g.rr() < .45) {
+      const opts = NB[cur].filter(j => g.grid[j] === null && F[j] < Infinity && j !== e.prev);
+      if (opts.length) best = opts[Math.floor(g.rr() * opts.length)];
+    }
     if (best < 0) return;
+    e.prev = cur;
     e.lastStep = best - cur;
     if (isWall(best) && e.type === 'tigre') { e.jump = 0; e.jumping = 1; }
     e.tc = best % COLS; e.tr = (best / COLS) | 0;
@@ -657,7 +709,7 @@
     }
     // fogueiras (aura)
     for (const t of g.towers) {
-      if (t.type !== 'fogueira') continue;
+      if (t.type !== 'fogueira' || t.broken) continue;
       const s = stats(g, t);
       for (const e of g.enemies) {
         if (e.fly || e.hp <= 0) continue;
@@ -669,6 +721,19 @@
       if (e.hp <= 0) continue;
       if (e.burn > 0) { e.burn -= dt; damage(g, e, e.burnDps * dt, false); if (e.burn <= 0) e.burnDps = 0; }
       if (e.stun > 0) { e.stun -= dt; continue; }
+      // morde a defesa mais perto por onde passa (atordoados, presos ou a arder muito não mordem)
+      e.biteCd -= dt;
+      if (e.biteCd <= 0 && e.y > 0) {
+        let bt = null, bd = e.fly ? .9 : 1.15;
+        for (const t of g.towers) {
+          if (t.broken || t.type === 'estacas') continue; // as estacas só o mamute as parte
+          const dd = Math.hypot(t.c - e.x, t.r - e.y);
+          if (dd < bd && (TOWERS[t.type].kind !== 'trap' || dd < .6)) { bd = dd; bt = t; }
+        }
+        if (bt) { e.biteCd = 1.1; e.biting = .2; e.bx = bt.c; e.by = bt.r; hurtTower(g, bt, e.bite); }
+        else e.biteCd = .15;
+      }
+      if (e.biting > 0) e.biting -= dt;
       e.charging = ENEMIES[e.type].charge && e.hp < e.maxhp / 2;
       let step = e.spd * g.rules.enemySpeed * (e.charging ? 1.6 : 1 - e.slow) * dt;
       if (e.fly) {
@@ -722,7 +787,7 @@
     for (const t of g.towers) {
       const d = TOWERS[t.type];
       if (t.fireT > 0) t.fireT -= dt;
-      if (d.kind === 'buff' || d.kind === 'wall') continue;
+      if (d.kind === 'buff' || d.kind === 'wall' || t.broken) continue;
       const s = stats(g, t);
       if (d.kind === 'trap') { // fosso: dispara quando um animal passa por cima
         t.cd -= dt; if (t.cd > 0) continue;
@@ -911,6 +976,6 @@
   root.UgoCore = {
     COLS, ROWS, N, ENTRY, EXIT, TOTAL_WAVES, LIVES, LEVELS, LEVEL_NAMES, levelConfig, levelUnlocks, maxTowersAt, towerCount, lockedNext, makeCarry, levelBonus, TOWERS, TOWER_ORDER, ENEMIES, ENEMY_ORDER, CHALLENGES, DAILY_RULES,
     TRACOS, TRACO_ORDER, HEROIS, HEROI_ORDER, WAVES_PER_LEVEL, infLevelOf, infiniteConfig, rng, hashStr, dayKey, dayNumber, dailyConfig, challengeConfig, freeConfig, newGame, canPlace, place, upgrade, upgradeCost,
-    specialize, sell, sellValue, stats, costOf, allowed, startWave, canCallNext, update, grito, currentPath, pathLength, previewPath, remainingCount, resultSquares, applyBuffs, computeFields
+    specialize, sell, sellValue, maxHpOf, hpFrac, towerEff, repairCost, repair, repairAll, repairAllCost, damagedTowers, TOWER_HP, stats, costOf, allowed, startWave, canCallNext, update, grito, currentPath, pathLength, previewPath, remainingCount, resultSquares, applyBuffs, computeFields
   };
 })(typeof window !== 'undefined' ? window : globalThis);
