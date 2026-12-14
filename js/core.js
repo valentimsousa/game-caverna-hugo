@@ -194,7 +194,8 @@
     { id: 'build_fogueira', d: 'Constrói {x} fogueiras', x: [4, 7, 10] },
     { id: 'build_estacas', d: 'Põe {x} estacas', x: [20, 35, 50] },
     { id: 'cartas', d: 'Escolhe {x} cartas', x: [2, 3, 5] },
-    { id: 'jogos', d: 'Joga {x} partidas', x: [2, 3, 4] }
+    { id: 'jogos', d: 'Joga {x} partidas', x: [2, 3, 4] },
+    { id: 'chefes', d: 'Derrota {x} chefes no modo infinito', x: [1, 2, 3] }
   ];
   const MISSAO_PREMIO = [10, 15, 25];
   function dailyMissions(key) {
@@ -220,9 +221,17 @@
     corvo:  { n: 'Corvo', hp: 20, bite: 3, spd: 1.65, armor: 0, bones: 2, size: .8, fly: true, gap: .28, from: 6 },
     urso:   { n: 'Urso das cavernas', hp: 220, bite: 16, spd: .8, armor: .5, bones: 11, size: 1.15, gap: 1.5, from: 7 },
     rinoceronte: { n: 'Rinoceronte-lanudo', hp: 340, bite: 22, spd: .85, armor: .35, bones: 15, size: 1.3, gap: 1.8, charge: true, from: 9 },
-    mamute: { n: 'Mamute', hp: 700, bite: 45, spd: .5, armor: .3, bones: 60, size: 1.6, boss: true, gap: 3, from: 5 }
+    mamute: { n: 'Mamute', hp: 700, bite: 45, spd: .5, armor: .3, bones: 60, size: 1.6, boss: true, gap: 3, from: 5 },
+    // chefes do modo infinito, cada um com a sua mecânica (from: 99 = nunca aparecem nas ondas normais)
+    rasga: { n: 'Rasga-Tudo', hp: 480, bite: 30, spd: .75, armor: .35, bones: 40, size: 1.55, boss: true, wrecker: true, spr: 'javali', gap: 3, from: 99 },
+    maeursa: { n: 'Mãe-Ursa', hp: 950, bite: 30, spd: .55, armor: .45, bones: 50, size: 1.6, boss: true, mother: true, spr: 'urso', gap: 3, from: 99 },
+    cria: { n: 'Cria de urso', hp: 70, bite: 6, spd: 1.35, armor: .15, bones: 2, size: .7, spr: 'urso', gap: .4, from: 99 },
+    abutrerei: { n: 'Abutre-rei', hp: 560, bite: 20, spd: .6, armor: .1, bones: 45, size: 1.9, boss: true, fly: true, caller: true, spr: 'abutre', gap: 3, from: 99 },
+    tigrerei: { n: 'Tigre-rei', hp: 680, bite: 25, spd: 1.2, armor: .2, bones: 45, size: 1.5, boss: true, kingjump: true, spr: 'tigre', gap: 3, from: 99 }
   };
-  const ENEMY_ORDER = ['lobo', 'javali', 'hiena', 'tigre', 'urso', 'rinoceronte', 'abutre', 'corvo', 'mamute'];
+  const ENEMY_ORDER = ['lobo', 'javali', 'hiena', 'tigre', 'urso', 'rinoceronte', 'abutre', 'corvo', 'mamute', 'rasga', 'maeursa', 'abutrerei', 'tigrerei'];
+  // no modo infinito vem um chefe a cada 6 ondas, sempre por esta ordem (e depois mais de um)
+  const CHEFES = ['rasga', 'maeursa', 'abutrerei', 'tigrerei', 'mamute'];
 
   /* ---------- desafios ---------- */
   const CHALLENGES = [
@@ -338,7 +347,7 @@
     const c = {
       mode: 'infinito', code: 'infinito', title: 'Modo infinito', ruleNames: [], rules: mergeRules([]),
       seed: seed == null ? hashStr('infinito') : seed >>> 0, waves: Infinity, off: 0, start: 220, level: 1,
-      boss: n => n >= 20 && n % 10 === 0 ? Math.floor(n / 20) : 0, tracos: true,
+      boss: n => n % 6 === 0 ? { type: CHEFES[(n / 6 - 1) % CHEFES.length], count: 1 + Math.floor((n / 6 - 1) / CHEFES.length) } : 0, tracos: true,
       bounty: 1, hpMul: 1, cards: true
     };
     setInfLevel(c, 1);
@@ -420,7 +429,7 @@
     if (traco === 'ceu') { pack('abutre', 3 + k / 3); pack('corvo', 5 + k / 2); }
     for (let i = groups.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [groups[i], groups[j]] = [groups[j], groups[i]]; }
     const boss = rules.bossWave[n] != null ? rules.bossWave[n] : cfg.boss(n);
-    if (boss) groups.push({ type: 'mamute', count: boss });
+    if (boss) groups.push(typeof boss === 'object' ? boss : { type: 'mamute', count: boss });
     const kh = ns + cfg.off * 1.25, sc = (1 + 0.1 * (kh - 1) + 0.01 * (kh - 1) * (kh - 1)) * (cfg.hpMul || 1) * (traco === 'gigantes' ? 2.4 : traco === 'manada' ? .7 : 1);
     const arm = traco === 'couraca' ? .4 : 0, spdMul = traco === 'pressa' ? 1.4 : 1;
     const spawns = []; const preview = {};
@@ -567,7 +576,7 @@
     g.grid[i] = null;
     if (f.d[ENTRY] === Infinity) return { ok: false, why: 'Assim fechas o caminho: deixa sempre uma passagem' };
     for (const e of g.enemies) {
-      if (e.fly || e.type === 'mamute') continue;
+      if (e.fly || e.type === 'mamute' || e.type === 'tigrerei') continue;
       const ti = e.tr * COLS + e.tc;
       if (ti >= 0 && ti < N && f.d[ti] === Infinity && !(e.type === 'tigre' && f.d0[ti] < Infinity)) return { ok: false, why: 'Assim prendes um animal: deixa-lhe saída' };
     }
@@ -715,12 +724,23 @@
     const e = { id: g.nextId++, type: s.type, hp, maxhp: hp, spd: E.spd * (s.spdMul || 1), armor: Math.min(.85, E.armor + (s.arm || 0)), armored: !!s.arm, fly: !!E.fly, wave: aw.n, wander: !!s.wander, bite: E.bite * Math.sqrt(s.hpMul) * (s.arm ? 1.25 : 1), biteCd: .6,
       x: 4, y: -.5, tc: 4, tr: 0, jump: E.jump ? 1 : 0, slow: 0, stun: 0, burn: 0, burnDps: 0, dir: 1, dist: 99, hit: 0 };
     if (e.fly) { e.x = .5 + s.x * 7; e.y = -1; e.tx = 4; e.ty = 13.1; }
+    e.hpMul = s.hpMul; e.boss = !!E.boss;
+    if (E.mother) e.calls = 2; if (E.caller) { e.calls = 4; e.callT = 4; }
+    g.enemies.push(e);
+    if (E.boss) g.events.push({ t: 'chefe', type: s.type });
+  }
+  // crias da Mãe-Ursa e corvos do Abutre-rei: nascem onde está o chefe e contam para a mesma onda
+  function spawnFrom(g, p, type, k) {
+    const E = ENEMIES[type], hp = E.hp * p.hpMul;
+    const e = { id: g.nextId++, type, hp, maxhp: hp, spd: E.spd, armor: E.armor, fly: !!E.fly, wave: p.wave, bite: E.bite * Math.sqrt(p.hpMul), biteCd: .8, hpMul: p.hpMul,
+      x: p.x + Math.cos(k * 2.1) * .3, y: p.y + Math.sin(k * 2.1) * .3, tc: p.tc, tr: p.tr, jump: 0, slow: 0, stun: .3, burn: 0, burnDps: 0, dir: p.dir, dist: p.dist, hit: 0 };
+    if (e.fly) { e.tx = 4; e.ty = 13.1; }
     g.enemies.push(e);
   }
 
   function fieldFor(g, e) {
     const f = g.fields;
-    if (e.type === 'mamute') return f.dm;
+    if (e.type === 'mamute' || e.type === 'tigrerei') return f.dm;
     if (e.type === 'tigre') return e.jump ? f.d1 : f.d0;
     return f.d;
   }
@@ -735,7 +755,7 @@
       let v;
       if (g.grid[j] === null) v = F[j];
       else if (isWall(j) && e.type === 'tigre' && e.jump) v = g.fields.d0[j];
-      else if (isWall(j) && e.type === 'mamute') v = g.fields.dm[j] + 2;
+      else if (isWall(j) && (e.type === 'mamute' || e.type === 'tigrerei')) v = g.fields.dm[j] + 2;
       else continue;
       const straight = (j - cur) === e.lastStep ? -0.01 : 0;
       if (v + straight < bv) { bv = v + straight; best = j; }
@@ -749,6 +769,7 @@
     e.prev = cur;
     e.lastStep = best - cur;
     if (isWall(best) && e.type === 'tigre') { e.jump = 0; e.jumping = 1; }
+    if (isWall(best) && e.type === 'tigrerei') e.jumping = 1;
     e.tc = best % COLS; e.tr = (best / COLS) | 0;
   }
 
@@ -756,7 +777,12 @@
     if (e.hp <= 0) return;
     if (phys) dmg *= 1 - e.armor;
     e.hp -= dmg; e.hit = .12;
+    if (ENEMIES[e.type].mother && e.calls > 0 && e.hp > 0 && e.hp < e.maxhp * e.calls / 3) { // ferida: chama 3 crias
+      e.calls--; for (let k = 0; k < 3; k++) spawnFrom(g, e, 'cria', k);
+      g.events.push({ t: 'chama', x: e.x, y: e.y, type: e.type });
+    }
     if (e.hp <= 0) {
+      if (e.boss) g.events.push({ t: 'chefeMorto', type: e.type, x: e.x, y: e.y });
       const E = ENEMIES[e.type];
       const b = Math.max(1, Math.round(E.bones * g.rules.boneMult * (g.cfg.bounty || 1) * g.mods.kill));
       g.bones += b; g.kills++; g.score += E.bones * 10;
@@ -839,6 +865,12 @@
             if (t.broken || t.type === 'estacas') continue;
             const dd = Math.hypot(t.c - e.x, t.r - e.y); if (dd < bd) { bd = dd; bt = t; }
           }
+        } else if (ENEMIES[e.type].wrecker) { // Rasga-Tudo: chega a tudo à volta, também por cima das barreiras
+          let bd = 1.6;
+          for (const t of g.towers) {
+            if (t.broken) continue;
+            const dd = Math.hypot(t.c - e.x, t.r - e.y) + (t.type === 'estacas' ? .8 : 0); if (dd < bd) { bd = dd; bt = t; }
+          }
         } else { // em terra só chegam ao que está mesmo ao lado (ou por baixo, no fosso): uma barreira protege as defesas de trás
           const cx = Math.round(e.x), cy = Math.round(e.y);
           if (cx >= 0 && cx < COLS && cy >= 0 && cy < ROWS) {
@@ -860,6 +892,7 @@
       e.charging = ENEMIES[e.type].charge && e.hp < e.maxhp / 2;
       let step = e.spd * g.rules.enemySpeed * (e.charging ? 1.6 : 1 - e.slow) * dt;
       if (e.fly) {
+        if (e.calls > 0 && (e.callT -= dt) <= 0 && e.y > 1) { e.calls--; e.callT = 4.5; for (let k = 0; k < 3; k++) spawnFrom(g, e, 'corvo', k); g.events.push({ t: 'chama', x: e.x, y: e.y, type: e.type }); }
         const dx = e.tx - e.x, dy = e.ty - e.y, L = Math.hypot(dx, dy);
         if (L <= step) { e.x = e.tx; e.y = e.ty; e.arrived = true; }
         else { e.x += dx / L * step; e.y += dy / L * step; e.dir = dx < -.01 ? -1 : 1; }
@@ -888,7 +921,7 @@
       if (e.arrived) {
         const E = ENEMIES[e.type];
         e.hp = 0; e.stole = true;
-        g.lives = Math.max(0, g.lives - 1);
+        g.lives = Math.max(0, g.lives - (e.boss ? 2 : 1));
         const aw = g.active.find(a => a.n === e.wave); if (aw) aw.lost += 1; else { const r = g.results.find(x => x.n === e.wave); if (r) r.lost += 1; }
         g.events.push({ t: 'steal', type: e.type, lives: g.lives });
       }
@@ -919,7 +952,7 @@
         if (!vic.length) continue;
         for (const e of (s.radius ? vic : vic.slice(0, 1))) {
           damage(g, e, s.dmg, true);
-          e.stun = Math.max(e.stun, e.type === 'mamute' ? s.hold / 2 : s.hold);
+          e.stun = Math.max(e.stun, e.boss ? s.hold / 2 : s.hold);
           if (s.bleed) { e.burn = Math.max(e.burn, s.bleedT || 3); e.burnDps = Math.max(e.burnDps, s.bleed); }
         }
         t.cd = s.reload; t.fireT = .35;
@@ -1006,7 +1039,7 @@
           for (const e of hit) {
             damage(g, e, p.dmg, false);
             e.netT = 2.2; e.netSlow = Math.max(e.netT > 0 ? e.netSlow || 0 : 0, p.net);
-            if (p.root) e.stun = Math.max(e.stun, e.type === 'mamute' ? p.root / 2 : p.root);
+            if (p.root) e.stun = Math.max(e.stun, e.boss ? p.root / 2 : p.root);
           }
           g.fx.push({ k: 'redefx', x: p.tx, y: p.ty, r: p.area || .45, t: 0, life: .5 });
         }
@@ -1098,7 +1131,7 @@
 
   root.UgoCore = {
     COLS, ROWS, N, ENTRY, EXIT, TOTAL_WAVES, LIVES, LEVELS, LEVEL_NAMES, levelConfig, levelUnlocks, maxTowersAt, towerCount, lockedNext, makeCarry, levelBonus, TOWERS, TOWER_ORDER, ENEMIES, ENEMY_ORDER, CHALLENGES, DAILY_RULES,
-    TRACOS, TRACO_ORDER, HEROIS, HEROI_ORDER, WAVES_PER_LEVEL, infLevelOf, infiniteConfig, rng, hashStr, dayKey, dayNumber, dailyConfig, challengeConfig, freeConfig, newGame, canPlace, place, upgrade, upgradeCost,
+    TRACOS, TRACO_ORDER, CHEFES, HEROIS, HEROI_ORDER, WAVES_PER_LEVEL, infLevelOf, infiniteConfig, rng, hashStr, dayKey, dayNumber, dailyConfig, challengeConfig, freeConfig, newGame, canPlace, place, upgrade, upgradeCost,
     PERM, permCost, CARDS, cardChoices, applyCard, gritoMax, dentesGanhos, MISSOES, dailyMissions,
     specialize, sell, sellValue, maxHpOf, hpFrac, towerEff, repairCost, repair, repairAll, repairAllCost, damagedTowers, TOWER_HP, stats, costOf, allowed, startWave, canCallNext, update, grito, currentPath, pathLength, previewPath, remainingCount, resultSquares, applyBuffs, computeFields
   };

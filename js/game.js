@@ -20,7 +20,7 @@
   for (const id of SPRITE_IDS) IMG[id] = svgImage(`<use href="#${id}" width="100" height="100"/>`, 240, 240, '-10 -10 120 120');
   const ICON = (id, vb = '0 0 100 100') => `<svg viewBox="${vb}" overflow="visible" aria-hidden="true"><use href="#${id}"/></svg>`;
   const SMALL = new Set(['lanca', 'lanca-fogo', 'pedrinha', 'flecha', 'chama', 'estrela', 'cadeado', 'rede', 'penas', 'coroa']);
-  const icon = id => ICON(id, SMALL.has(id) ? '0 0 40 40' : '0 0 100 100');
+  const icon = id => { if (U.ENEMIES[id] && U.ENEMIES[id].spr) id = U.ENEMIES[id].spr; return ICON(id, SMALL.has(id) ? '0 0 40 40' : '0 0 100 100'); };
 
   // caverna (faixa de baixo); o herói escolhido é desenhado à parte, animado
   const HERO_SPR = { hugo: 'ugo', alice: 'alice' };
@@ -92,6 +92,10 @@
     win: () => [392, 494, 587, 784].forEach((f, i) => setTimeout(() => tone(f, .2, 'triangle', .06), i * 140)),
     lose: () => [300, 240, 180].forEach((f, i) => setTimeout(() => tone(f, .3, 'sawtooth', .05), i * 200)),
     erro: () => tone(120, .12, 'square', .04),
+    // rugido de chefe: grave, com ruído
+    chefe: () => { tone(70, .9, 'sawtooth', .09, -30); noise(.8, .08, 300, 0, .7); later(150, () => tone(55, .8, 'sawtooth', .07, -20)); },
+    chama: () => { [0, 120, 240].forEach((d, i) => later(d, () => tone(400 + i * 90, .12, 'square', .035, 300))); },
+    chefeMorto: () => { noise(.5, .1, 200, 0, .6); [392, 523, 659, 784, 1047].forEach((f, i) => later(200 + i * 110, () => tone(f, .2, 'triangle', .07))); },
     perfeita: () => [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, .14, 'triangle', .05), 250 + i * 90)),
     novo: () => { tone(330, .15, 'triangle', .06); setTimeout(() => tone(247, .25, 'triangle', .06), 160); },
     // festa ao subir de nível: tambores e uma melodia alegre, com o Hugo a mastigar
@@ -547,13 +551,13 @@
     const nw = g.waves[g.wave];
     const seen = g.seen || (g.seen = new Set());
     const isNew = k => !seen.has(k) && (cfg.mode !== 'nivel' || U.ENEMIES[k].from === cfg.level);
-    const proxHtml = (nw && nw.traco ? `<button class="traco t-${nw.traco}" data-tr="${nw.traco}">${U.TRACOS[nw.traco].n}</button>` : '') + (nw ? U.ENEMY_ORDER.filter(k => nw.preview[k]).map(k => `<button class="bicho${isNew(k) ? ' novo' : ''}" data-k="${k}" title="${U.ENEMIES[k].n}">${icon(k)}×${nw.preview[k]}</button>`).join('') : '<span>Última onda!</span>');
+    const proxHtml = (nw && nw.traco ? `<button class="traco t-${nw.traco}" data-tr="${nw.traco}">${U.TRACOS[nw.traco].n}</button>` : '') + (nw ? U.ENEMY_ORDER.filter(k => nw.preview[k]).map(k => `<button class="bicho${U.ENEMIES[k].boss ? ' chefe' : isNew(k) ? ' novo' : ''}" data-k="${k}" title="${U.ENEMIES[k].n}">${icon(k)}×${nw.preview[k]}</button>`).join('') : '<span>Última onda!</span>');
     if (proxHtml !== lastProx) { lastProx = proxHtml; $('#prox-lista').innerHTML = proxHtml; } // só muda quando o conteúdo muda (não estraga toques)
     if (nw && g.state === 'build') {
       const fresh = U.ENEMY_ORDER.filter(k => nw.preview[k] && isNew(k));
       if (fresh.length && g.introduced !== g.wave && $('#d-ajuda').hidden) {
         g.introduced = g.wave;
-        const k = fresh.includes('mamute') ? 'mamute' : fresh[fresh.length - 1];
+        const k = fresh.find(x => U.ENEMIES[x].boss) || fresh[fresh.length - 1];
         setTimeout(() => { if (g && g.state === 'build') { toast((g.wave ? 'Novo animal! ' : '') + DICA[k], 5200, { icon: k }); SFX.novo(); } }, g.wave ? 600 : 300);
       }
     }
@@ -583,6 +587,7 @@
     const t = ev.target.closest('.traco'); if (t) { SFX.traco[t.dataset.tr](); toast(U.TRACOS[t.dataset.tr].n + ': ' + U.TRACOS[t.dataset.tr].d, 6000, { kind: 'erro' }); return; }
     const b = ev.target.closest('.bicho'); if (b) toast(DICA[b.dataset.k], 5200, { icon: b.dataset.k });
   });
+  const CHEFE_CURTA = { mamute: 'parte as estacas', rasga: 'morde defesas a 2 casas', maeursa: 'ferida, chama crias', abutrerei: 'voa e chama corvos', tigrerei: 'salta todas as estacas' };
   const DICA = {
     lobo: 'Lobo: rápido e anda em matilha. A Fogueira e o Bruto apanham vários de uma vez.',
     javali: 'Javali: aguenta muitas pancadas e tem couro duro.',
@@ -590,6 +595,11 @@
     urso: 'Urso: lento mas com pele grossa (−50% dano). O fogo ignora a pele.',
     abutre: 'Abutre: voa direto à caverna, por cima de tudo. Só a Arqueira, a Redeira e o teu herói lhe acertam.',
     mamute: 'Mamute: chefe enorme que parte estacas pelo caminho. Junta muito dano no fim!',
+    rasga: 'Rasga-Tudo: javali gigante que morde defesas a 2 casas, até por cima das barreiras. Repara depressa!',
+    maeursa: 'Mãe-Ursa: pele muito grossa; quando fica ferida chama 3 crias, duas vezes. Guarda dano em área.',
+    cria: 'Crias de urso: pequenas e rápidas, nascem da Mãe-Ursa.',
+    abutrerei: 'Abutre-rei: voa por cima de tudo e chama bandos de corvos. Precisas de Arqueiras e Redeiras.',
+    tigrerei: 'Tigre-rei: salta TODAS as estacas, o labirinto não o trava. Põe dano no caminho direto até à caverna.',
     hiena: 'Hiena: a mais rápida de todas, vem em bando. Fossos e fogueiras travam-nas.',
     corvo: 'Corvo: bandos de pássaros pequenos que voam direto à caverna. A Redeira e a Arqueira apanham-nos.',
     rinoceronte: 'Rinoceronte-lanudo: pele grossa. Ferido, carrega a correr e ignora o abrandamento!'
@@ -957,6 +967,15 @@
     }
     for (const e of g.enemies) if (e.fly) drawEnemy(e, time);
 
+    // barra de vida do chefe no topo do mapa
+    const chefe = g.enemies.find(e => e.boss);
+    if (chefe) {
+      const w = cs * 6.4, h = Math.max(8, cs * .22), bx = (COLS * cs - w) / 2, by = cs * .55;
+      ctx.font = `${Math.round(cs * .34)}px "Lilita One", Impact, sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#2a1a12'; ctx.fillStyle = '#ffd36b';
+      const nm = U.ENEMIES[chefe.type].n; ctx.strokeText(nm, COLS * cs / 2, by - cs * .08); ctx.fillText(nm, COLS * cs / 2, by - cs * .08);
+      ctx.fillStyle = '#2a1a12'; roundRect(bx - 2, by - 2, w + 4, h + 4, h / 2 + 2); ctx.fill();
+      ctx.fillStyle = '#e5482d'; roundRect(bx, by, Math.max(h, w * chefe.hp / chefe.maxhp), h, h / 2); ctx.fill();
+    }
     // projéteis
     for (const p of g.projs) {
       const lv = p.lv || 0, gold = lv >= 2 || p.spec;
@@ -1126,9 +1145,15 @@
     let top = e.fly ? y - S * .62 + bob * 2 : y + cs * .32 - S * .86 + bob;
     let x = x0;
     if (e.biting > 0) { const k = Math.sin(e.biting / .2 * Math.PI), dx = e.bx - e.x, dy = e.by - e.y, L = Math.hypot(dx, dy) || 1; x += dx / L * cs * .22 * k; top += dy / L * cs * .22 * k; }
-    if (e.jumping) top -= cs * .45;
-    spr(e.type, x - S / 2, top, S, e.dir < 0);
-    if (e.hit > 0) { ctx.globalAlpha = .35; spr(e.type, x - S / 2, top, S, e.dir < 0); ctx.globalAlpha = 1; }
+    if (e.jumping) top -= cs * (e.boss ? .6 : .45);
+    if (e.boss) { // chefe: brilho vermelho no chão
+      const pul = .5 + .5 * Math.sin(time / 200 + e.id);
+      ctx.fillStyle = `rgba(229,72,45,${.18 + pul * .14})`; ctx.beginPath(); ctx.ellipse(x0, (e.fly ? y + cs * .5 : y + cs * .3), S * .55, S * .2, 0, 0, 7); ctx.fill();
+    }
+    const sid = E.spr || e.type;
+    spr(sid, x - S / 2, top, S, e.dir < 0);
+    if (e.hit > 0) { ctx.globalAlpha = .35; spr(sid, x - S / 2, top, S, e.dir < 0); ctx.globalAlpha = 1; }
+    if (e.boss) { const W = S * .42; spr('coroa', x - W / 2 + e.dir * S * .12, top - W * .35 + Math.sin(time / 300) * cs * .03, W); }
     if (e.charging) { // investida: pó e olhos vermelhos
       for (let q = 0; q < 3; q++) { const ph = (time / 300 + q / 3) % 1; ctx.fillStyle = `rgba(180,150,110,${.6 * (1 - ph)})`;
         ctx.beginPath(); ctx.arc(x - e.dir * (S * .35 + ph * cs * .5), y + cs * .25 - ph * cs * .2, cs * (.1 + ph * .12), 0, 7); ctx.fill(); }
@@ -1162,7 +1187,7 @@
     for (const ev of g.events) {
       switch (ev.t) {
         case 'kill': missao('kills', 1); missao('kill_' + ev.type, 1); SFX.kill(); floats.push({ txt: '+' + ev.bones, x: ev.x, y: ev.y, t: 0, life: .9, col: '#f3e9d6' }); hud = true; break;
-        case 'steal': SFX.steal(); floats.push({ txt: ev.lives ? (ev.lives === 1 ? 'Última vida!' : '−1 vida') : 'Passaram 3!', x: 4, y: 12.2, t: 0, life: 1.4, col: '#ff6a4a', big: true }); hurt = 1; hud = true; navigator.vibrate && navigator.vibrate(120); break;
+        case 'steal': SFX.steal(); floats.push({ txt: ev.lives ? (ev.lives === 1 ? 'Última vida!' : U.ENEMIES[ev.type].boss ? '−2 vidas' : '−1 vida') : 'A caverna caiu!', x: 4, y: 12.2, t: 0, life: 1.4, col: '#ff6a4a', big: true }); hurt = 1; hud = true; navigator.vibrate && navigator.vibrate(120); break;
         case 'shot': SFX.shot(); break;
         case 'wave': {
           if (!isFinite(g.total)) missao('onda', ev.n, true);
@@ -1183,6 +1208,10 @@
         case 'smash': floats.push({ txt: 'Crac!', x: ev.x, y: ev.y, t: 0, life: .8, col: '#f3e9d6' }); if (sel && !g.towers.includes(sel)) { sel = null; closeSheet(); } break;
         case 'grito': SFX.grito(); missao('grito', 1); break;
         case 'card': missao('cartas', 1); break;
+        case 'chefe': SFX.chefe(); toast(`Chefe ${U.ENEMIES[ev.type].n}: ${CHEFE_CURTA[ev.type]}!`, 5000, { kind: 'erro', icon: ev.type }); hurt = .6; navigator.vibrate && navigator.vibrate([80, 60, 80]); break;
+        case 'chama': SFX.chama(); floats.push({ txt: ev.type === 'maeursa' ? 'Crias!' : 'Corvos!', x: ev.x, y: ev.y - .6, t: 0, life: 1.2, col: '#ff8a6a', big: true }); break;
+        case 'chefeMorto': SFX.chefeMorto(); festejar(); if (!isFinite(g.total)) missao('chefes', 1);
+          floats.push({ txt: 'Chefe derrotado!', x: 4, y: 5, t: 0, life: 2.2, col: '#ffd36b', big: true }); toast(U.ENEMIES[ev.type].n + ' derrotado!', 3000, { kind: 'bom', icon: ev.type }); break;
         case 'build': missao('build_' + ev.type, 1); break;
         case 'bite': SFX.morde(); break;
         case 'broken': {
