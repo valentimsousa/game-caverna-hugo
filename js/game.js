@@ -1,4 +1,4 @@
-/* Irmãos Labregos — interface, desenho e ciclo do jogo */
+/* Idade da Pedra — interface, desenho e ciclo do jogo */
 (function () {
   'use strict';
   const U = window.UgoCore;
@@ -344,7 +344,7 @@
   $('#b-dia').onclick = () => start(U.dailyConfig(todayKey()));
   $('#b-dia-partilhar').onclick = () => {
     const d = U.dailyConfig(todayKey()), b = save.best[d.code];
-    const txt = `Irmãos Labregos · Desafio do dia #${d.num}: ${d.title}\n` + (b ? `Fiz ${fmt(b.score)} pontos. Consegues fazer melhor?` : 'Consegues aguentar as 15 ondas?') + linkFor(d.code + (b ? '-p' + b.score : ''));
+    const txt = `Idade da Pedra · Desafio do dia #${d.num}: ${d.title}\n` + (b ? `Fiz ${fmt(b.score)} pontos. Consegues fazer melhor?` : 'Consegues aguentar as 15 ondas?') + linkFor(d.code + (b ? '-p' + b.score : ''));
     shareText(txt);
   };
   $('#b-livre').onclick = () => start(U.freeConfig((Math.random() * 4294967295) >>> 0));
@@ -393,11 +393,11 @@
   /* ---------- desafiar um amigo (modo infinito) ----------
      link: #i-SEMENTE-pPONTOS-oONDA-nNOME (só letras, números e hífenes, para passar pelo link do Claude) */
   let desafio = null; // { seed, score, wave, nome }
-  const slugNome = n => String(n || 'Labrego').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]/g, '').slice(0, 14) || 'Labrego';
+  const slugNome = n => String(n || 'Cacador').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]/g, '').slice(0, 14) || 'Cacador';
   const codigoDesafio = () => `i-${g.cfg.seed}-p${g.score}-o${g.wave}-n${slugNome(save.nome)}`;
   function textoDesafio() {
     const H = U.HEROIS[g.heroi].n;
-    return `⚔️ Desafio nos Irmãos Labregos!\n${save.nome || 'Um Labrego'} chegou à onda ${g.wave} com ${fmt(g.score)} pontos a jogar com ${g.heroi === 'alice' ? 'a' : 'o'} ${H}. Mesmo mapa, mesmas ondas: consegues bater?` + linkFor(codigoDesafio());
+    return `⚔️ Desafio na Idade da Pedra!\n${save.nome || 'Um caçador'} chegou à onda ${g.wave} com ${fmt(g.score)} pontos a jogar com ${g.heroi === 'alice' ? 'a' : 'o'} ${H}. Mesmo mapa, mesmas ondas: consegues bater?` + linkFor(codigoDesafio());
   }
   function renderDesafio() {
     const d = desafio, el = $('#desafio');
@@ -1441,7 +1441,7 @@
       $('#f-rot-ondas').textContent = 'As tuas últimas ondas';
       $('#b-copiar').className = 'btn contorno'; $('#b-denovo').className = 'btn fogo'; $('#b-denovo').textContent = 'Jogar outra vez';
       $('#f-top').innerHTML = '<li class="vazio">A guardar no top 10…</li>';
-      const eu = save.nome || 'Labrego', fim = g;
+      const eu = save.nome || 'Caçador', fim = g;
       Placar.enviar({ nome: eu, heroi: fim.heroi, pontos: fim.score, onda: fim.wave, nivel: fim.cfg.level }).then(r => {
         if (g !== fim) return;
         $('#f-top').innerHTML = topHtml(r.top, eu);
@@ -1461,7 +1461,7 @@
   }
   function resultText() {
     const sq = U.resultSquares(g).map(k => ({ g: '🟩', y: '🟨', r: '🟥', x: '⬛' }[k]));
-    return `Irmãos Labregos · ${modeLabel(cfg)}${cfg.mode === 'dia' ? ': ' + cfg.title : ''}\n` +
+    return `Idade da Pedra · ${modeLabel(cfg)}${cfg.mode === 'dia' ? ': ' + cfg.title : ''}\n` +
       `${g.won ? 'A caverna resistiu' : (cfg.mode === 'infinito' ? 'Cheguei à onda ' : 'Caí na onda ') + g.wave} · ${'❤️'.repeat(g.lives)}${'🖤'.repeat(g.maxLives - g.lives)} · ${fmt(g.score)} pts\n` +
       sq.join('') + '\nConsegues fazer melhor?' + (cfg.mode === 'nivel' || cfg.mode === 'infinito' ? linkFor('') : linkFor(cfg.code + '-p' + g.score));
   }

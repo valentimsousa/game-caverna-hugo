@@ -1,4 +1,4 @@
-# Irmãos Labregos: jogo + placar (Node, sem dependências)
+# Idade da Pedra: jogo + placar (Node, sem dependências)
 FROM node:22-alpine
 WORKDIR /app
 COPY server.js index.html manifest.webmanifest sw.js ./

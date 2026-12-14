@@ -1,4 +1,4 @@
-/* Irmãos Labregos — lógica do jogo (sem DOM; corre também em Node para testes) */
+/* Idade da Pedra — lógica do jogo (sem DOM; corre também em Node para testes) */
 (function (root) {
   'use strict';
 

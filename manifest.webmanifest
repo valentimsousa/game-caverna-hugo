@@ -1,7 +1,7 @@
 {
-  "name": "Irmãos Labregos",
-  "short_name": "Labregos",
-  "description": "Defende a caverna dos Irmãos Labregos dos animais selvagens.",
+  "name": "Idade da Pedra",
+  "short_name": "Idade da Pedra",
+  "description": "Defende a caverna dos dois irmãos contra os animais selvagens.",
   "lang": "pt-PT",
   "start_url": "./",
   "scope": "./",

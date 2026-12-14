@@ -1,6 +1,6 @@
-# Irmãos Labregos
+# Idade da Pedra
 
-Jogo de defesa de torres pré-histórico para o browser. Os animais selvagens querem a comida da caverna dos irmãos Labregos. Escolhes jogar com o **Francisco** ou a **Alice**, os dois irmãos, e constróis defesas onde quiseres, e os animais contornam tudo o que lhes aparece no caminho. Por isso a posição e os upgrades decidem o jogo.
+Jogo de defesa de torres pré-histórico para o browser. Os animais selvagens querem a comida da caverna de dois irmãos. Escolhes jogar com o **Francisco** ou a **Alice**, os dois irmãos, e constróis defesas onde quiseres, e os animais contornam tudo o que lhes aparece no caminho. Por isso a posição e os upgrades decidem o jogo.
 
 ![Personagens](assets/personagens.png)
 
@@ -98,8 +98,8 @@ A imagem corre `server.js` em Node, sem dependências. Serve os ficheiros do jog
 Sem Compose:
 
 ```bash
-docker build -t irmaos-labregos .
-docker run -d -p 8082:8080 -v placar:/data --name irmaos-labregos irmaos-labregos
+docker build -t idade-da-pedra .
+docker run -d -p 8082:8080 -v placar:/data --name idade-da-pedra idade-da-pedra
 ```
 
 Para testar localmente sem Docker (precisa de Node):
