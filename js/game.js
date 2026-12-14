@@ -94,6 +94,8 @@
     erro: () => tone(120, .12, 'square', .04),
     // rugido de chefe: grave, com ruído
     chefe: () => { tone(70, .9, 'sawtooth', .09, -30); noise(.8, .08, 300, 0, .7); later(150, () => tone(55, .8, 'sawtooth', .07, -20)); },
+    trovao: () => { noise(1.2, .12, 160, 0, .5); noise(.15, .08, 2500, 0, 1); later(120, () => tone(50, .6, 'sawtooth', .05, -20)); },
+    clima: c => { if (c === 'chuva' || c === 'trovoada') noise(1.5, .05, 3500, 0, .5); else if (c === 'neve') [880, 1175, 1568].forEach((f, i) => later(i * 160, () => tone(f, .3, 'sine', .04))); else if (c === 'noite') [392, 330, 262].forEach((f, i) => later(i * 220, () => tone(f, .35, 'sine', .05))); else tone(300, .5, 'triangle', .04, 200); },
     chama: () => { [0, 120, 240].forEach((d, i) => later(d, () => tone(400 + i * 90, .12, 'square', .035, 300))); },
     chefeMorto: () => { noise(.5, .1, 200, 0, .6); [392, 523, 659, 784, 1047].forEach((f, i) => later(200 + i * 110, () => tone(f, .2, 'triangle', .07))); },
     perfeita: () => [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, .14, 'triangle', .05), 250 + i * 90)),
@@ -268,6 +270,8 @@
   function showCards(L, ids) {
     paused = true;
     $('#c-nivel').textContent = 'Nível ' + L + '!';
+    const C = g.clima && g.clima !== 'sol' ? U.CLIMAS[g.clima] : null;
+    $('#c-clima').hidden = !C; if (C) $('#c-clima').textContent = `O tempo mudou: ${C.i} ${C.n}. ${C.d}`;
     $('#cartas').innerHTML = ids.map(id => { const c = U.CARDS.find(x => x.id === id); return `<button class="carta" data-id="${id}">${icon(cardIcon(c))}<b>${esc(c.n)}</b><small>${esc(c.d)}</small></button>`; }).join('');
     $('#cartas').querySelectorAll('.carta').forEach(b => b.onclick = () => {
       if (!U.applyCard(g, b.dataset.id)) return;
@@ -551,7 +555,7 @@
     const nw = g.waves[g.wave];
     const seen = g.seen || (g.seen = new Set());
     const isNew = k => !seen.has(k) && (cfg.mode !== 'nivel' || U.ENEMIES[k].from === cfg.level);
-    const proxHtml = (nw && nw.traco ? `<button class="traco t-${nw.traco}" data-tr="${nw.traco}">${U.TRACOS[nw.traco].n}</button>` : '') + (nw ? U.ENEMY_ORDER.filter(k => nw.preview[k]).map(k => `<button class="bicho${U.ENEMIES[k].boss ? ' chefe' : isNew(k) ? ' novo' : ''}" data-k="${k}" title="${U.ENEMIES[k].n}">${icon(k)}×${nw.preview[k]}</button>`).join('') : '<span>Última onda!</span>');
+    const proxHtml = (g.clima && g.clima !== 'sol' ? `<button class="clima" data-c="${g.clima}" title="${U.CLIMAS[g.clima].n}">${U.CLIMAS[g.clima].i}</button>` : '') + (nw && nw.traco ? `<button class="traco t-${nw.traco}" data-tr="${nw.traco}">${U.TRACOS[nw.traco].n}</button>` : '') + (nw ? U.ENEMY_ORDER.filter(k => nw.preview[k]).map(k => `<button class="bicho${U.ENEMIES[k].boss ? ' chefe' : isNew(k) ? ' novo' : ''}" data-k="${k}" title="${U.ENEMIES[k].n}">${icon(k)}×${nw.preview[k]}</button>`).join('') : '<span>Última onda!</span>');
     if (proxHtml !== lastProx) { lastProx = proxHtml; $('#prox-lista').innerHTML = proxHtml; } // só muda quando o conteúdo muda (não estraga toques)
     if (nw && g.state === 'build') {
       const fresh = U.ENEMY_ORDER.filter(k => nw.preview[k] && isNew(k));
@@ -584,6 +588,7 @@
     if (g && U.startWave(g)) { const w = g.waves[g.wave - 1]; for (const k in w.preview) (g.seen || (g.seen = new Set())).add(k); refreshHud(true); }
   };
   $('#prox-lista').addEventListener('click', ev => {
+    const cl = ev.target.closest('.clima'); if (cl) { const C = U.CLIMAS[cl.dataset.c]; toast(`${C.i} ${C.n}: ${C.d}`, 6500); return; }
     const t = ev.target.closest('.traco'); if (t) { SFX.traco[t.dataset.tr](); toast(U.TRACOS[t.dataset.tr].n + ': ' + U.TRACOS[t.dataset.tr].d, 6000, { kind: 'erro' }); return; }
     const b = ev.target.closest('.bicho'); if (b) toast(DICA[b.dataset.k], 5200, { icon: b.dataset.k });
   });
@@ -862,6 +867,45 @@
   }
 
   // dano: barra de vida, flash ao ser mordida, fumo e aviso quando está partida
+  // clima: chuva, neve, noite (com luz das fogueiras), seca e trovoada
+  let darkC = null;
+  function drawClima(time) {
+    const c = g.clima; if (!c || c === 'sol') return;
+    const W = COLS * cs, H = ROWS * cs, T = time / 1000;
+    if (c === 'chuva' || c === 'trovoada') {
+      ctx.fillStyle = c === 'trovoada' ? 'rgba(40,45,70,.28)' : 'rgba(60,90,140,.16)'; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(200,220,255,.55)'; ctx.lineWidth = Math.max(1, cs * .03); ctx.beginPath();
+      for (let q = 0; q < 70; q++) {
+        const x = ((q * 97.3) % W + T * cs * 2) % W, y = ((q * 53.7) % H + T * cs * 14) % H;
+        ctx.moveTo(x, y); ctx.lineTo(x - cs * .12, y + cs * .42);
+      }
+      ctx.stroke();
+    } else if (c === 'neve') {
+      ctx.fillStyle = 'rgba(230,240,255,.2)'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(255,255,255,.9)';
+      for (let q = 0; q < 60; q++) {
+        const x = ((q * 71.1) % W + Math.sin(T + q) * cs * .4 + W) % W, y = ((q * 37.9) % H + T * cs * 1.4) % H;
+        ctx.beginPath(); ctx.arc(x, y, cs * (.035 + (q % 3) * .02), 0, 7); ctx.fill();
+      }
+    } else if (c === 'seca') {
+      ctx.fillStyle = `rgba(255,130,30,${.1 + .03 * Math.sin(T * 2)})`; ctx.fillRect(0, 0, W, H);
+    } else if (c === 'noite') {
+      if (!darkC) darkC = document.createElement('canvas');
+      if (darkC.width !== canvas.width || darkC.height !== canvas.height) { darkC.width = canvas.width; darkC.height = canvas.height; }
+      const d = darkC.getContext('2d');
+      d.setTransform(1, 0, 0, 1, 0, 0); d.clearRect(0, 0, darkC.width, darkC.height); d.setTransform(dpr, 0, 0, dpr, 0, 0);
+      d.globalCompositeOperation = 'source-over'; d.fillStyle = 'rgba(8,12,40,.62)'; d.fillRect(0, 0, W, H);
+      d.globalCompositeOperation = 'destination-out';
+      const luz = (x, y, r) => { const gr = d.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(.6, 'rgba(0,0,0,.8)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = gr; d.beginPath(); d.arc(x, y, r, 0, 7); d.fill(); };
+      for (const t of g.towers) if (t.type === 'fogueira' && !t.broken) luz(px(t.c), py(t.r), cs * (2.6 + Math.sin(T * 6 + t.id) * .08));
+      luz(px(4), H, cs * 1.6);
+      ctx.drawImage(darkC, 0, 0, W, darkC.height / dpr);
+      for (const e of g.enemies) { // olhos a brilhar no escuro
+        const x = px(e.x) + e.dir * cs * .22, y = e.fly ? py(e.y) - cs * .45 : py(e.y) - cs * .15;
+        ctx.fillStyle = '#ffe866'; ctx.beginPath(); ctx.arc(x, y, cs * .05, 0, 7); ctx.arc(x + e.dir * cs * .1, y, cs * .05, 0, 7); ctx.fill();
+      }
+    }
+  }
   function drawWear(t, time) {
     const x = px(t.c), y = py(t.r), f = U.hpFrac(t);
     if (g.time - (t.hurtAt || -9) < .18) { ctx.fillStyle = 'rgba(229,72,45,.28)'; ctx.beginPath(); ctx.arc(x, y, cs * .48, 0, 7); ctx.fill(); }
@@ -967,6 +1011,7 @@
     }
     for (const e of g.enemies) if (e.fly) drawEnemy(e, time);
 
+    drawClima(time);
     // barra de vida do chefe no topo do mapa
     const chefe = g.enemies.find(e => e.boss);
     if (chefe) {
@@ -1046,6 +1091,15 @@
         ctx.beginPath(); ctx.ellipse(px(f.x), py(f.y) + cs * .1, f.r * cs * (1 + k), f.r * cs * (.5 + k * .5), 0, 0, 7); ctx.stroke();
         if (k < .6) { ctx.font = `${Math.round(cs * .34)}px "Lilita One", Impact, sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#2a1a12'; ctx.fillStyle = '#f3e9d6';
           ctx.strokeText('Clac!', px(f.x), py(f.y) - cs * .45 - k * cs * .4); ctx.fillText('Clac!', px(f.x), py(f.y) - cs * .45 - k * cs * .4); }
+      }
+      if (f.k === 'raio') { // relâmpago em zigue-zague desde o céu
+        const X = px(f.x), Y = py(f.y), a = 1 - k;
+        ctx.save(); ctx.strokeStyle = `rgba(255,250,200,${a})`; ctx.shadowColor = '#fff6a0'; ctx.shadowBlur = cs * .5; ctx.lineWidth = cs * .12 * a + 1;
+        ctx.beginPath(); ctx.moveTo(X + cs * .4, 0); let yy = 0, xx = X + cs * .4;
+        for (let q = 1; q <= 6; q++) { yy = Y * q / 6; xx = X + (q < 6 ? ((q * 7919 + f.x * 31) % 9 - 4) * cs * .12 : 0); ctx.lineTo(xx, yy); }
+        ctx.stroke(); ctx.restore();
+        ctx.fillStyle = `rgba(255,240,150,${.5 * a})`; ctx.beginPath(); ctx.arc(X, Y, cs * .95 * (1 + k * .4), 0, 7); ctx.fill();
+        if (k < .25) { ctx.fillStyle = `rgba(255,255,255,${.35 * (1 - k * 4)})`; ctx.fillRect(0, 0, COLS * cs, ROWS * cs); }
       }
       if (f.k === 'redefx') {
         ctx.strokeStyle = `rgba(122,90,50,${1 - k})`; ctx.lineWidth = 2; ctx.setLineDash([3, 3]);
@@ -1208,6 +1262,8 @@
         case 'smash': floats.push({ txt: 'Crac!', x: ev.x, y: ev.y, t: 0, life: .8, col: '#f3e9d6' }); if (sel && !g.towers.includes(sel)) { sel = null; closeSheet(); } break;
         case 'grito': SFX.grito(); missao('grito', 1); break;
         case 'card': missao('cartas', 1); break;
+        case 'clima': { const C = U.CLIMAS[ev.c]; later(g.pendingCards ? 400 : 2600, () => { if (!g || g.over) return; SFX.clima(ev.c); toast(`${C.i} ${C.n}! ${C.d}`, 6500, { kind: ev.c === 'sol' ? 'bom' : 'erro' }); }); hud = true; break; }
+        case 'raio': SFX.trovao(); navigator.vibrate && navigator.vibrate(40); break;
         case 'chefe': SFX.chefe(); toast(`Chefe ${U.ENEMIES[ev.type].n}: ${CHEFE_CURTA[ev.type]}!`, 5000, { kind: 'erro', icon: ev.type }); hurt = .6; navigator.vibrate && navigator.vibrate([80, 60, 80]); break;
         case 'chama': SFX.chama(); floats.push({ txt: ev.type === 'maeursa' ? 'Crias!' : 'Corvos!', x: ev.x, y: ev.y - .6, t: 0, life: 1.2, col: '#ff8a6a', big: true }); break;
         case 'chefeMorto': SFX.chefeMorto(); festejar(); if (!isFinite(g.total)) missao('chefes', 1);

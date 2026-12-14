@@ -97,7 +97,7 @@
   }
   function hurtTower(g, t, dmg) {
     if (t.broken || t.hp == null) return;
-    t.hp -= dmg * (g.rules.towerHurt ?? 1) * (g.mods ? g.mods.hurt : 1); t.hurtAt = g.time; g.events.push({ t: 'bite' });
+    t.hp -= dmg * (g.rules.towerHurt ?? 1) * (g.mods ? g.mods.hurt : 1) * (g.clima === 'seca' ? 1.25 : 1); t.hurtAt = g.time; g.events.push({ t: 'bite' });
     if (t.hp > 0) return;
     t.hp = 0;
     if (t.type === 'estacas') { // as estacas desfazem-se e o caminho abre
@@ -144,6 +144,28 @@
   function dentesGanhos(g) {
     if (!isFinite(g.total)) return g.wave + 2 * ((g.cfg.level || 1) - 1);
     return Math.round(g.wave * .6 + (g.won ? 5 + 3 * g.stars : 0));
+  }
+
+  /* ---------- clima: no modo infinito o tempo muda a cada nível e muda as regras ---------- */
+  const CLIMAS = {
+    sol: { n: 'Céu limpo', i: '☀️', d: 'Tempo calmo, sem efeitos.' },
+    chuva: { n: 'Chuva', i: '🌧️', d: 'A chuva apaga as fogueiras (só 40% da força) e a lama abranda os animais 10%.' },
+    neve: { n: 'Neve', i: '❄️', d: 'Animais 20% mais lentos, mas as defesas têm frio e disparam 15% mais devagar. As fogueiras aquecem: +30%.' },
+    noite: { n: 'Noite', i: '🌙', d: 'Às escuras as defesas veem 30% menos longe, exceto até 2 casas de uma fogueira acesa.' },
+    seca: { n: 'Seca', i: '🌵', d: 'Fogueiras +50%, mas os animais, com sede, vêm 15% mais rápidos e mordem +25%.' },
+    trovoada: { n: 'Trovoada', i: '⛈️', d: 'Caem relâmpagos ao calhas: ferem muito os animais, mas também as defesas onde caem.' }
+  };
+  const CLIMA_ORDER = ['chuva', 'neve', 'noite', 'seca', 'trovoada'];
+  function pickClima(g) {
+    if ((g.level || 1) < 2) return 'sol';
+    const ops = CLIMA_ORDER.filter(c => c !== g.clima).concat(g.clima !== 'sol' ? ['sol'] : []);
+    return ops[Math.floor(g.rr() * ops.length)];
+  }
+  const fireMul = g => g.clima === 'chuva' ? .4 : g.clima === 'neve' ? 1.3 : g.clima === 'seca' ? 1.5 : 1;
+  const climaSpd = g => g.clima === 'chuva' ? .9 : g.clima === 'neve' ? .8 : g.clima === 'seca' ? 1.15 : 1;
+  function lit(g, t) { // à noite: perto de uma fogueira acesa vê-se bem
+    if (t.type === 'fogueira') return true;
+    return g.towers.some(f => f.type === 'fogueira' && !f.broken && Math.max(Math.abs(f.c - t.c), Math.abs(f.r - t.r)) <= 2);
   }
 
   /* ---------- cartas: a cada subida de nível do modo infinito escolhes 1 de 3 ---------- */
@@ -348,7 +370,7 @@
       mode: 'infinito', code: 'infinito', title: 'Modo infinito', ruleNames: [], rules: mergeRules([]),
       seed: seed == null ? hashStr('infinito') : seed >>> 0, waves: Infinity, off: 0, start: 220, level: 1,
       boss: n => n % 6 === 0 ? { type: CHEFES[(n / 6 - 1) % CHEFES.length], count: 1 + Math.floor((n / 6 - 1) / CHEFES.length) } : 0, tracos: true,
-      bounty: 1, hpMul: 1, cards: true
+      bounty: 1, hpMul: 1, cards: true, clima: true
     };
     setInfLevel(c, 1);
     return c;
@@ -499,7 +521,7 @@
       bones: cfg.start || 250, lives: LIVES, maxLives: LIVES, total: cfg.waves || TOTAL_WAVES, wave: 0, score: 0, kills: 0, perfect: 0, time: 0, phase: 1,
       state: 'build', active: [], results: [], waves: [], fields: null,
       ugo: { cd: 0, gritoCd: 0 }, over: false, won: false, nextId: 1, lastStart: -99,
-      traps: new Array(N).fill(null), rr: rng(cfg.seed ^ 0x5bd1e995), heroi: HEROIS[cfg.heroi] ? cfg.heroi : 'hugo'
+      traps: new Array(N).fill(null), rr: rng(cfg.seed ^ 0x5bd1e995), heroi: HEROIS[cfg.heroi] ? cfg.heroi : 'hugo', clima: 'sol', raioT: 6
     };
     // obstáculos
     const types = ['rocha', 'rocha', 'feto', 'cranio'];
@@ -668,6 +690,12 @@
       if (s.rate) s.rate *= (1 + (t.rateBuff || 0)) * g.rules.towerRate;
       if (s.reload) s.reload /= (1 + (t.rateBuff || 0)) * g.rules.towerRate;
     }
+    if (g.clima && g.clima !== 'sol') {
+      if (t.type === 'fogueira') { const fm = fireMul(g); if (s.dps) s.dps *= fm; if (s.pulse) s.pulse *= fm; }
+      if (g.clima === 'neve' && s.rate) s.rate *= .85;
+      if (g.clima === 'neve' && s.reload) s.reload /= .85;
+      if (g.clima === 'noite' && s.range && t.type !== 'fogueira' && !lit(g, t)) s.range *= .7;
+    }
     const ef = towerEff(t);
     if (ef < 1) {
       if (s.rate) s.rate *= ef; if (s.dps) s.dps *= ef; if (s.pulse) s.pulse *= ef; if (s.reload) s.reload /= Math.max(ef, .05); if (s.buff) s.buff *= ef;
@@ -708,6 +736,7 @@
         const bonus = levelBonus(L); g.bones += bonus;
         const life = g.lives < g.maxLives; if (life) g.lives++;
         if (g.cfg.cards) g.pendingCards = cardChoices(g);
+        if (g.cfg.clima) { const c = pickClima(g); if (c !== g.clima) { g.clima = c; g.raioT = 4; g.events.push({ t: 'clima', c }); } }
         g.events.push({ t: 'level', L, bonus, life, unlocks: levelUnlocks(L), cards: g.pendingCards || null });
       }
       ensureWaves(g);
@@ -891,7 +920,7 @@
       }
       if (e.biting > 0) e.biting -= dt;
       e.charging = ENEMIES[e.type].charge && e.hp < e.maxhp / 2;
-      let step = e.spd * g.rules.enemySpeed * (e.charging ? 1.6 : 1 - e.slow) * dt;
+      let step = e.spd * g.rules.enemySpeed * climaSpd(g) * (e.charging ? 1.6 : 1 - e.slow) * dt;
       if (e.fly) {
         if (e.calls > 0 && (e.callT -= dt) <= 0 && e.y > 1) { e.calls--; e.callT = 4.5; for (let k = 0; k < 3; k++) spawnFrom(g, e, 'corvo', k); g.events.push({ t: 'chama', x: e.x, y: e.y, type: e.type }); }
         const dx = e.tx - e.x, dy = e.ty - e.y, L = Math.hypot(dx, dy);
@@ -990,6 +1019,19 @@
       for (const e of tg) fire(t, s, d, e);
       if (s.shots > 1) t.burst = { n: s.shots - 1, cd: .13, tg };
       g.events.push({ t: 'shot', k: d.kind });
+    }
+    // trovoada: relâmpagos ao calhas (mais vezes perto dos animais)
+    if (g.clima === 'trovoada' && g.state === 'wave') {
+      g.raioT -= dt;
+      if (g.raioT <= 0) {
+        g.raioT = 4 + g.rr() * 4;
+        const alvo = g.enemies.length && g.rr() < .65 ? g.enemies[Math.floor(g.rr() * g.enemies.length)] : null;
+        const x = alvo ? alvo.x : Math.floor(g.rr() * COLS), y = alvo ? alvo.y : 1 + Math.floor(g.rr() * (ROWS - 2));
+        for (const e of g.enemies) if (e.hp > 0 && Math.hypot(e.x - x, e.y - y) <= .95) damage(g, e, 70 + 25 * (g.level || 1), false);
+        for (const t of g.towers) if (Math.hypot(t.c - x, t.r - y) <= .75) hurtTower(g, t, 45 + 10 * (g.level || 1));
+        g.fx.push({ k: 'raio', x, y, t: 0, life: .5 });
+        g.events.push({ t: 'raio', x, y });
+      }
     }
     // o herói (Hugo ou Alice) atira pedras
     const H = HEROIS[g.heroi];
@@ -1132,7 +1174,7 @@
 
   root.UgoCore = {
     COLS, ROWS, N, ENTRY, EXIT, TOTAL_WAVES, LIVES, LEVELS, LEVEL_NAMES, levelConfig, levelUnlocks, maxTowersAt, towerCount, lockedNext, makeCarry, levelBonus, TOWERS, TOWER_ORDER, ENEMIES, ENEMY_ORDER, CHALLENGES, DAILY_RULES,
-    TRACOS, TRACO_ORDER, CHEFES, HEROIS, HEROI_ORDER, WAVES_PER_LEVEL, infLevelOf, infiniteConfig, rng, hashStr, dayKey, dayNumber, dailyConfig, challengeConfig, freeConfig, newGame, canPlace, place, upgrade, upgradeCost,
+    TRACOS, TRACO_ORDER, CHEFES, CLIMAS, CLIMA_ORDER, HEROIS, HEROI_ORDER, WAVES_PER_LEVEL, infLevelOf, infiniteConfig, rng, hashStr, dayKey, dayNumber, dailyConfig, challengeConfig, freeConfig, newGame, canPlace, place, upgrade, upgradeCost,
     PERM, permCost, CARDS, cardChoices, applyCard, gritoMax, dentesGanhos, MISSOES, dailyMissions,
     specialize, sell, sellValue, maxHpOf, hpFrac, towerEff, repairCost, repair, repairAll, repairAllCost, damagedTowers, TOWER_HP, stats, costOf, allowed, startWave, canCallNext, update, grito, currentPath, pathLength, previewPath, remainingCount, resultSquares, applyBuffs, computeFields
   };

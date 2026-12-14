@@ -351,3 +351,5 @@ svg{display:block}
 .carta svg{fill:#ffb02e}
 #prox-lista .bicho.chefe{position:relative}
 #prox-lista .bicho.chefe::after{content:"CHEFE";position:absolute;top:-6px;left:-2px;background:#e5482d;color:#fff;font-family:Nunito,sans-serif;font-weight:900;font-size:8.5px;letter-spacing:.3px;padding:1px 3px;border-radius:4px;border:1.5px solid var(--tinta);line-height:1.1}
+#prox-lista .clima{font-size:20px;line-height:1;padding:3px 5px;border-radius:10px;border:2px solid var(--tinta);background:#fffaf0;margin-right:4px}
+.caixa .clima-aviso{background:rgba(120,150,220,.18);border:1.6px solid #6a7ab0;border-radius:12px;padding:8px 10px;color:#e8eeff;font-size:14px}
