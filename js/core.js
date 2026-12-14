@@ -26,27 +26,27 @@
   const TOWERS = {
     cacador: {
       n: 'Caçador', cost: 50, kind: 'lanca', air: false,
-      lv: [{ dmg: 14, rate: 1.2, range: 2.8 }, { c: 45, dmg: 21, rate: 1.3, range: 3 }, { c: 70, dmg: 30, rate: 1.4, range: 3.2 }],
-      specs: [{ id: 'dupla', n: 'Lança Dupla', d: 'Atira 2 lanças', c: 120 }, { id: 'fogo', n: 'Lança de Fogo', d: 'Queima 3 s', c: 140 }]
+      lv: [{ dmg: 14, rate: 1.2, range: 2.8, t: 'Atira uma lança de cada vez' }, { c: 45, dmg: 21, rate: 1.3, range: 3, fast: 1, t: 'Lança pesada: mais dano e mais rápida' }, { c: 70, dmg: 26, rate: 1.4, range: 3.2, fast: 1, pierce: 2, t: 'A lança atravessa e acerta em mais 2 animais' }],
+      specs: [{ id: 'dupla', n: 'Lança Dupla', d: 'Atira 2 lanças a 2 animais', c: 120 }, { id: 'fogo', n: 'Lança de Fogo', d: 'Lança em chamas: queima 3 s', c: 140 }]
     },
     fogueira: {
       n: 'Fogueira', cost: 70, kind: 'aura', air: false,
-      lv: [{ dps: 10, slow: .3, range: 1.5 }, { c: 55, dps: 15, slow: .35, range: 1.6 }, { c: 80, dps: 22, slow: .4, range: 1.8 }],
-      specs: [{ id: 'grande', n: 'Grande Fogueira', d: 'Maior e mais quente', c: 150 }, { id: 'tochas', n: 'Tochas', d: 'Abranda 65%', c: 130 }]
+      lv: [{ dps: 10, slow: .3, range: 1.5, t: 'Chamas que queimam e abrandam' }, { c: 55, dps: 15, slow: .35, range: 1.6, t: 'Fogo maior, a deitar faíscas' }, { c: 80, dps: 18, slow: .4, range: 1.8, pulse: 30, t: 'Labareda: explode em fogo a cada 2,5 s' }],
+      specs: [{ id: 'grande', n: 'Grande Fogueira', d: 'Maior, mais quente e labaredas fortes', c: 150 }, { id: 'tochas', n: 'Tochas', d: 'Tochas à volta: abranda 65%', c: 130 }]
     },
     bruto: {
       n: 'Bruto das Pedras', cost: 90, kind: 'pedra', air: false,
-      lv: [{ dmg: 30, rate: .5, range: 2.2, splash: .9 }, { c: 70, dmg: 45, rate: .55, range: 2.3, splash: 1 }, { c: 100, dmg: 65, rate: .6, range: 2.4, splash: 1.1 }],
-      specs: [{ id: 'avalanche', n: 'Avalanche', d: 'Área enorme', c: 170 }, { id: 'atordoa', n: 'Pancada', d: 'Atordoa 1 s', c: 150 }]
+      lv: [{ dmg: 30, rate: .5, range: 2.2, splash: .9, t: 'Atira uma pedra que esmaga um grupo' }, { c: 70, dmg: 45, rate: .55, range: 2.3, splash: 1, t: 'Pedregulho maior e mais pesado' }, { c: 100, dmg: 55, rate: .6, range: 2.4, splash: 1.1, frags: 3, t: 'O pedregulho parte-se em 3 lascas ao cair' }],
+      specs: [{ id: 'avalanche', n: 'Avalanche', d: 'Atira 3 pedregulhos de uma vez', c: 170 }, { id: 'atordoa', n: 'Pancada', d: 'Onda de choque: atordoa 1 s', c: 150 }]
     },
     arqueira: {
       n: 'Arqueira', cost: 80, kind: 'flecha', air: true, airMult: 2,
-      lv: [{ dmg: 14, rate: 1.2, range: 3.4 }, { c: 60, dmg: 20, rate: 1.3, range: 3.6 }, { c: 85, dmg: 30, rate: 1.4, range: 3.9 }],
-      specs: [{ id: 'rapida', n: 'Flechas Rápidas', d: 'Dispara o dobro', c: 150 }, { id: 'certeira', n: 'Flecha Certeira', d: 'Dano ×2,5 e mais alcance', c: 160 }]
+      lv: [{ dmg: 14, rate: 1.2, range: 3.4, t: 'Atira uma flecha de cada vez' }, { c: 60, dmg: 11, rate: 1.3, range: 3.6, shots: 2, t: 'Rajada: 2 flechas seguidas' }, { c: 85, dmg: 12, rate: 1.4, range: 3.9, shots: 2, targets: 3, t: 'Leque: rajadas para 3 animais ao mesmo tempo' }],
+      specs: [{ id: 'rapida', n: 'Flechas Rápidas', d: 'Dispara o dobro das rajadas', c: 150 }, { id: 'certeira', n: 'Flecha Certeira', d: 'Uma flecha enorme que atravessa tudo', c: 160 }]
     },
     xama: {
       n: 'Xamã', cost: 100, kind: 'buff',
-      lv: [{ buff: .25 }, { c: 80, buff: .35 }, { c: 110, buff: .5 }],
+      lv: [{ buff: .25, t: 'O tambor dá +25% às defesas vizinhas' }, { c: 80, buff: .35, t: 'Tambor mais forte: +35%' }, { c: 110, buff: .5, t: 'Espíritos: +50% às vizinhas' }],
       specs: [{ id: 'ritmo', n: 'Ritmo', d: 'Também +25% cadência', c: 160 }, { id: 'espiritos', n: 'Espíritos', d: 'Chega a 2 casas', c: 170 }]
     },
     estacas: { n: 'Estacas', cost: 10, kind: 'wall', lv: [{}], specs: [] }
@@ -292,14 +292,14 @@
   function upgrade(g, t) {
     const c = upgradeCost(t);
     if (c == null || g.bones < c) return false;
-    g.bones -= c; t.invested += c; t.lv++; g.events.push({ t: 'upgrade' }); return true;
+    g.bones -= c; t.invested += c; t.lv++; g.events.push({ t: 'upgrade', c: t.c, r: t.r, txt: 'Nível ' + (t.lv + 1) + '!' }); g.fx.push({ k: 'evolui', x: t.c, y: t.r, t: 0, life: .9, lv: t.lv }); return true;
   }
   function specialize(g, t, id) {
     const d = TOWERS[t.type];
     if (t.spec || t.lv !== d.lv.length - 1) return false;
     const s = d.specs.find(x => x.id === id);
     if (!s || g.bones < s.c) return false;
-    g.bones -= s.c; t.invested += s.c; t.spec = id; g.events.push({ t: 'upgrade' }); return true;
+    g.bones -= s.c; t.invested += s.c; t.spec = id; g.events.push({ t: 'upgrade', c: t.c, r: t.r, txt: s.n + '!' }); g.fx.push({ k: 'evolui', x: t.c, y: t.r, t: 0, life: 1.1, lv: 3 }); return true;
   }
   function sellValue(g, t) { return t.phase === g.phase && g.state === 'build' ? t.invested : Math.floor(t.invested * 0.7); }
   function sell(g, t) {
@@ -314,22 +314,23 @@
   function stats(g, t) {
     const d = TOWERS[t.type];
     const s = Object.assign({}, d.lv[t.lv]);
-    delete s.c;
-    s.targets = 1;
+    delete s.c; delete s.t;
+    s.targets = s.targets || 1; s.shots = s.shots || 1;
     switch (t.spec) {
       case 'dupla': s.targets = 2; break;
       case 'fogo': s.burn = 8; break;
-      case 'grande': s.range += .6; s.dps *= 1.5; break;
+      case 'grande': s.range += .6; s.dps *= 1.5; s.pulse *= 1.6; break;
       case 'tochas': s.slow = .65; break;
-      case 'avalanche': s.splash = 1.7; break;
+      case 'avalanche': s.targets = 3; s.splash = 1.3; s.frags = 0; break;
       case 'atordoa': s.stun = 1; break;
       case 'rapida': s.rate *= 2; break;
-      case 'certeira': s.dmg *= 2.5; s.range += .8; break;
+      case 'certeira': s.dmg *= 5; s.shots = 1; s.targets = 1; s.pierce = 3; s.fast = 1; s.range += .8; break;
     }
     if (d.kind !== 'buff' && d.kind !== 'wall') {
       const b = t.buff || 0;
       if (s.dmg) s.dmg *= 1 + b;
       if (s.dps) s.dps *= 1 + b;
+      if (s.pulse) s.pulse *= 1 + b;
       s.range *= 1 + b * .4;
       if (s.rate) s.rate *= (1 + (t.rateBuff || 0)) * g.rules.towerRate;
     }
@@ -516,21 +517,51 @@
       }
     }
     // ataques
+    const fire = (t, s, d, e) => {
+      let dmg = s.dmg;
+      if (e.fly && d.airMult) dmg *= d.airMult;
+      const p = { k: d.kind, x: t.c, y: t.r - .35, sx: t.c, sy: t.r - .35, e, tx: e.x, ty: e.y, spd: d.kind === 'pedra' ? 5 : s.fast ? 13 : 9,
+        dmg, splash: s.splash, burn: s.burn, stun: s.stun, frags: s.frags || 0, lv: t.lv, spec: t.spec, air: !!d.air };
+      if (s.pierce) {
+        const dx = e.x - p.x, dy = e.y - p.y, L = Math.hypot(dx, dy) || 1;
+        Object.assign(p, { straight: true, vx: dx / L, vy: dy / L, left: s.range + 1.5, hits: [], pierce: s.pierce, e: null });
+      }
+      g.projs.push(p);
+      t.aim = Math.atan2(e.y - t.r, e.x - t.c); t.fireT = .18;
+    };
     for (const t of g.towers) {
       const d = TOWERS[t.type];
-      if (d.kind === 'aura' || d.kind === 'buff' || d.kind === 'wall') continue;
+      if (t.fireT > 0) t.fireT -= dt;
+      if (d.kind === 'buff' || d.kind === 'wall') continue;
       const s = stats(g, t);
+      if (d.kind === 'aura') { // labaredas da fogueira
+        if (!s.pulse) continue;
+        t.cd -= dt; if (t.cd > 0) continue;
+        const R = s.range + .3, near = g.enemies.filter(e => !e.fly && e.hp > 0 && Math.hypot(e.x - t.c, e.y - t.r) <= R);
+        if (!near.length) continue;
+        t.cd = 2.5 / g.rules.towerRate; t.fireT = .3;
+        for (const e of near) damage(g, e, s.pulse, false);
+        g.fx.push({ k: 'labareda', x: t.c, y: t.r, r: R, t: 0, life: .55, big: t.spec === 'grande' });
+        g.events.push({ t: 'shot', k: 'fogo' });
+        continue;
+      }
+      if (t.burst && t.burst.n > 0) {
+        t.burst.cd -= dt;
+        if (t.burst.cd <= 0) {
+          t.burst.n--; t.burst.cd = .13;
+          let tg = t.burst.tg.filter(e => e.hp > 0 && Math.hypot(e.x - t.c, e.y - t.r) <= s.range);
+          if (!tg.length) tg = pickTargets(g, t, s, s.targets);
+          for (const e of tg) fire(t, s, d, e);
+          if (tg.length) g.events.push({ t: 'shot', k: d.kind });
+        }
+      }
       t.cd -= dt;
       if (t.cd > 0) continue;
       const tg = pickTargets(g, t, s, s.targets);
       if (!tg.length) continue;
       t.cd = 1 / s.rate;
-      for (const e of tg) {
-        let dmg = s.dmg;
-        if (e.fly && d.airMult) dmg *= d.airMult;
-        g.projs.push({ k: d.kind, x: t.c, y: t.r - .35, sx: t.c, sy: t.r - .35, e, tx: e.x, ty: e.y, spd: d.kind === 'pedra' ? 5 : 9, dmg, splash: s.splash, burn: s.burn, stun: s.stun });
-        t.aim = Math.atan2(e.y - t.r, e.x - t.c);
-      }
+      for (const e of tg) fire(t, s, d, e);
+      if (s.shots > 1) t.burst = { n: s.shots - 1, cd: .13, tg };
       g.events.push({ t: 'shot', k: d.kind });
     }
     // Ugo atira pedras
@@ -544,18 +575,39 @@
       }
     }
     // projéteis
+    const land = p => { // pedra a cair
+      for (const e of g.enemies) if (!e.fly && e.hp > 0 && Math.hypot(e.x - p.tx, e.y - p.ty) <= p.splash) {
+        damage(g, e, p.dmg, true); if (p.stun) e.stun = Math.max(e.stun, p.stun);
+      }
+      g.fx.push({ k: p.stun ? 'onda' : 'pum', x: p.tx, y: p.ty, r: p.splash, t: 0, life: p.stun ? .6 : .4 });
+      for (let k = 0; k < p.frags; k++) {
+        const a = k * 2.094 + g.time * 3, rr = .9 + (k % 2) * .3;
+        g.projs.push({ k: 'pedra', lasca: true, x: p.tx, y: p.ty, sx: p.tx, sy: p.ty, e: null, tx: p.tx + Math.cos(a) * rr, ty: p.ty + Math.sin(a) * rr,
+          spd: 4, dmg: p.dmg * .4, splash: .55, frags: 0, lv: 0 });
+      }
+    };
     for (const p of g.projs) {
+      const st = p.spd * dt;
+      if (p.straight) { // lança/flecha que atravessa
+        p.x += p.vx * st; p.y += p.vy * st; p.left -= st; p.ang = Math.atan2(p.vy, p.vx);
+        for (const e of g.enemies) {
+          if (e.hp <= 0 || (e.fly && !p.air) || p.hits.includes(e.id)) continue;
+          if (Math.hypot(e.x - p.x, e.y - p.y) < .42) {
+            p.hits.push(e.id); damage(g, e, p.dmg, true);
+            if (p.burn) { e.burn = 3; e.burnDps = p.burn; }
+            if (p.hits.length > p.pierce) { p.done = true; break; }
+          }
+        }
+        if (p.left <= 0 || p.y < -1.5 || p.y > 14 || p.x < -1.5 || p.x > 10.5) p.done = true;
+        continue;
+      }
       if (p.e && p.e.hp > 0) { p.tx = p.e.x; p.ty = p.e.y; }
-      const dx = p.tx - p.x, dy = p.ty - p.y, L = Math.hypot(dx, dy), st = p.spd * dt;
+      const dx = p.tx - p.x, dy = p.ty - p.y, L = Math.hypot(dx, dy);
       p.ang = Math.atan2(dy, dx);
       if (L <= st || L < .15) {
         p.done = true;
-        if (p.k === 'pedra') {
-          for (const e of g.enemies) if (!e.fly && e.hp > 0 && Math.hypot(e.x - p.tx, e.y - p.ty) <= p.splash) {
-            damage(g, e, p.dmg, true); if (p.stun) e.stun = Math.max(e.stun, p.stun);
-          }
-          g.fx.push({ k: 'pum', x: p.tx, y: p.ty, r: p.splash, t: 0, life: .4 });
-        } else if (p.e && p.e.hp > 0) {
+        if (p.k === 'pedra') land(p);
+        else if (p.e && p.e.hp > 0) {
           damage(g, p.e, p.dmg, true);
           if (p.burn) { p.e.burn = 3; p.e.burnDps = p.burn; }
         }

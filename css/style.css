@@ -182,3 +182,7 @@ svg{display:block}
 .passos li{margin-bottom:8px}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#ficha .ataque{display:flex;align-items:center;gap:8px;margin:8px 0 4px;padding:8px 10px;border-radius:12px;background:#fbefd6;font-weight:800;font-size:14px;color:var(--tinta)}
+#ficha .ataque svg{width:20px;height:20px;flex:none}
+#ficha .ataque.prox{background:none;border:2px dashed #e0c99c;font-weight:700;color:#6b5d50;margin-top:0}
+#ficha .ataque.prox b{color:var(--ocre-v);white-space:nowrap}
