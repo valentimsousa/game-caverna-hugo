@@ -1,12 +1,12 @@
-# Caverna do Ugo
+# Irmãos Labregos
 
-Jogo de defesa de torres pré-histórico para o browser. Os animais selvagens querem a comida da caverna. O Ugo e o clã constroem defesas onde quiserem, e os animais contornam tudo o que lhes aparece no caminho. Por isso a posição e os upgrades decidem o jogo.
+Jogo de defesa de torres pré-histórico para o browser. Os animais selvagens querem a comida da caverna dos irmãos Labregos. O Ugo e o irmão constroem defesas onde quiserem, e os animais contornam tudo o que lhes aparece no caminho. Por isso a posição e os upgrades decidem o jogo.
 
 ![Personagens](assets/personagens.png)
 
 ## Como se joga
 
-- **Aventura:** 15 níveis, cada um com o seu mapa e entre 5 e 12 ondas. Tens **3 vidas**: se 3 animais chegarem à caverna, recomeças o nível. Ganhas 1 a 3 estrelas conforme as vidas que sobram, e o nível seguinte abre.
+- **Aventura:** 15 níveis no mesmo cenário, cada um com 5 a 12 ondas. Quando passas um nível, **as tuas defesas e os ossos continuam** no nível seguinte, mais um bónus de ossos. Cada nível deixa ter mais defesas (6 no nível 1, mais 2 por nível; as estacas não contam), e o contador aparece no topo. Tens **3 vidas**: se 3 animais chegarem à caverna, recomeças o nível tal como estava quando entraste. Ganhas 1 a 3 estrelas conforme as vidas que sobram.
 - Cada nível traz novidades: novas defesas, novos animais, o nível 3 das defesas (a partir do nível 3) e as especializações (a partir do nível 5). As ondas ficam mais fortes de nível para nível.
 - Arrasta uma defesa da barra para o mapa, ou toca nela e depois numa casa. Enquanto arrastas, vês como fica o caminho (`+3 casas`). Com estacas, arrastar o dedo põe várias seguidas.
 - Os animais procuram sempre o caminho mais curto até à caverna. Com estacas e defesas fazes um labirinto que lhes alonga o caminho. Nunca podes fechar a passagem toda. O **Fosso** vai em cima do caminho e não o bloqueia.
@@ -105,4 +105,4 @@ test/sim.js         testes da lógica e bots de equilíbrio
 npm test
 ```
 
-Este comando verifica que a mesma semente dá o mesmo mapa e as mesmas ondas, e que o jogo não deixa fechar o caminho. Depois põe dois bots a jogar os 15 níveis da aventura, os desafios do dia e os desafios fixos: um ingénuo, que perde a partir do nível 4, e um que constrói labirinto e melhora as defesas, que ganha a maior parte dos níveis. Serve para afinar o equilíbrio em `js/core.js`.
+Este comando verifica que a mesma semente dá o mesmo mapa e as mesmas ondas, e que o jogo não deixa fechar o caminho. Depois põe dois bots a jogar os 15 níveis da aventura, os desafios do dia e os desafios fixos: um ingénuo, que perde a partir do nível 4, e um que constrói labirinto e melhora as defesas, que ganha os 15 níveis seguidos, com o último à justa. Serve para afinar o equilíbrio em `js/core.js`.

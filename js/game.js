@@ -1,4 +1,4 @@
-/* Caverna do Ugo — interface, desenho e ciclo do jogo */
+/* Irmãos Labregos — interface, desenho e ciclo do jogo */
 (function () {
   'use strict';
   const U = window.UgoCore;
@@ -9,7 +9,7 @@
   document.body.insertAdjacentHTML('afterbegin', window.UGO_SPRITES);
   const DEFS = window.UGO_SPRITES.slice(window.UGO_SPRITES.indexOf('<defs>') + 6, window.UGO_SPRITES.lastIndexOf('</defs>'));
   const IMG = {};
-  const SPRITE_IDS = ['ugo', 'cacador', 'fogueira', 'bruto', 'arqueira', 'xama', 'estacas', 'fosso', 'redeira', 'lobo', 'javali', 'hiena', 'tigre', 'urso', 'rinoceronte', 'abutre', 'corvo', 'mamute',
+  const SPRITE_IDS = ['ugo', 'irmao', 'cacador', 'fogueira', 'bruto', 'arqueira', 'xama', 'estacas', 'fosso', 'redeira', 'lobo', 'javali', 'hiena', 'tigre', 'urso', 'rinoceronte', 'abutre', 'corvo', 'mamute',
     'osso', 'carne', 'rocha', 'feto', 'cranio', 'lanca', 'lanca-fogo', 'pedrinha', 'flecha', 'chama', 'estrela', 'rede', 'palanque', 'torre', 'penas', 'coroa'];
   function svgImage(markup, w, h, vb) {
     const s = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${vb}"><defs>${DEFS}</defs>${markup}</svg>`;
@@ -36,6 +36,7 @@
     s += `<use href="#ugo" x="86" y="2" width="62" height="62"/>`;
     s += `<g stroke="#2a1a12" stroke-linecap="round"><path d="M228 66L236 24M276 66L268 24" stroke-width="6"/><path d="M228 66L236 24M276 66L268 24" stroke="#9a6a3a" stroke-width="3"/><path d="M230 28H274" stroke-width="6"/><path d="M230 28H274" stroke="#9a6a3a" stroke-width="3"/></g>`;
     s += `<use href="#carne" x="232" y="28" width="22" height="22"/><use href="#carne" x="250" y="30" width="20" height="20"/>`;
+    s += `<use href="#irmao" x="282" y="2" width="62" height="62"/>`;
     return svgImage(s, 720, 136, '0 0 360 68');
   })();
 
@@ -166,7 +167,7 @@
   $('#b-dia').onclick = () => start(U.dailyConfig(todayKey()));
   $('#b-dia-partilhar').onclick = () => {
     const d = U.dailyConfig(todayKey()), b = save.best[d.code];
-    const txt = `Caverna do Ugo · Desafio do dia #${d.num}: ${d.title}\n` + (b ? `Fiz ${fmt(b.score)} pontos. Consegues fazer melhor?` : 'Consegues aguentar as 20 ondas?') + linkFor(d.code + (b ? '-p' + b.score : ''));
+    const txt = `Irmãos Labregos · Desafio do dia #${d.num}: ${d.title}\n` + (b ? `Fiz ${fmt(b.score)} pontos. Consegues fazer melhor?` : 'Consegues aguentar as 15 ondas?') + linkFor(d.code + (b ? '-p' + b.score : ''));
     shareText(txt);
   };
   $('#b-livre').onclick = () => start(U.freeConfig((Math.random() * 4294967295) >>> 0));
@@ -197,6 +198,11 @@
 
   /* ---------- começar jogo ---------- */
   function start(c) {
+    if (c.mode === 'nivel' && !c.carry && !c.fresh && c.level > 1) {
+      const snap = save.snap && save.snap[c.level];
+      if (snap) c.carry = snap;
+      else { c.fresh = true; c.start += 110 * (c.level - 1); } // sem defesas herdadas: mais ossos para começar
+    }
     cfg = c; g = U.newGame(c); sel = null; buildType = null; floats = []; paused = false; speed = 1;
     $('#b-vel').textContent = '1×';
     document.querySelectorAll('.veu').forEach(v => v.hidden = true);
@@ -211,7 +217,9 @@
     $('#n-num').textContent = 'Nível ' + L + ' de ' + U.LEVELS;
     $('#n-titulo').textContent = cfg.title;
     $('#n-novo').innerHTML = nv.map(x => `<div class="novidade">${icon(x.id)}<div><b>${esc(x.n)}<span class="tag">${x.tag}</span></b><small>${esc(x.d)}</small></div></div>`).join('');
-    $('#n-texto').textContent = `${cfg.waves} ondas. Se 3 animais chegarem à caverna, recomeças.`;
+    const herdadas = cfg.carry ? cfg.carry.towers.length : 0;
+    $('#n-texto').textContent = (herdadas ? `As tuas ${herdadas} defesas continuam no mesmo sítio e ganhas +${U.levelBonus(L)} ossos. ` : '')
+      + `Podes ter até ${g.rules.maxTowers} defesas. ${cfg.waves} ondas; se 3 animais chegarem à caverna, recomeças o nível.`;
     $('#d-nivel').hidden = false; paused = true;
     $('#b-n-jogar').onclick = () => { $('#d-nivel').hidden = true; paused = false; };
   }
@@ -342,7 +350,7 @@
   function refreshHud(force) {
     if (!g) return;
     const left = g.state === 'wave' ? U.remainingCount(g) : 0;
-    const key = [g.bones, g.lives, g.wave, g.state, U.canCallNext(g), g.over, Math.ceil(g.ugo.gritoCd), left].join('|');
+    const key = [g.bones, g.towers.length, g.lives, g.wave, g.state, U.canCallNext(g), g.over, Math.ceil(g.ugo.gritoCd), left].join('|');
     const p = g.ugo.gritoCd > 0 ? 100 - g.ugo.gritoCd / g.rules.gritoCd * 100 : 100;
     $('#b-grito').style.setProperty('--p', p + '%');
     $('#b-grito').disabled = g.ugo.gritoCd > 0;
@@ -351,6 +359,9 @@
     $('#h-ossos').textContent = fmt(g.bones);
     $('#h-vidas').innerHTML = Array.from({ length: g.maxLives }, (_, i) => `<svg viewBox="0 0 100 100" class="${i < g.lives ? '' : 'perdida'}"><use href="#carne"/></svg>`).join('');
     $('#h-total').textContent = '/' + g.total;
+    const capped = isFinite(g.rules.maxTowers);
+    $('#h-defs').hidden = !capped;
+    if (capped) { $('#h-ndefs').textContent = U.towerCount(g); $('#h-maxdefs').textContent = '/' + g.rules.maxTowers; }
     $('#h-onda').textContent = g.wave;
     const nw = g.waves[g.wave];
     const seen = g.seen || (g.seen = new Set());
@@ -494,9 +505,29 @@
       else drag = { paint: false, c, r, touch: ev.pointerType !== 'mouse' };
       return;
     }
-    if (cell && !cell.obstacle) openSheet(cell);
+    const hit = towerAt(ev);
+    if (hit) openSheet(hit);
     else { sel = null; closeSheet(); }
   });
+  // a figura do defensor fica desenhada acima da sua casa (palanque, torre):
+  // procura a defesa mais perto do sítio onde se tocou, contando com essa altura
+  function towerAt(ev) {
+    const rc = canvas.getBoundingClientRect();
+    const fx = (ev.clientX - rc.left) / cs, fy = (ev.clientY - rc.top) / cs;
+    const own = cellObj(Math.floor(fx), Math.floor(fy));
+    let best = null, bd = .75;
+    for (const t of g.towers) {
+      if (t.type === 'estacas' && t !== own) continue;
+      const trap = U.TOWERS[t.type].kind === 'trap';
+      const lift = trap ? 0 : t.type === 'estacas' ? .1 : [.25, .7, .85][t.lv] || .25;
+      // a figura ocupa desde a casa até "lift" acima: distância ao segmento vertical
+      const cx = t.c + .5, y1 = t.r + .7, y0 = t.r + .5 - lift;
+      const dy = fy < y0 ? y0 - fy : fy > y1 ? fy - y1 : 0;
+      const d = Math.hypot((fx - cx) * 1.2, dy);
+      if (d < bd || (t === own && d < bd + .2)) { bd = d; best = t; }
+    }
+    return best || (own && !own.obstacle ? own : null);
+  }
   const endDrag = (ev, cancel) => {
     if (!drag) return;
     const d = drag; drag = null;
@@ -864,7 +895,10 @@
       if (!save.days.includes(cfg.key)) save.days.push(cfg.key);
     }
     const lvl = cfg.mode === 'nivel';
-    if (lvl && g.won) save.levels[cfg.level] = Math.max(save.levels[cfg.level] || 0, g.stars);
+    if (lvl && g.won) {
+      save.levels[cfg.level] = Math.max(save.levels[cfg.level] || 0, g.stars);
+      if (cfg.level < U.LEVELS) (save.snap = save.snap || {})[cfg.level + 1] = U.makeCarry(g); // o cenário continua no nível seguinte
+    }
     persist();
     $('#f-modo').textContent = label;
     $('#f-estrelas').innerHTML = starsDark(g.stars);
@@ -893,7 +927,7 @@
   }
   function resultText() {
     const sq = U.resultSquares(g).map(k => ({ g: '🟩', y: '🟨', r: '🟥', x: '⬛' }[k]));
-    return `Caverna do Ugo · ${modeLabel(cfg)}${cfg.mode === 'dia' ? ': ' + cfg.title : ''}\n` +
+    return `Irmãos Labregos · ${modeLabel(cfg)}${cfg.mode === 'dia' ? ': ' + cfg.title : ''}\n` +
       `${g.won ? 'A caverna resistiu' : 'Caí na onda ' + g.wave} · ${'❤️'.repeat(g.lives)}${'🖤'.repeat(g.maxLives - g.lives)} · ${fmt(g.score)} pts\n` +
       sq.join('') + '\nConsegues fazer melhor?' + (cfg.mode === 'nivel' ? '' : linkFor(cfg.code + '-p' + g.score));
   }

@@ -109,9 +109,16 @@ function smart(g) {
 if (process.env.DBG) { module.exports = { play, smart, naive }; return; }
 const res = x => x.won ? `★${x.stars}` : `✗${x.wave}`;
 console.log('nível      ' + Array.from({ length: U.LEVELS }, (_, i) => String(i + 1).padStart(3)).join(' '));
+// aventura contínua: as defesas e os ossos passam de nível para nível (até 3 tentativas por nível)
 for (const [name, bot] of [['ingénuo', naive], ['esperto', smart]]) {
-  const out = [];
-  for (let L = 1; L <= U.LEVELS; L++) out.push(res(play(U.levelConfig(L), bot)).padStart(3));
+  const out = []; let carry = null;
+  for (let L = 1; L <= U.LEVELS; L++) {
+    let g, tries = 0;
+    do { g = play(Object.assign(U.levelConfig(L), { carry }), bot); tries++; } while (!g.won && tries < 3);
+    out.push((res(g) + (g.won && tries > 1 ? "'" : '')).padStart(3));
+    if (!g.won) break;
+    carry = U.makeCarry(g);
+  }
   console.log(name.padEnd(10), out.join(' '));
 }
 const days = ['20261214', '20261215', '20261216', '20261217', '20261218'];

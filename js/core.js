@@ -1,4 +1,4 @@
-/* Caverna do Ugo — lógica do jogo (sem DOM; corre também em Node para testes) */
+/* Irmãos Labregos — lógica do jogo (sem DOM; corre também em Node para testes) */
 (function (root) {
   'use strict';
 
@@ -152,7 +152,7 @@
     'Nuvem de corvos', 'O urso acordou', 'Noite sem lua', 'Chifres de pedra', 'A grande manada',
     'Inverno sem fim', 'Fome de lobo', 'Os dentes-de-sabre', 'A última fogueira', 'O rei mamute'];
   const LEVELS = LEVEL_NAMES.length;
-  const LEVEL_WAVES = [5, 6, 6, 7, 7, 8, 8, 8, 9, 9, 10, 10, 10, 12, 12];
+  const LEVEL_WAVES = [5, 6, 6, 7, 7, 8, 8, 8, 9, 9, 10, 10, 10, 11, 12];
   // o que abre em cada nível (para mostrar ao jogador)
   function levelUnlocks(L) {
     const towers = TOWER_ORDER.filter(t => TOWERS[t].unlock === L);
@@ -162,17 +162,21 @@
     if (L === 5) perks.push('Especializações');
     return { towers, enemies, perks };
   }
+  // com o passar dos níveis podes ter mais defensores (as estacas não contam)
+  function maxTowersAt(L) { return 4 + 2 * L; }
   function levelConfig(L) {
     L = Math.max(1, Math.min(LEVELS, L | 0));
     return {
       mode: 'nivel', code: 'n-' + L, level: L, title: LEVEL_NAMES[L - 1], ruleNames: [],
-      rules: mergeRules([]), seed: hashStr('nivel-' + L),
-      waves: LEVEL_WAVES[L - 1], off: Math.round((L - 1) * .85),
+      rules: mergeRules([{ maxTowers: maxTowersAt(L) }]), seed: hashStr('aventura'), // o mesmo cenário em todos os níveis
+      waves: LEVEL_WAVES[L - 1], off: Math.round((L - 1) * 1.6),
       types: TOWER_ORDER.filter(t => TOWERS[t].unlock <= L),
       enemies: ENEMY_ORDER.filter(e => ENEMIES[e].from <= L),
       maxLv: L >= 3 ? 2 : 1, specs: L >= 5,
+      bounty: 1 / (1 + .12 * (L - 1)), // nos níveis avançados cada animal vale menos ossos
+      hpMul: 1 + .04 * (L - 1), // e é mais resistente
       start: 200 + 50 * (L - 1),
-      boss: n => n === LEVEL_WAVES[L - 1] && (L % 5 === 0 || L >= 11) ? (L >= 14 ? 2 : 1) : 0
+      boss: n => n === LEVEL_WAVES[L - 1] && (L % 5 === 0 || L >= 11) ? (L >= 15 ? 2 : 1) : 0
     };
   }
   function mergeRules(list) {
@@ -202,7 +206,7 @@
     const m = t => rules.enemyMult[t] || 1;
     const ok = t => cfg.enemies.includes(t);
     // nos níveis da aventura as primeiras ondas são mais leves e vão crescendo
-    const ramp = cfg.off ? Math.min(1, .45 + .55 * (n - 1) / Math.max(1, cfg.waves - 2)) : 1;
+    const ramp = cfg.off ? Math.min(1, .7 + .3 * (n - 1) / Math.max(1, cfg.waves - 2)) : 1;
     const pack = (type, count) => {
       if (!ok(type)) return;
       count = Math.round(count * m(type) * (type === 'lobo' ? Math.max(ramp, .7) : ramp));
@@ -219,11 +223,11 @@
     if (k >= 5) pack('tigre', Math.floor((k - 2) / 3) + (k >= 12 ? 1 : 0));
     if (k >= 6) pack('corvo', 3 + Math.floor(k / 2));
     if (k >= 7) pack('urso', Math.floor((k - 3) / 4));
-    if (k >= 9) pack('rinoceronte', Math.floor((k - 5) / 4));
+    if (k >= 9) pack('rinoceronte', Math.floor((k - 5) / 5));
     for (let i = groups.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [groups[i], groups[j]] = [groups[j], groups[i]]; }
     const boss = rules.bossWave[n] != null ? rules.bossWave[n] : cfg.boss(n);
     if (boss) groups.push({ type: 'mamute', count: boss });
-    const kh = n + cfg.off * .8, sc = 1 + 0.1 * (kh - 1) + 0.01 * (kh - 1) * (kh - 1);
+    const kh = n + cfg.off * 1.25, sc = (1 + 0.1 * (kh - 1) + 0.01 * (kh - 1) * (kh - 1)) * (cfg.hpMul || 1);
     const spawns = []; const preview = {};
     let t = 0;
     for (const g of groups) {
@@ -302,9 +306,34 @@
       if (f.d[ENTRY] === Infinity) { grid[i] = null; continue; }
       placed++;
     }
-    for (let n = 1; n <= g.total; n++) g.waves.push(makeWave(n, RW, cfg));
+    const RW2 = cfg.level ? rng(hashStr('ondas-' + cfg.level)) : RW; // ondas próprias de cada nível
+    for (let n = 1; n <= g.total; n++) g.waves.push(makeWave(n, RW2, cfg));
     g.fields = computeFields(grid);
+    if (cfg.carry) loadCarry(g, cfg.carry);
     return g;
+  }
+
+  /* ---------- passar de nível sem recomeçar o cenário ---------- */
+  // guarda as defesas e os ossos para o nível seguinte
+  function makeCarry(g) {
+    return {
+      bones: g.bones,
+      towers: g.towers.map(t => ({ type: t.type, c: t.c, r: t.r, lv: t.lv, spec: t.spec, target: t.target, invested: t.invested }))
+    };
+  }
+  function levelBonus(L) { return 60 + 15 * L; }
+  function loadCarry(g, carry) {
+    for (const o of carry.towers || []) {
+      const i = o.r * COLS + o.c, d = TOWERS[o.type];
+      if (!d || g.grid[i] || g.traps[i] || i === ENTRY || i === EXIT) continue;
+      const t = { id: g.nextId++, type: o.type, c: o.c, r: o.r, lv: Math.min(o.lv || 0, d.lv.length - 1), spec: o.spec || null, cd: 0,
+        invested: o.invested || d.cost, phase: 0, target: o.target || 'primeiro', buff: 0, rateBuff: 0, aim: 0 };
+      if (d.kind === 'trap') g.traps[i] = t; else g.grid[i] = t;
+      g.towers.push(t);
+      if (computeFields(g.grid).d[ENTRY] === Infinity) { g.grid[i] = null; g.towers.pop(); } // nunca fechar o caminho
+    }
+    g.bones = (carry.bones || 0) + levelBonus(g.cfg.level || 1);
+    g.fields = computeFields(g.grid);
   }
 
   function costOf(g, type) { return Math.round(TOWERS[type].cost * (g.rules.costMult[type] || 1)); }
@@ -314,7 +343,7 @@
     if (g.cfg.types && !g.cfg.types.includes(type)) return 'Abre no nível ' + TOWERS[type].unlock;
     if (r.noTypes.includes(type)) return 'Não é permitido neste desafio';
     if (r.onlyTypes && !r.onlyTypes.includes(type)) return 'Não é permitido neste desafio';
-    if (type !== 'estacas' && towerCount(g) >= r.maxTowers) return 'Limite de ' + r.maxTowers + ' defesas';
+    if (type !== 'estacas' && towerCount(g) >= r.maxTowers) return 'Máximo de ' + r.maxTowers + ' defesas' + (g.cfg.level ? ' neste nível' : '');
     return null;
   }
 
@@ -498,7 +527,7 @@
     e.hp -= dmg; e.hit = .12;
     if (e.hp <= 0) {
       const E = ENEMIES[e.type];
-      const b = Math.round(E.bones * g.rules.boneMult);
+      const b = Math.max(1, Math.round(E.bones * g.rules.boneMult * (g.cfg.bounty || 1)));
       g.bones += b; g.kills++; g.score += E.bones * 10;
       g.events.push({ t: 'kill', type: e.type, x: e.x, y: e.y, bones: b });
     }
@@ -570,7 +599,7 @@
       if (e.burn > 0) { e.burn -= dt; damage(g, e, e.burnDps * dt, false); if (e.burn <= 0) e.burnDps = 0; }
       if (e.stun > 0) { e.stun -= dt; continue; }
       e.charging = ENEMIES[e.type].charge && e.hp < e.maxhp / 2;
-      let step = e.spd * g.rules.enemySpeed * (e.charging ? 1.9 : 1 - e.slow) * dt;
+      let step = e.spd * g.rules.enemySpeed * (e.charging ? 1.6 : 1 - e.slow) * dt;
       if (e.fly) {
         const dx = e.tx - e.x, dy = e.ty - e.y, L = Math.hypot(dx, dy);
         if (L <= step) { e.x = e.tx; e.y = e.ty; e.arrived = true; }
@@ -735,7 +764,7 @@
     for (const aw of g.active) {
       if (aw.idx >= aw.w.spawns.length && !g.enemies.some(e => e.wave === aw.n)) {
         aw.done = true;
-        const bonus = Math.round((30 + 5 * aw.n) * g.rules.boneMult);
+        const bonus = Math.round((30 + 5 * aw.n) * g.rules.boneMult * (g.cfg.bounty || 1));
         const interest = Math.min(25, Math.floor(g.bones * .05));
         // onda perfeita: nenhum pedaço de carne roubado; em série vale mais
         let perfect = 0;
@@ -807,7 +836,7 @@
   }
 
   root.UgoCore = {
-    COLS, ROWS, N, ENTRY, EXIT, TOTAL_WAVES, LIVES, LEVELS, LEVEL_NAMES, levelConfig, levelUnlocks, lockedNext, TOWERS, TOWER_ORDER, ENEMIES, ENEMY_ORDER, CHALLENGES, DAILY_RULES,
+    COLS, ROWS, N, ENTRY, EXIT, TOTAL_WAVES, LIVES, LEVELS, LEVEL_NAMES, levelConfig, levelUnlocks, maxTowersAt, towerCount, lockedNext, makeCarry, levelBonus, TOWERS, TOWER_ORDER, ENEMIES, ENEMY_ORDER, CHALLENGES, DAILY_RULES,
     rng, hashStr, dayKey, dayNumber, dailyConfig, challengeConfig, freeConfig, newGame, canPlace, place, upgrade, upgradeCost,
     specialize, sell, sellValue, stats, costOf, allowed, startWave, canCallNext, update, grito, currentPath, pathLength, previewPath, remainingCount, resultSquares, applyBuffs, computeFields
   };

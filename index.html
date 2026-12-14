@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Caverna do Ugo</title>
-<meta name="claude:search" content="Caverna do Ugo é um jogo de defesa de torres pré-histórico: os animais selvagens atacam a caverna e tu constróis caçadores, fogueiras, arqueiras e estacas para os travar. Os animais contornam as defesas, por isso a posição e os upgrades decidem tudo. Tem desafio do dia, desafios especiais e resultados para partilhar.">
-<meta name="description" content="Os animais selvagens querem a comida da caverna. Constrói o labirinto, melhora as defesas e aguenta 20 ondas. Desafio novo todos os dias.">
+<title>Irmãos Labregos</title>
+<meta name="claude:search" content="Irmãos Labregos é um jogo de defesa de torres pré-histórico: os animais selvagens atacam a caverna de dois irmãos e tu constróis caçadores, fogueiras, arqueiras e estacas para os travar. Os animais contornam as defesas, por isso a posição e os upgrades decidem tudo. Tem desafio do dia, desafios especiais e resultados para partilhar.">
+<meta name="description" content="Os Irmãos Labregos defendem a caverna dos animais selvagens. Constrói o labirinto, melhora as defesas e passa os 15 níveis da aventura. Desafio novo todos os dias.">
 <meta name="theme-color" content="#2b211c">
-<meta property="og:title" content="Caverna do Ugo">
-<meta property="og:description" content="Os animais selvagens querem a comida da caverna. Consegues aguentar 20 ondas?">
+<meta property="og:title" content="Irmãos Labregos">
+<meta property="og:description" content="Os Irmãos Labregos contra os animais selvagens. Consegues passar os 15 níveis?">
 <meta property="og:image" content="assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
@@ -20,9 +20,9 @@
   <!-- ============ MENU ============ -->
   <section id="menu" class="ecra ativo">
     <div class="vista" id="v-aventura">
-      <header class="topo"><h1>Aventura</h1><span class="chip-seq"><svg viewBox="0 0 40 40"><use href="#estrela"/></svg><span id="av-estrelas">0</span></span></header>
+      <header class="topo"><h1>Irmãos Labregos</h1><span class="chip-seq"><svg viewBox="0 0 40 40"><use href="#estrela"/></svg><span id="av-estrelas">0</span></span></header>
       <article class="nivel-atual" id="av-atual">
-        <div class="ilus"><svg viewBox="0 0 100 100" overflow="visible"><use href="#ugo"/></svg><svg viewBox="0 0 100 100" overflow="visible" id="av-bicho"><use href="#lobo"/></svg></div>
+        <div class="ilus"><svg viewBox="0 0 100 100" overflow="visible"><use href="#ugo"/></svg><svg viewBox="0 0 100 100" overflow="visible" class="irmao"><use href="#irmao"/></svg><svg viewBox="0 0 100 100" overflow="visible" id="av-bicho"><use href="#lobo"/></svg></div>
         <div class="corpo">
           <span class="etiqueta" id="av-num">Nível 1</span>
           <h2 id="av-titulo">O primeiro lobo</h2>
@@ -62,8 +62,8 @@
     </div>
 
     <div class="vista" id="v-jogar" hidden>
-      <header class="topo"><h1>Caverna do Ugo</h1></header>
-      <div class="heroi-capa"><svg viewBox="0 0 100 100" overflow="visible"><use href="#ugo"/></svg></div>
+      <header class="topo"><h1>Irmãos Labregos</h1></header>
+      <div class="heroi-capa"><svg viewBox="0 0 100 100" overflow="visible"><use href="#ugo"/></svg><svg viewBox="0 0 100 100" overflow="visible"><use href="#irmao"/></svg></div>
       <p class="intro">Os animais selvagens querem a comida da caverna. Constrói defesas onde quiseres: eles contornam tudo o que pões no caminho.</p>
       <button class="btn fogo grande" id="b-livre">Jogo livre</button>
       <ul class="dicas">
@@ -96,7 +96,8 @@
     <header class="hud">
       <span class="v"><svg viewBox="0 0 100 100"><use href="#osso"/></svg><b id="h-ossos">0</b></span>
       <span class="v vidas" id="h-vidas" aria-label="Vidas"></span>
-      <span class="v onda">Onda <b id="h-onda">0</b><i id="h-total">/15</i></span>
+      <span class="v defs" id="h-defs" title="Defesas colocadas / máximo" hidden><svg viewBox="0 0 40 40"><use href="#torre"/></svg><b id="h-ndefs">0</b><i id="h-maxdefs">/6</i></span>
+      <span class="v onda"><span class="pal">Onda </span> <b id="h-onda">0</b><i id="h-total">/15</i></span>
       <button class="redondo amarelo" id="b-vel" aria-label="Velocidade">1×</button>
       <button class="redondo" id="b-pausa" aria-label="Pausa"><svg viewBox="0 0 20 20"><path d="M6 4v12M14 4v12" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button>
     </header>

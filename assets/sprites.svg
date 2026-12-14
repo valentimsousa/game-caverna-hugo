@@ -48,6 +48,37 @@
       <path d="M39 22Q43 17 48 16" fill="none" stroke="#6b4a36" stroke-width="2"/>
     </g>
   </symbol>
+  <symbol id="irmao" viewBox="0 0 100 100" overflow="visible">
+    <g transform="translate(100 0) scale(-1 1)"><g stroke="#2a1a12" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+      <ellipse cx="54" cy="90" rx="30" ry="6" fill="#000" opacity=".18" stroke="none"/>
+      <path d="M43 72V86M57 72V86" stroke-width="10"/>
+      <path d="M43 72V86M57 72V86" stroke="#e0a878" stroke-width="6"/>
+      <ellipse cx="41" cy="88" rx="6.5" ry="3.2" fill="#e0a878"/><ellipse cx="59" cy="88" rx="6.5" ry="3.2" fill="#e0a878"/>
+      <path d="M33 74C32 58 37 46 50 45C63 46 68 58 67 74Z" fill="#e0a878"/>
+      <path d="M33 74C32 64 34 58 37 55L60 46C65 51 68 60 67 74L61 79L56 74L50 80L44 74L38 79Z" fill="#c9a063"/>
+      <path d="M60 46C65 51 68 60 67 74L61 79L58 76C61 66 61 55 57 47.5Z" fill="#9a7440" stroke="none"/>
+      <g fill="#7a5228" stroke="none"><circle cx="43" cy="61" r="2.6"/><circle cx="52" cy="57" r="2.2"/><circle cx="55" cy="68" r="2.6"/><circle cx="45" cy="71" r="2"/></g>
+      <path d="M37 52C32 58 30 66 32 72" fill="none" stroke-width="10"/>
+      <path d="M37 52C32 58 30 66 32 72" fill="none" stroke="#e0a878" stroke-width="6"/>
+      <circle cx="32.5" cy="73" r="5" fill="#e0a878"/>
+      <path d="M70 22C66 14 72 5 81 6C91 6 95 15 90 23C86 28 78 29 72 26Z" fill="#9a9488"/><path d="M74 12L80 9M84 14L88 18" stroke="#6e6a60" stroke-width="2"/>
+      <path d="M78 27L64 50" stroke-width="9"/>
+      <path d="M78 27L64 50" stroke="#9a6a3a" stroke-width="5"/>
+      
+      
+      <path d="M62 50C67 46 68 40 66 36" fill="none" stroke-width="10"/>
+      <path d="M62 50C67 46 68 40 66 36" fill="none" stroke="#e0a878" stroke-width="6"/>
+      <circle cx="67" cy="38" r="5" fill="#e0a878"/>
+      <path d="M36 30C35 16 42 11 50 11C59 11 66 16 65 30C65 40 59 46 50 46C41 46 36 40 36 30Z" fill="#e0a878"/>
+      <path d="M38 36C38 46 44 50 50 50C56 50 62 46 62 36C60 41 56 43 50 43C44 43 40 41 38 36Z" fill="#b4541e"/>
+      <path d="M35 27C33 18 36 11 42 9C41 5 46 3 49 6C52 2 58 3 58 8C63 7 67 12 66 18C67 22 66 25 65 27C62 21 58 19 50 19C42 19 38 21 35 27Z" fill="#b4541e"/>
+      <path d="M36 22Q50 16 65 22L65 26Q50 21 36 26Z" fill="#2f8a7a" stroke-width="1.6"/><path d="M40 27.5Q50 23 60 27.5L59 30Q50 27 41 30Z" fill="#b4541e" stroke-width="1.6"/>
+      <circle cx="45" cy="31" r="1.7" fill="#2a1a12" stroke="none"/><circle cx="55" cy="31" r="1.7" fill="#2a1a12" stroke="none"/>
+      <ellipse cx="50" cy="36" rx="4.5" ry="3.6" fill="#d08e60"/>
+      <path d="M44 41Q50 46 56 41Q50 43 44 41Z" fill="#fff" stroke-width="1.8"/>
+      <path d="M39 22Q43 17 48 16" fill="none" stroke="#6b4a36" stroke-width="2"/>
+    </g></g>
+  </symbol>
 
   <!-- ===== DEFESAS ===== -->
   <symbol id="cacador" viewBox="0 0 100 100" overflow="visible">

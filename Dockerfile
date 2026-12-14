@@ -1,4 +1,4 @@
-# Caverna do Ugo — servidor estático com nginx
+# Irmãos Labregos — servidor estático com nginx
 FROM nginx:1.27-alpine
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY index.html /usr/share/nginx/html/
