@@ -113,7 +113,7 @@ svg{display:block}
   background:conic-gradient(var(--fogo) var(--p,100%),#7a6a50 0);padding:5px;font-family:var(--titulo);font-size:14px;color:var(--tinta)}
 #b-grito span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:var(--fogo);border:2px solid var(--tinta)}
 #b-grito:disabled span{background:#c9b48c}
-#aviso{position:absolute;left:50%;top:12px;transform:translate(-50%,-8px);opacity:0;transition:.2s;pointer-events:none;
+#aviso{position:absolute;left:50%;top:34%;transform:translate(-50%,-8px);opacity:0;transition:.2s;pointer-events:none;
   background:var(--gruta);color:var(--osso);border:2px solid var(--tinta);border-radius:14px;padding:8px 14px;font-weight:800;font-size:14px;max-width:calc(100% - 32px);text-align:center}
 #aviso.on{opacity:1;transform:translate(-50%,0)}
 
@@ -240,3 +240,4 @@ svg{display:block}
 @media (max-width:380px){.hud{gap:6px;padding-left:8px;padding-right:8px}.hud .v{font-size:19px}.hud .v svg{width:24px;height:24px}.hud .vidas svg{width:22px;height:22px}.hud .onda .pal{display:none}.hud .defs svg{width:20px;height:20px}}
 .veu .caixa{max-height:100%;overflow-y:auto;overscroll-behavior:contain}
 @media (max-height:640px){.novidade{grid-template-columns:40px 1fr;padding:4px 8px 4px 4px}.novidade svg{width:40px;height:40px}.novidade small{font-size:12px}}
+#d-nivel #b-n-jogar{position:sticky;bottom:0;box-shadow:0 -10px 16px rgba(30,20,16,.6)}

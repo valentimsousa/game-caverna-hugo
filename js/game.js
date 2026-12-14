@@ -222,6 +222,7 @@
       + `Podes ter até ${g.rules.maxTowers} defesas. ${cfg.waves} ondas; se 3 animais chegarem à caverna, recomeças o nível.`;
     $('#d-nivel').hidden = false; paused = true;
     $('#b-n-jogar').onclick = () => { $('#d-nivel').hidden = true; paused = false; };
+    $('#d-nivel').onclick = ev => { if (ev.target === $('#d-nivel')) $('#b-n-jogar').click(); }; // tocar fora também começa
   }
   function toMenu() {
     g = null;

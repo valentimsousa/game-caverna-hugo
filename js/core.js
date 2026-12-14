@@ -488,7 +488,7 @@
     const E = ENEMIES[s.type];
     const hp = E.hp * s.hpMul;
     const e = { id: g.nextId++, type: s.type, hp, maxhp: hp, spd: E.spd, armor: E.armor, fly: !!E.fly, wave: aw.n,
-      x: 4, y: -1, tc: 4, tr: 0, jump: E.jump ? 1 : 0, slow: 0, stun: 0, burn: 0, burnDps: 0, dir: 1, dist: 99, hit: 0 };
+      x: 4, y: -.5, tc: 4, tr: 0, jump: E.jump ? 1 : 0, slow: 0, stun: 0, burn: 0, burnDps: 0, dir: 1, dist: 99, hit: 0 };
     if (e.fly) { e.x = .5 + s.x * 7; e.y = -1; e.tx = 4; e.ty = 13.1; }
     g.enemies.push(e);
   }
