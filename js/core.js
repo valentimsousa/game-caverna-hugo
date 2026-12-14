@@ -1,4 +1,4 @@
-/* Idade da Pedra — lógica do jogo (sem DOM; corre também em Node para testes) */
+/* Labregos — lógica do jogo (sem DOM; corre também em Node para testes) */
 (function (root) {
   'use strict';
 
@@ -208,11 +208,11 @@
     { id: 'kill_lobo', d: 'Derrota {x} lobos', x: [60, 100, 160] },
     { id: 'kill_javali', d: 'Derrota {x} javalis', x: [12, 25, 40] },
     { id: 'kill_hiena', d: 'Derrota {x} hienas', x: [15, 30, 50] },
-    { id: 'onda', d: 'Chega à onda {x} no modo infinito', x: [10, 15, 20], max: true },
+    { id: 'onda', d: 'Chega ao ataque {x} no modo infinito', x: [10, 15, 20], max: true },
     { id: 'nivel', d: 'Chega ao nível {x} no modo infinito', x: [3, 4, 5], max: true },
     { id: 'reparar', d: 'Repara {x} defesas', x: [6, 12, 20] },
     { id: 'melhorar', d: 'Melhora defesas {x} vezes', x: [6, 12, 20] },
-    { id: 'perfeitas', d: 'Faz {x} ondas perfeitas', x: [5, 10, 15] },
+    { id: 'perfeitas', d: 'Faz {x} ataques perfeitos', x: [5, 10, 15] },
     { id: 'grito', d: 'Usa o Grito {x} vezes', x: [4, 8, 12] },
     { id: 'build_fogueira', d: 'Constrói {x} fogueiras', x: [4, 7, 10] },
     { id: 'build_estacas', d: 'Põe {x} estacas', x: [20, 35, 50] },
@@ -260,7 +260,7 @@
   /* ---------- desafios ---------- */
   const CHALLENGES = [
     { id: 'semfogo', n: 'Sem fogo', d: 'Vence sem fogueiras', icon: 'fogueira', rules: { noTypes: ['fogueira'] } },
-    { id: 'manada', n: 'A manada', d: '3 mamutes na onda 10', icon: 'mamute', rules: { bossWave: { 10: 3 } } },
+    { id: 'manada', n: 'A manada', d: '3 mamutes no ataque 10', icon: 'mamute', rules: { bossWave: { 10: 3 } } },
     { id: 'sougo', n: 'Só o herói', d: 'Só o teu herói e estacas', icon: 'ugo', rules: { onlyTypes: ['estacas'], ugoMult: 2.5, ugoRange: 4.5, ugoRate: 3, gritoCd: 10 } },
     { id: 'gelo', n: 'Era do gelo', d: 'Animais e defesas mais lentos', icon: 'urso', rules: { enemySpeed: .75, towerRate: .75 }, unlockDays: 3 }
   ];
@@ -327,7 +327,7 @@
     const perks = [];
     if (L === 3) perks.push('Nível 3 das defesas (torres!)');
     if (L === 5) perks.push('Especializações');
-    if (L === 3) perks.push('Ameaças especiais nas ondas');
+    if (L === 3) perks.push('Ameaças especiais nos ataques');
     return { towers, enemies, perks };
   }
   // com o passar dos níveis podes ter mais defensores (as estacas não contam)

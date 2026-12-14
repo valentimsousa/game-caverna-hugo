@@ -1,8 +1,8 @@
 {
-  "name": "idade-da-pedra",
+  "name": "labregos",
   "version": "1.0.0",
   "private": true,
-  "description": "Idade da Pedra: tower defense pré-histórico para o browser, sem dependências.",
+  "description": "Labregos: tower defense pré-histórico para o browser, sem dependências.",
   "scripts": {
     "start": "node server.js",
     "test": "node test/sim.js",

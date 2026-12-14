@@ -1,4 +1,4 @@
-// Idade da Pedra: servidor do jogo e do placar (sem dependências)
+// Labregos: servidor do jogo e do placar (sem dependências)
 //   node server.js            -> http://localhost:8080
 //   PORT=80 DATA_DIR=/data node server.js
 // Serve os ficheiros do jogo e guarda o top dos jogadores em DATA_DIR/placar.json.
@@ -97,4 +97,4 @@ http.createServer((req, res) => {
   if (new URL(req.url, 'http://x').pathname === '/api/placar') return api(req, res);
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
   estatico(req, res);
-}).listen(PORT, () => console.log('Idade da Pedra em http://localhost:' + PORT));
+}).listen(PORT, () => console.log('Labregos em http://localhost:' + PORT));

@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Idade da Pedra</title>
-<meta name="claude:search" content="Idade da Pedra é um jogo de defesa de torres pré-histórico: os animais selvagens atacam a caverna de dois irmãos e tu constróis caçadores, fogueiras, arqueiras e estacas para os travar. Os animais contornam as defesas, por isso a posição e os upgrades decidem tudo. Tem desafio do dia, desafios especiais e resultados para partilhar.">
-<meta name="description" content="Dois irmãos defendem a caverna dos animais selvagens. Constrói o labirinto, melhora as defesas e aguenta o máximo de ondas no modo infinito. Entra no top 10!">
+<title>Labregos</title>
+<meta name="claude:search" content="Labregos é um jogo de defesa de torres pré-histórico: os animais selvagens atacam a caverna de dois irmãos e tu constróis caçadores, fogueiras, arqueiras e estacas para os travar. Os animais contornam as defesas, por isso a posição e os upgrades decidem tudo. Tem desafio do dia, desafios especiais e resultados para partilhar.">
+<meta name="description" content="Dois irmãos defendem a caverna dos animais selvagens. Constrói o labirinto, melhora as defesas e aguenta o máximo de ataques no modo infinito. Entra no top 10!">
 <meta name="theme-color" content="#2b211c">
-<meta property="og:title" content="Idade da Pedra">
-<meta property="og:description" content="Dois irmãos contra os animais selvagens. Até que onda consegues chegar?">
+<meta property="og:title" content="Labregos">
+<meta property="og:description" content="Dois irmãos contra os animais selvagens. Até que ataque consegues chegar?">
 <meta property="og:image" content="assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="css/style.css?v=26">
+<link rel="stylesheet" href="css/style.css?v=28">
 </head>
 <body>
 <div id="app">
@@ -22,7 +22,7 @@
   <!-- ============ MENU ============ -->
   <section id="menu" class="ecra ativo">
     <div class="vista" id="v-infinito">
-      <header class="topo"><h1>Idade da Pedra</h1></header>
+      <header class="topo"><h1>Labregos</h1></header>
       <article class="nivel-atual" id="inf-cartao">
         <div class="ilus"><svg viewBox="0 0 100 100" overflow="visible" id="inf-heroi"><use href="#ugo"/></svg><svg viewBox="0 0 100 100" overflow="visible" id="av-bicho"><use href="#mamute"/></svg></div>
         <div class="desafio" id="desafio" hidden></div>
@@ -41,7 +41,7 @@
       <ul class="missoes" id="missoes"></ul>
       <h3 class="sub">Top 10 <small id="top-fonte"></small></h3>
       <ol class="top10" id="top10"><li class="vazio">A carregar…</li></ol>
-      <p class="nota">As ondas nunca acabam. A cada 4 ondas sobes de nível sem parar o jogo: abrem defesas novas, podes ter mais defesas, recuperas uma vida e os animais ficam mais fortes. Se 3 animais chegarem à caverna, acaba.</p>
+      <p class="nota">Os ataques nunca acabam. A cada 4 ataques sobes de nível sem parar o jogo: abrem defesas novas, podes ter mais defesas, recuperas uma vida e os animais ficam mais fortes. Se 3 animais chegarem à caverna, acaba.</p>
     </div>
 
     <div class="vista" id="v-desafios" hidden>
@@ -71,7 +71,7 @@
     </div>
 
     <div class="vista" id="v-jogar" hidden>
-      <header class="topo"><h1>Idade da Pedra</h1></header>
+      <header class="topo"><h1>Labregos</h1></header>
       <div class="heroi-capa"><svg viewBox="0 0 100 100" overflow="visible"><use href="#ugo"/></svg><svg viewBox="0 0 100 100" overflow="visible" style="transform:scaleX(-1)"><use href="#alice"/></svg></div>
       <p class="intro">Os animais selvagens querem a comida da caverna. Constrói defesas onde quiseres: eles contornam tudo o que pões no caminho.</p>
       <button class="btn fogo grande" id="b-livre">Jogo livre</button>
@@ -80,9 +80,9 @@
         <li><b>Xamã.</b> Dá +25% às defesas encostadas a ele. Põe-no no meio.</li>
         <li><b>Abutres e corvos</b> voam a direito à caverna. Só a Arqueira, a Redeira e o teu herói lhes acertam.</li>
         <li><b>Fosso.</b> Põe-no em cima do caminho: não bloqueia, mas prende quem lá cai.</li>
-        <li><b>Ameaças especiais.</b> A partir do nível 3, algumas ondas trazem Couraça, Pressa, Gigantes, Manada ou Céu escuro. Aparecem na barra da próxima onda: toca para saberes que defesas usar.</li>
+        <li><b>Ameaças especiais.</b> A partir do nível 3, alguns ataques trazem Couraça, Pressa, Gigantes, Manada ou Céu escuro. Aparecem na barra do próximo ataque: toca para saberes que defesas usar.</li>
         <li><b>Grito.</b> Toca no botão para atordoar os animais perto da caverna.</li>
-        <li><b>Juros.</b> No fim de cada onda ganhas 5% dos ossos que guardaste.</li>
+        <li><b>Juros.</b> No fim de cada ataque ganhas 5% dos ossos que guardaste.</li>
       </ul>
       <button class="btn contorno claro" id="b-som">Som: ligado</button>
       <button class="btn fogo" id="b-instalar" hidden>Instalar no telemóvel</button>
@@ -108,13 +108,13 @@
       <span class="v"><svg viewBox="0 0 100 100"><use href="#osso"/></svg><b id="h-ossos">0</b></span>
       <span class="v vidas" id="h-vidas" aria-label="Vidas"></span>
       <span class="v defs" id="h-defs" title="Defesas colocadas / máximo" hidden><svg viewBox="0 0 40 40"><use href="#torre"/></svg><b id="h-ndefs">0</b><i id="h-maxdefs">/6</i></span>
-      <span class="v onda"><span class="pal">Onda </span> <b id="h-onda">0</b><i id="h-total">/15</i></span>
+      <span class="v onda"><span class="pal">Ataque </span> <b id="h-onda">0</b><i id="h-total">/15</i></span>
       <button class="redondo amarelo" id="b-vel" aria-label="Velocidade">1×</button>
       <button class="redondo" id="b-pausa" aria-label="Pausa"><svg viewBox="0 0 20 20"><path d="M6 4v12M14 4v12" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button>
     </header>
     <div class="prox">
       <div class="prox-info">
-        <span class="rot">Próxima</span>
+        <span class="rot">Próximo</span>
         <span id="prox-lista"></span>
         <div id="aviso" role="status" aria-live="polite"></div>
       </div>
@@ -170,7 +170,7 @@
       <div class="numeros" id="f-numeros"></div>
       <p class="ganhos" id="f-dentes"></p>
       <p class="amigo" id="f-amigo" hidden></p>
-      <small class="rot-ondas" id="f-rot-ondas">As tuas ondas</small>
+      <small class="rot-ondas" id="f-rot-ondas">Os teus ataques</small>
       <div class="ondas" id="f-ondas"></div>
       <p id="f-recorde"></p>
       <ol class="top10 mini" id="f-top" hidden></ol>
@@ -226,9 +226,9 @@
     d.textContent = 'Erro: ' + (e.message || e) + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '');
   });
 </script>
-<script src="js/sprites.js?v=26"></script>
-<script src="js/core.js?v=26"></script>
-<script src="js/game.js?v=26"></script>
+<script src="js/sprites.js?v=28"></script>
+<script src="js/core.js?v=28"></script>
+<script src="js/game.js?v=28"></script>
 <div id="aviso-menu" role="status" aria-live="polite"></div>
 </body>
 </html>

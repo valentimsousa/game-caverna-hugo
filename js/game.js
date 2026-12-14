@@ -1,4 +1,4 @@
-/* Idade da Pedra — interface, desenho e ciclo do jogo */
+/* Labregos — interface, desenho e ciclo do jogo */
 (function () {
   'use strict';
   const U = window.UgoCore;
@@ -207,7 +207,7 @@
     const fonte = () => modo === 'servidor' ? 'de todos os jogadores' : modo === 'db' ? 'de quem joga aqui' : 'neste dispositivo';
     return { top, enviar, fonte, pronto, mesmo };
   })();
-  const topHtml = (l, eu) => l.length ? l.map(x => `<li class="${Placar.mesmo(x.nome, eu) ? 'eu' : ''}">${icon(HERO_SPR[x.heroi])}<span class="n">${esc(x.nome)}<small>Onda ${x.onda} · Nível ${x.nivel}</small></span><b class="p">${fmt(x.pontos)}</b></li>`).join('')
+  const topHtml = (l, eu) => l.length ? l.map(x => `<li class="${Placar.mesmo(x.nome, eu) ? 'eu' : ''}">${icon(HERO_SPR[x.heroi])}<span class="n">${esc(x.nome)}<small>Ataque ${x.onda} · Nível ${x.nivel}</small></span><b class="p">${fmt(x.pontos)}</b></li>`).join('')
     : '<li class="vazio">Ainda ninguém jogou. Sê o primeiro!</li>';
 
   /* ---------- modo infinito: nome e top 10 ---------- */
@@ -287,7 +287,7 @@
     const inp = $('#i-nome');
     if (document.activeElement !== inp) inp.value = save.nome || '';
     const b = save.best.infinito;
-    $('#inf-meu').textContent = b ? `O teu recorde: ${fmt(b.score)} pontos (onda ${b.onda || '?'})` : '';
+    $('#inf-meu').textContent = b ? `O teu recorde: ${fmt(b.score)} pontos (ataque ${b.onda || '?'})` : '';
     Placar.top().then(l => { $('#top10').innerHTML = topHtml(l, save.nome); $('#top-fonte').textContent = Placar.fonte(); });
   }
   $('#f-nome').addEventListener('submit', ev => {
@@ -344,7 +344,7 @@
   $('#b-dia').onclick = () => start(U.dailyConfig(todayKey()));
   $('#b-dia-partilhar').onclick = () => {
     const d = U.dailyConfig(todayKey()), b = save.best[d.code];
-    const txt = `Idade da Pedra · Desafio do dia #${d.num}: ${d.title}\n` + (b ? `Fiz ${fmt(b.score)} pontos. Consegues fazer melhor?` : 'Consegues aguentar as 15 ondas?') + linkFor(d.code + (b ? '-p' + b.score : ''));
+    const txt = `Labregos · Desafio do dia #${d.num}: ${d.title}\n` + (b ? `Fiz ${fmt(b.score)} pontos. Consegues fazer melhor?` : 'Consegues aguentar os 15 ataques?') + linkFor(d.code + (b ? '-p' + b.score : ''));
     shareText(txt);
   };
   $('#b-livre').onclick = () => start(U.freeConfig((Math.random() * 4294967295) >>> 0));
@@ -397,13 +397,13 @@
   const codigoDesafio = () => `i-${g.cfg.seed}-p${g.score}-o${g.wave}-n${slugNome(save.nome)}`;
   function textoDesafio() {
     const H = U.HEROIS[g.heroi].n;
-    return `⚔️ Desafio na Idade da Pedra!\n${save.nome || 'Um caçador'} chegou à onda ${g.wave} com ${fmt(g.score)} pontos a jogar com ${g.heroi === 'alice' ? 'a' : 'o'} ${H}. Mesmo mapa, mesmas ondas: consegues bater?` + linkFor(codigoDesafio());
+    return `⚔️ Desafio nos Labregos!\n${save.nome || 'Um caçador'} chegou ao ataque ${g.wave} com ${fmt(g.score)} pontos a jogar com ${g.heroi === 'alice' ? 'a' : 'o'} ${H}. Mesmo mapa, mesmos ataques: consegues bater?` + linkFor(codigoDesafio());
   }
   function renderDesafio() {
     const d = desafio, el = $('#desafio');
     el.hidden = !d;
     if (!d) return;
-    el.innerHTML = `<span class="esp">⚔️</span><b>Desafio de ${esc(d.nome)}</b><button type="button" id="b-desafio-x" aria-label="Recusar desafio">×</button><small>Bate os ${fmt(d.score)} pontos (onda ${d.wave}) no mesmo mapa e com as mesmas ondas.</small>`;
+    el.innerHTML = `<span class="esp">⚔️</span><b>Desafio de ${esc(d.nome)}</b><button type="button" id="b-desafio-x" aria-label="Recusar desafio">×</button><small>Bate os ${fmt(d.score)} pontos (ataque ${d.wave}) no mesmo mapa e com os mesmos ataques.</small>`;
     $('#b-desafio-x').onclick = () => { desafio = null; renderDesafio(); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } };
   }
 
@@ -435,7 +435,7 @@
     $('#n-novo').innerHTML = nv.map(x => `<div class="novidade">${icon(x.id)}<div><b>${esc(x.n)}<span class="tag">${x.tag}</span></b><small>${esc(x.d)}</small></div></div>`).join('');
     const herdadas = cfg.carry ? cfg.carry.towers.length : 0;
     $('#n-texto').textContent = (herdadas ? `As tuas ${herdadas} defesas continuam no mesmo sítio e ganhas +${U.levelBonus(L)} ossos. ` : '')
-      + `Podes ter até ${g.rules.maxTowers} defesas. ${cfg.waves} ondas; se 3 animais chegarem à caverna, recomeças o nível.`;
+      + `Podes ter até ${g.rules.maxTowers} defesas. ${cfg.waves} ataques; se 3 animais chegarem à caverna, recomeças o nível.`;
     $('#d-nivel').hidden = false; paused = true;
     $('#b-n-jogar').onclick = () => { $('#d-nivel').hidden = true; paused = false; };
     $('#d-nivel').onclick = ev => { if (ev.target === $('#d-nivel')) $('#b-n-jogar').click(); }; // tocar fora também começa
@@ -609,7 +609,7 @@
     const b = $('#b-onda');
     b.style.setProperty('--p', autoT == null ? '0%' : (100 - autoT / PAUSA * 100) + '%');
     b.classList.toggle('conta', autoT != null);
-    if (g.state === 'build') { b.disabled = !nw; b.textContent = g.wave === 0 ? 'Começar' : autoT != null ? `Onda ${g.wave + 1} em ${Math.ceil(autoT)}s` : 'Onda ' + (g.wave + 1); }
+    if (g.state === 'build') { b.disabled = !nw; b.textContent = g.wave === 0 ? 'Começar' : autoT != null ? `Ataque ${g.wave + 1} em ${Math.ceil(autoT)}s` : 'Ataque ' + (g.wave + 1); }
     else if (U.canCallNext(g)) { b.disabled = false; b.textContent = 'Chamar já +15'; }
     else { b.disabled = true; b.textContent = 'Faltam ' + left; }
     refreshBar();
@@ -1322,16 +1322,16 @@
           if (!isFinite(g.total)) missao('onda', ev.n, true);
           const tr = g.waves[ev.n - 1] && g.waves[ev.n - 1].traco;
           if (tr) SFX.traco[tr](); else SFX.wave();
-          if (tr) toast(`Onda ${ev.n}: ${U.TRACOS[tr].n}! ${U.TRACOS[tr].curta}`, 4000, { kind: 'erro' });
-          else if (!g.events.some(e => e.t === 'level')) toast('Onda ' + ev.n + ' a caminho!', 1500, { kind: 'bom' });
+          if (tr) toast(`Ataque ${ev.n}: ${U.TRACOS[tr].n}! ${U.TRACOS[tr].curta}`, 4000, { kind: 'erro' });
+          else if (!g.events.some(e => e.t === 'level')) toast('Ataque ' + ev.n + ' a caminho!', 1500, { kind: 'bom' });
           const w = g.waves[ev.n - 1];
           if (w && w.spawns.some(s => s.wander) && !save.dicaErrante) { save.dicaErrante = true; persist(); later(tr ? 4200 : 1700, () => toast('Animais com ? andam ao calhas, saem do caminho e mordem as defesas!', 5000, { kind: 'erro' })); }
           hud = true; break;
         }
         case 'waveDone':
           if (ev.perfect) missao('perfeitas', 1); persist();
-          floats.push({ txt: 'Onda ' + ev.n + ' +' + ev.bonus, x: 4, y: 6, t: 0, life: 1.6, col: '#ffb02e' });
-          if (ev.perfect) { floats.push({ txt: (ev.streak > 1 ? 'Perfeita ×' + ev.streak : 'Onda perfeita!') + ' +' + ev.perfect, x: 4, y: 7, t: 0, life: 1.9, col: '#9be07a', big: true }); SFX.perfeita(); }
+          floats.push({ txt: 'Ataque ' + ev.n + ' +' + ev.bonus, x: 4, y: 6, t: 0, life: 1.6, col: '#ffb02e' });
+          if (ev.perfect) { floats.push({ txt: (ev.streak > 1 ? 'Perfeito ×' + ev.streak : 'Ataque perfeito!') + ' +' + ev.perfect, x: 4, y: 7, t: 0, life: 1.9, col: '#9be07a', big: true }); SFX.perfeita(); }
           hud = true; break;
         case 'bonus': hud = true; break;
         case 'smash': floats.push({ txt: 'Crac!', x: ev.x, y: ev.y, t: 0, life: .8, col: '#f3e9d6' }); if (sel && !g.towers.includes(sel)) { sel = null; closeSheet(); } break;
@@ -1405,9 +1405,9 @@
     $('#f-dentes').innerHTML = `<span>${DENTE} +${dentes} dentes de mamute</span>` + (podeMelhorar() ? '<small>Já podes comprar uma melhoria no menu!</small>' : '');
     $('#f-modo').textContent = label;
     $('#f-estrelas').innerHTML = starsDark(g.stars);
-    $('#f-titulo').textContent = g.won ? (lvl ? 'Nível ' + cfg.level + ' completo!' : 'A caverna resistiu!') : 'Passaram 3 animais na onda ' + g.wave;
-    $('#f-numeros').innerHTML = `<div><b>${g.won ? g.total : Math.max(0, g.wave - 1)}/${g.total}</b><span>ondas</span></div><div><b>${g.lives}/${g.maxLives}</b><span>vidas</span></div><div><b>${fmt(g.score)}</b><span>pontos</span></div>`;
-    $('#f-rot-ondas').textContent = 'As tuas ' + g.total + ' ondas';
+    $('#f-titulo').textContent = g.won ? (lvl ? 'Nível ' + cfg.level + ' completo!' : 'A caverna resistiu!') : 'Passaram 3 animais no ataque ' + g.wave;
+    $('#f-numeros').innerHTML = `<div><b>${g.won ? g.total : Math.max(0, g.wave - 1)}/${g.total}</b><span>ataques</span></div><div><b>${g.lives}/${g.maxLives}</b><span>vidas</span></div><div><b>${fmt(g.score)}</b><span>pontos</span></div>`;
+    $('#f-rot-ondas').textContent = 'Os teus ' + g.total + ' ataques';
     const seguinte = lvl && g.won && cfg.level < U.LEVELS;
     $('#b-seguinte').hidden = !seguinte;
     $('#b-seguinte').onclick = () => start(U.levelConfig(cfg.level + 1));
@@ -1436,9 +1436,9 @@
     $('#f-top').hidden = !inf;
     $('#f-estrelas').hidden = inf;
     if (inf) {
-      $('#f-titulo').textContent = 'Chegaste à onda ' + g.wave + '!';
-      $('#f-numeros').innerHTML = `<div><b>${g.wave}</b><span>onda</span></div><div><b>${g.cfg.level}</b><span>nível</span></div><div><b>${fmt(g.score)}</b><span>pontos</span></div>`;
-      $('#f-rot-ondas').textContent = 'As tuas últimas ondas';
+      $('#f-titulo').textContent = 'Chegaste ao ataque ' + g.wave + '!';
+      $('#f-numeros').innerHTML = `<div><b>${g.wave}</b><span>ataque</span></div><div><b>${g.cfg.level}</b><span>nível</span></div><div><b>${fmt(g.score)}</b><span>pontos</span></div>`;
+      $('#f-rot-ondas').textContent = 'Os teus últimos ataques';
       $('#b-copiar').className = 'btn contorno'; $('#b-denovo').className = 'btn fogo'; $('#b-denovo').textContent = 'Jogar outra vez';
       $('#f-top').innerHTML = '<li class="vazio">A guardar no top 10…</li>';
       const eu = save.nome || 'Caçador', fim = g;
@@ -1461,8 +1461,8 @@
   }
   function resultText() {
     const sq = U.resultSquares(g).map(k => ({ g: '🟩', y: '🟨', r: '🟥', x: '⬛' }[k]));
-    return `Idade da Pedra · ${modeLabel(cfg)}${cfg.mode === 'dia' ? ': ' + cfg.title : ''}\n` +
-      `${g.won ? 'A caverna resistiu' : (cfg.mode === 'infinito' ? 'Cheguei à onda ' : 'Caí na onda ') + g.wave} · ${'❤️'.repeat(g.lives)}${'🖤'.repeat(g.maxLives - g.lives)} · ${fmt(g.score)} pts\n` +
+    return `Labregos · ${modeLabel(cfg)}${cfg.mode === 'dia' ? ': ' + cfg.title : ''}\n` +
+      `${g.won ? 'A caverna resistiu' : (cfg.mode === 'infinito' ? 'Cheguei ao ataque ' : 'Caí no ataque ') + g.wave} · ${'❤️'.repeat(g.lives)}${'🖤'.repeat(g.maxLives - g.lives)} · ${fmt(g.score)} pts\n` +
       sq.join('') + '\nConsegues fazer melhor?' + (cfg.mode === 'nivel' || cfg.mode === 'infinito' ? linkFor('') : linkFor(cfg.code + '-p' + g.score));
   }
   $('#b-desafiar').onclick = async () => {
@@ -1526,7 +1526,7 @@
     $('#i-modo').textContent = modeLabel(c);
     $('#i-titulo').textContent = c.title;
     $('#i-regras').innerHTML = c.ruleNames.map(n => `<span>${esc(n)}</span>`).join('');
-    $('#i-texto').textContent = friendTarget ? `Um amigo fez ${fmt(friendTarget.score)} pontos neste mapa. Consegues bater?` : 'Mesmo mapa e mesmas ondas para toda a gente.';
+    $('#i-texto').textContent = friendTarget ? `Um amigo fez ${fmt(friendTarget.score)} pontos neste mapa. Consegues bater?` : 'Mesmo mapa e mesmos ataques para toda a gente.';
     $('#d-intro').hidden = false;
     $('#b-i-jogar').onclick = () => start(c);
     $('#b-i-menu').onclick = () => { $('#d-intro').hidden = true; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } };
