@@ -17,7 +17,7 @@ Jogo de defesa de torres pré-histórico para o browser. Os animais selvagens qu
 - No fim de cada onda ganhas ossos de bónus mais 5% de juros sobre o que guardaste. **Onda perfeita** (nenhum animal passou) dá ossos extra, e várias seguidas valem cada vez mais.
 - Uma seta verde numa defesa quer dizer que já tens ossos para a melhorar. Os animais novos aparecem com **NOVO** na barra da próxima onda. Toca neles para veres uma dica.
 
-Teclado: `espaço` começa a onda, `1` a `8` escolhem a defesa, `G` faz o Grito e `Esc` cancela.
+Depois da primeira onda, as seguintes começam sozinhas após 8 segundos de pausa (o botão mostra a contagem; toca nele para não esperar). Teclado: `espaço` chama a onda, `1` a `8` escolhem a defesa, `G` faz o Grito e `Esc` cancela.
 
 | Animal | Aparece no nível (modo infinito) | O que faz |
 |---|---|---|

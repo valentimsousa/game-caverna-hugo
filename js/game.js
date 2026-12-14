@@ -281,6 +281,7 @@
       else { c.fresh = true; c.start += 110 * (c.level - 1); } // sem defesas herdadas: mais ossos para começar
     }
     c.heroi = save.heroi || 'hugo';
+    autoT = null;
     cfg = c; g = U.newGame(c); sel = null; buildType = null; floats = []; paused = false; speed = 1;
     $('#b-vel').textContent = '1×';
     document.querySelectorAll('.veu').forEach(v => v.hidden = true);
@@ -429,7 +430,7 @@
   function refreshHud(force) {
     if (!g) return;
     const left = g.state === 'wave' ? U.remainingCount(g) : 0;
-    const key = [g.bones, g.towers.length, g.lives, g.wave, g.state, U.canCallNext(g), g.over, Math.ceil(g.ugo.gritoCd), left].join('|');
+    const key = [autoT == null ? -1 : Math.ceil(autoT), g.bones, g.towers.length, g.lives, g.wave, g.state, U.canCallNext(g), g.over, Math.ceil(g.ugo.gritoCd), left].join('|');
     const p = g.ugo.gritoCd > 0 ? 100 - g.ugo.gritoCd / g.rules.gritoCd * 100 : 100;
     $('#b-grito').style.setProperty('--p', p + '%');
     $('#b-grito').disabled = g.ugo.gritoCd > 0;
@@ -455,13 +456,25 @@
       }
     }
     const b = $('#b-onda');
-    if (g.state === 'build') { b.disabled = !nw; b.textContent = g.wave === 0 ? 'Começar' : 'Onda ' + (g.wave + 1); }
+    b.style.setProperty('--p', autoT == null ? '0%' : (100 - autoT / PAUSA * 100) + '%');
+    b.classList.toggle('conta', autoT != null);
+    if (g.state === 'build') { b.disabled = !nw; b.textContent = g.wave === 0 ? 'Começar' : autoT != null ? `Onda ${g.wave + 1} em ${Math.ceil(autoT)}s` : 'Onda ' + (g.wave + 1); }
     else if (U.canCallNext(g)) { b.disabled = false; b.textContent = 'Chamar já +15'; }
     else { b.disabled = true; b.textContent = 'Faltam ' + left; }
     refreshBar();
     if (sel && !$('#ficha').hidden && force) openSheet(sel);
   }
+  // depois da 1.ª onda, as seguintes vêm sozinhas após uma pausa curta (toca no botão para não esperar)
+  const PAUSA = 8;
+  let autoT = null;
+  function autoOnda(dt) {
+    if (g.state !== 'build' || g.wave === 0 || !g.waves[g.wave]) { autoT = null; return; }
+    if (autoT == null) autoT = PAUSA;
+    autoT -= dt;
+    if (autoT <= 0) { autoT = null; $('#b-onda').click(); }
+  }
   $('#b-onda').onclick = () => {
+    autoT = null;
     if (g && U.startWave(g)) { const w = g.waves[g.wave - 1]; for (const k in w.preview) (g.seen || (g.seen = new Set())).add(k); refreshHud(true); }
   };
   $('#prox-lista').addEventListener('click', ev => { const b = ev.target.closest('.bicho'); if (b) toast(DICA[b.dataset.k], 5200, { icon: b.dataset.k }); });
@@ -1061,6 +1074,7 @@
         for (let i = 0; i < steps && !g.over; i++) U.update(g, dt / 2);
         handleEvents();
         if (g.over) { refreshHud(true); setTimeout(endGame, 700); }
+        else autoOnda(dt * speed);
       }
       for (const f of floats) f.t += dt;
       floats = floats.filter(f => f.t < f.life);

@@ -286,3 +286,5 @@ svg{display:block}
 .heroi.sel small{color:#4a2a10}
 .top10 li{grid-template-columns:30px 26px 1fr auto}
 .top10 li svg{width:26px;height:26px}
+/* contagem para a próxima onda: o botão vai enchendo */
+#b-onda.conta{background:linear-gradient(90deg,#7a5232 var(--p,0%),var(--gruta) var(--p,0%));min-width:132px}
