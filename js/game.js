@@ -414,7 +414,7 @@
     const chips = [];
     const chip = (label, cur, nx, fmtv) => chips.push(`<span>${label} <b>${fmtv(cur)}</b>${nx != null && fmtv(nx) !== fmtv(cur) ? `<em>→${fmtv(nx)}</em>` : ''}</span>`);
     const n1 = v => (Math.round(v * 10) / 10).toLocaleString('pt-PT');
-    if (t.type !== 'estacas') chips.push(`<span class="vida${t.broken ? ' partida' : U.hpFrac(t) < .5 ? ' ferida' : ''}">Vida <b>${Math.ceil(t.hp)}/${U.maxHpOf(t)}</b></span>`);
+    chips.push(`<span class="vida${t.broken ? ' partida' : U.hpFrac(t) < .5 ? ' ferida' : ''}">Vida <b>${Math.ceil(t.hp)}/${U.maxHpOf(t)}</b></span>`);
     if (s.dmg != null) chip('Dano', s.dmg, next && next.dmg, v => Math.round(v));
     if (s.dps != null) chip('Queima', s.dps, next && next.dps, v => Math.round(v) + '/s');
     if (s.rate != null) chip('Cadência', s.rate, next && next.rate, v => n1(v) + '/s');
@@ -431,7 +431,7 @@
     const maxLv = d.lv.length;
     const spec = t.spec && d.specs.find(x => x.id === t.spec);
     const choosing = nextCost == null && d.specs.length && !t.spec && g.cfg.specs;
-    const curTxt = t.broken ? 'Partida! Os animais estragaram-na e não funciona até a reparares.' : t.type === 'estacas' ? 'Só bloqueia: alonga o caminho. O mamute parte-as.' : spec ? spec.d : d.lv[t.lv].t;
+    const curTxt = t.broken ? 'Partida! Os animais estragaram-na e não funciona até a reparares.' : t.type === 'estacas' ? 'Barreira: alonga o caminho e protege as defesas de trás. Os animais mordem-na em vez delas; o mamute parte-a.' : spec ? spec.d : d.lv[t.lv].t;
     const lvTxt = (maxLv > 1 ? Array.from({ length: maxLv }, (_, i) => `<i class="${i <= t.lv ? 'on' : ''}"></i>`).join('') + ` Nv ${t.lv + 1}` : '') + (spec ? ' · ' + esc(spec.n) : '');
     const cab = `<div class="cab">${icon(t.type)}<div class="nome"><b>${esc(d.n)}</b><span class="niv">${lvTxt}</span></div></div>`;
     const vender = `<div class="linha2"><button class="vender" id="f-vender">Vender <b>+${U.sellValue(g, t)}</b></button><button class="fechar" id="f-fechar" aria-label="Fechar">×</button></div>`;
@@ -880,7 +880,7 @@
     items.sort((a, b) => a.y - b.y);
     for (const it of items) {
       if (it.o) {
-        if (U.TOWERS[it.o.type] && it.o.type !== 'estacas') { if (it.o.broken) ctx.globalAlpha = .45; drawTower(it.o, time); ctx.globalAlpha = 1; drawWear(it.o, time); } else drawThing(it.o.type, it.c, it.r);
+        if (U.TOWERS[it.o.type] && it.o.type !== 'estacas') { if (it.o.broken) ctx.globalAlpha = .45; drawTower(it.o, time); ctx.globalAlpha = 1; drawWear(it.o, time); } else { drawThing(it.o.type, it.c, it.r); if (it.o.type === 'estacas' && it.o.hp != null) drawWear(it.o, time); }
         if (it.o.lv) { // marcas de nível
           for (let k = 0; k < it.o.lv + (it.o.spec ? 1 : 0); k++) { ctx.fillStyle = it.o.spec && k === it.o.lv ? '#ffb02e' : '#a8432a'; ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 1.2;
             ctx.beginPath(); ctx.arc(px(it.c) - cs * .3 + k * cs * .2, py(it.r) + cs * .42, cs * .07, 0, 7); ctx.fill(); ctx.stroke(); }

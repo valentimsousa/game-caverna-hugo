@@ -20,7 +20,24 @@ console.log('ok  mesma semente = mesmo mapa e ondas');
   console.log('ok  recusa fechar o caminho:', p.why);
 }
 
-// 3. bots
+// 3. barreiras: as defesas atrás das estacas não levam dentadas, só a barreira
+{
+  const g = U.newGame(U.infiniteConfig(5)); g.bones = 99999; g.rules.maxTowers = 99;
+  for (let i = 0; i < U.N; i++) if (g.grid[i]?.obstacle) g.grid[i] = null;
+  g.fields = U.computeFields(g.grid);
+  // caminho direito pela coluna 4: estacas nas colunas 3 e 5, caçadores atrás (colunas 2 e 6)
+  for (let r = 1; r < 13; r++) { for (let c = 0; c < U.COLS; c++) if (c !== 4 && c !== 3 && c !== 5 && c !== 2 && c !== 6) U.place(g, c, r, 'estacas'); }
+  for (let r = 2; r < 12; r++) { U.place(g, 3, r, 'estacas'); U.place(g, 5, r, 'estacas'); }
+  for (let r = 3; r < 11; r += 2) { U.place(g, 2, r, 'cacador'); U.place(g, 6, r, 'cacador'); }
+  let k = 0;
+  while (g.wave < 6 && k++ < 2e5) { if (g.state === 'build') U.startWave(g); U.update(g, 1 / 30); g.lives = 3; }
+  const hunters = g.towers.filter(t => t.type === 'cacador'), walls = g.towers.filter(t => t.type === 'estacas' && (t.c === 3 || t.c === 5));
+  assert(hunters.length === 8 && hunters.every(t => t.hp === U.maxHpOf(t)), 'defesas atrás da barreira não se magoam');
+  assert(walls.some(t => t.hp < U.maxHpOf(t)) || walls.length < 20, 'a barreira leva as dentadas');
+  console.log('ok  barreira protege: caçadores intactos, estacas mordidas', walls.filter(t => t.hp < U.maxHpOf(t)).length, 'de', walls.length);
+}
+
+// 4. bots
 function play(cfg, bot) {
   const g = U.newGame(cfg);
   let guard = 0;

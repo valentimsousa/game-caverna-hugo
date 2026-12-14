@@ -75,7 +75,7 @@
     estacas: { n: 'Estacas', cost: 10, kind: 'wall', unlock: 1, lv: [{}], specs: [] }
   };
   // vida das defesas: os animais mordem as defesas por onde passam; partidas deixam de funcionar até serem reparadas
-  const TOWER_HP = { cacador: 110, fogueira: 140, fosso: 90, bruto: 170, arqueira: 100, redeira: 110, xama: 110, estacas: 90 };
+  const TOWER_HP = { cacador: 110, fogueira: 140, fosso: 90, bruto: 170, arqueira: 100, redeira: 110, xama: 110, estacas: 150 };
   function maxHpOf(t) { return Math.round(TOWER_HP[t.type] * (1 + .5 * (t.lv || 0)) * (t.spec ? 1.25 : 1)); }
   function hpFrac(t) { return t.hp == null ? 1 : t.hp / maxHpOf(t); }
   function towerEff(t) { return t.broken ? 0 : .4 + .6 * hpFrac(t); } // ferida trabalha mais devagar
@@ -724,13 +724,28 @@
       // morde a defesa mais perto por onde passa (atordoados, presos ou a arder muito não mordem)
       e.biteCd -= dt;
       if (e.biteCd <= 0 && e.y > 0) {
-        let bt = null, bd = e.fly ? .9 : 1.15;
-        for (const t of g.towers) {
-          if (t.broken || t.type === 'estacas') continue; // as estacas só o mamute as parte
-          const dd = Math.hypot(t.c - e.x, t.r - e.y);
-          if (dd < bd && (TOWERS[t.type].kind !== 'trap' || dd < .6)) { bd = dd; bt = t; }
+        let bt = null;
+        if (e.fly) { // as aves descem sobre qualquer defesa por baixo (as barreiras não as travam)
+          let bd = .9;
+          for (const t of g.towers) {
+            if (t.broken || t.type === 'estacas') continue;
+            const dd = Math.hypot(t.c - e.x, t.r - e.y); if (dd < bd) { bd = dd; bt = t; }
+          }
+        } else { // em terra só chegam ao que está mesmo ao lado (ou por baixo, no fosso): uma barreira protege as defesas de trás
+          const cx = Math.round(e.x), cy = Math.round(e.y);
+          if (cx >= 0 && cx < COLS && cy >= 0 && cy < ROWS) {
+            const ci = cy * COLS + cx; let wall = null;
+            const tp = g.traps[ci]; if (tp && !tp.broken) bt = tp;
+            for (const j of NB[ci]) {
+              const t = g.grid[j];
+              if (!t || t.obstacle || t.broken || !TOWERS[t.type]) continue;
+              if (t.type === 'estacas') { if (!wall || t.hp < wall.hp) wall = t; }
+              else if (!bt || hpFrac(t) < hpFrac(bt)) bt = t;
+            }
+            if (!bt) bt = wall;
+          }
         }
-        if (bt) { e.biteCd = 1.1; e.biting = .2; e.bx = bt.c; e.by = bt.r; hurtTower(g, bt, e.bite); }
+        if (bt) { e.biteCd = 1.1; e.biting = .2; e.bx = bt.c; e.by = bt.r; hurtTower(g, bt, e.bite * (bt.type === 'estacas' ? .6 : 1)); }
         else e.biteCd = .15;
       }
       if (e.biting > 0) e.biting -= dt;
