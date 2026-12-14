@@ -205,58 +205,62 @@
   }
 
   /* ---------- ficha da defesa ---------- */
-  function closeSheet() { $('#ficha').hidden = true; }
+  // o painel da defesa ocupa o lugar da barra de construção (não tapa o mapa)
+  let barH = 0;
+  function closeSheet() {
+    $('#ficha').hidden = true; $('#barra').hidden = false;
+  }
+  const ALVOS = [['primeiro', 'Primeiro'], ['ultimo', 'Último'], ['forte', 'Mais forte'], ['perto', 'Mais perto']];
   function openSheet(t) {
     sel = t; buildType = null; refreshBar();
-    const d = U.TOWERS[t.type], f = $('#ficha');
+    const d = U.TOWERS[t.type], f = $('#ficha'), bar = $('#barra');
+    if (!bar.hidden && bar.offsetHeight) barH = bar.offsetHeight;
     const s = U.stats(g, t);
     const nextCost = U.upgradeCost(t);
     let next = null;
     if (nextCost != null) { const t2 = Object.assign({}, t, { lv: t.lv + 1 }); next = U.stats(g, t2); }
-    const rows = [];
-    const row = (label, cur, nx, max, fmtv) => {
-      const a = Math.min(1, (nx != null ? nx : cur) / max), b = Math.min(1, cur / max);
-      rows.push(`<div class="est"><span>${label}</span><span class="bar"><i class="a" style="width:${a * 100}%"></i><i class="b" style="width:${b * 100}%"></i></span><b>${fmtv(cur)}${nx != null && nx !== cur ? ` <em>→ ${fmtv(nx)}</em>` : ''}</b></div>`);
-    };
+    const chips = [];
+    const chip = (label, cur, nx, fmtv) => chips.push(`<span>${label} <b>${fmtv(cur)}</b>${nx != null && fmtv(nx) !== fmtv(cur) ? `<em>→${fmtv(nx)}</em>` : ''}</span>`);
     const n1 = v => (Math.round(v * 10) / 10).toLocaleString('pt-PT');
-    if (s.dmg != null) row('Dano', s.dmg, next && next.dmg, 120, v => Math.round(v));
-    if (s.dps != null) row('Queima', s.dps, next && next.dps, 45, v => Math.round(v) + '/s');
-    if (s.rate != null) row('Cadência', s.rate, next && next.rate, 4, v => n1(v) + '/s');
-    if (s.range != null) row('Alcance', s.range, next && next.range, 5, n1);
-    if (s.slow != null) row('Abranda', s.slow, next && next.slow, 1, v => Math.round(v * 100) + '%');
-    if (s.splash != null) row('Área', s.splash, next && next.splash, 2, n1);
-    if (s.shots > 1 || (next && next.shots > 1)) row('Flechas', s.shots, next && next.shots, 3, v => v + ' por rajada');
-    if (s.targets > 1 || (next && next.targets > 1)) row('Alvos', s.targets, next && next.targets, 3, v => v + ' ao mesmo tempo');
-    if (s.pierce || (next && next.pierce)) row('Atravessa', s.pierce || 0, next && (next.pierce || 0), 3, v => '+' + v);
-    if (s.frags || (next && next.frags)) row('Lascas', s.frags || 0, next && (next.frags || 0), 3, v => v);
-    if (s.pulse || (next && next.pulse)) row('Labareda', s.pulse || 0, next && (next.pulse || 0), 60, v => Math.round(v));
-    if (s.buff != null) row('Bónus', s.buff, next && next.buff, .6, v => '+' + Math.round(v * 100) + '%');
-    const buffTxt = t.buff ? ` · bónus do Xamã +${Math.round(t.buff * 100)}%` : '';
+    if (s.dmg != null) chip('Dano', s.dmg, next && next.dmg, v => Math.round(v));
+    if (s.dps != null) chip('Queima', s.dps, next && next.dps, v => Math.round(v) + '/s');
+    if (s.rate != null) chip('Cadência', s.rate, next && next.rate, v => n1(v) + '/s');
+    if (s.range != null) chip('Alcance', s.range, next && next.range, n1);
+    if (s.slow != null) chip('Abranda', s.slow, next && next.slow, v => Math.round(v * 100) + '%');
+    if (s.splash != null) chip('Área', s.splash, next && next.splash, n1);
+    if (s.shots > 1 || (next && next.shots > 1)) chip('Flechas', s.shots, next && next.shots, v => v);
+    if (s.targets > 1 || (next && next.targets > 1)) chip('Alvos', s.targets, next && next.targets, v => v);
+    if (s.pierce || (next && next.pierce)) chip('Atravessa', s.pierce || 0, next && (next.pierce || 0), v => '+' + v);
+    if (s.frags || (next && next.frags)) chip('Lascas', s.frags || 0, next && (next.frags || 0), v => v);
+    if (s.pulse || (next && next.pulse)) chip('Labareda', s.pulse || 0, next && (next.pulse || 0), v => Math.round(v));
+    if (s.buff != null) chip('Bónus', s.buff, next && next.buff, v => '+' + Math.round(v * 100) + '%');
+    if (t.buff) chips.push(`<span class="xb">${icon('estrela')} Xamã +${Math.round(t.buff * 100)}%</span>`);
     const maxLv = d.lv.length;
-    let html = `<div class="pega"></div><div class="cab">${icon(t.type)}<div><h2>${esc(d.n)}</h2>
-      <div class="niv">${maxLv > 1 ? Array.from({ length: maxLv }, (_, i) => `<i class="${i <= t.lv ? 'on' : ''}"></i>`).join('') + ` Nível ${t.lv + 1}` : ''}${t.spec ? ' · ' + esc(d.specs.find(x => x.id === t.spec).n) : ''}${buffTxt}</div></div>
-      <button class="fechar" id="f-fechar" aria-label="Fechar">×</button></div>`;
     const spec = t.spec && d.specs.find(x => x.id === t.spec);
-    const curTxt = spec ? spec.d : d.lv[t.lv] && d.lv[t.lv].t;
-    if (curTxt) html += `<p class="ataque">${icon(t.spec ? (SPEC_ICON[t.spec]) : 'estrela')}<span>${esc(curTxt)}</span></p>`;
-    if (nextCost != null && d.lv[t.lv + 1].t) html += `<p class="ataque prox"><b>Nível ${t.lv + 2}:</b> <span>${esc(d.lv[t.lv + 1].t)}</span></p>`;
-    html += rows.join('');
-    if (t.type === 'estacas') html += `<p style="margin:10px 0 0;font-weight:700;color:#6b5d50">Só bloqueia. Usa-as para alongar o caminho dos animais. O mamute parte-as ao passar.</p>`;
-    if (nextCost == null && d.specs.length && !t.spec) {
-      html += `<h3>Escolhe a especialização</h3><div class="specs">` + d.specs.map(sp => `<button class="spec" data-s="${sp.id}" ${g.bones < sp.c ? 'disabled' : ''}><b>${esc(sp.n)}</b><small>${esc(sp.d)}</small><span class="preco">${icon('osso')}${sp.c}</span></button>`).join('') + `</div>`;
+    const choosing = nextCost == null && d.specs.length && !t.spec;
+    const curTxt = t.type === 'estacas' ? 'Só bloqueia: alonga o caminho. O mamute parte-as.' : spec ? spec.d : d.lv[t.lv].t;
+    const lvTxt = (maxLv > 1 ? Array.from({ length: maxLv }, (_, i) => `<i class="${i <= t.lv ? 'on' : ''}"></i>`).join('') + ` Nv ${t.lv + 1}` : '') + (spec ? ' · ' + esc(spec.n) : '');
+    const cab = `<div class="cab">${icon(t.type)}<div class="nome"><b>${esc(d.n)}</b><span class="niv">${lvTxt}</span></div></div>`;
+    const vender = `<div class="linha2"><button class="vender" id="f-vender">Vender <b>+${U.sellValue(g, t)}</b></button><button class="fechar" id="f-fechar" aria-label="Fechar">×</button></div>`;
+    let html;
+    if (choosing) {
+      html = `<div class="topo">${cab}${vender}</div><div class="specs">` + d.specs.map(sp => `<button class="spec" data-s="${sp.id}" ${g.bones < sp.c ? 'disabled' : ''}><span class="l1"><b>${esc(sp.n)}</b><span class="preco">${icon('osso')}${sp.c}</span></span><small>${esc(sp.d)}</small></button>`).join('') + `</div>`;
+    } else {
+      const hasTarget = d.kind !== 'aura' && d.kind !== 'buff' && d.kind !== 'wall';
+      html = `<div class="esq">${cab}<p class="desc">${esc(curTxt)}${nextCost != null ? ` <span class="seg">→ ${esc(d.lv[t.lv + 1].t)}</span>` : ''}</p>${chips.length ? `<div class="chips">${chips.join('')}</div>` : ''}</div><div class="dir">`;
+      if (nextCost != null) html += `<button class="btn fogo" id="f-up" ${g.bones < nextCost ? 'disabled' : ''}>Melhorar ${icon('osso')}${nextCost}</button>`;
+      else if (t.type !== 'estacas') html += `<span class="max">${spec ? 'Especialista' : 'Nível máximo'}</span>`;
+      if (hasTarget) html += `<button class="alvo" id="f-alvo">Alvo: <b>${ALVOS.find(a => a[0] === t.target)[1]}</b></button>`;
+      html += vender + `</div>`;
     }
-    if (d.kind !== 'aura' && d.kind !== 'buff' && d.kind !== 'wall') {
-      const opts = [['primeiro', 'Primeiro'], ['ultimo', 'Último'], ['forte', 'Mais forte'], ['perto', 'Mais perto']];
-      html += `<div class="alvos">Alvo ${opts.map(([k, n]) => `<button data-a="${k}" class="${t.target === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
-    }
-    html += `<div class="acoes">${nextCost != null ? `<button class="btn fogo" id="f-up" ${g.bones < nextCost ? 'disabled' : ''}>Melhorar ${icon('osso')}${nextCost}</button>` : `<span></span>`}
-      <button class="btn contorno" id="f-vender">Vender +${U.sellValue(g, t)}</button></div>`;
-    f.innerHTML = html; f.hidden = false;
+    f.innerHTML = html; f.hidden = false; bar.hidden = true;
+    f.classList.toggle('escolher', !!choosing);
+    if (barH) f.style.height = barH + 'px';
     $('#f-fechar').onclick = () => { sel = null; closeSheet(); };
     $('#f-vender').onclick = () => { U.sell(g, t); sel = null; closeSheet(); refreshHud(true); };
     if ($('#f-up')) $('#f-up').onclick = () => { if (U.upgrade(g, t)) { openSheet(t); refreshHud(true); } };
+    if ($('#f-alvo')) $('#f-alvo').onclick = () => { const i = ALVOS.findIndex(a => a[0] === t.target); t.target = ALVOS[(i + 1) % ALVOS.length][0]; openSheet(t); };
     f.querySelectorAll('.spec').forEach(b => b.onclick = () => { if (U.specialize(g, t, b.dataset.s)) { openSheet(t); refreshHud(true); } });
-    f.querySelectorAll('.alvos button').forEach(b => b.onclick = () => { t.target = b.dataset.a; openSheet(t); });
   }
 
   /* ---------- HUD ---------- */

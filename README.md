@@ -8,7 +8,7 @@ Jogo de defesa de torres pré-histórico para o browser. Os animais selvagens qu
 
 - Escolhe uma defesa na barra de baixo e toca numa casa do mapa.
 - Os animais procuram sempre o caminho mais curto até à caverna. Com estacas e defesas fazes um labirinto que lhes alonga o caminho. Nunca podes fechar a passagem toda.
-- Toca numa defesa para a melhorar (3 níveis e uma especialização à escolha), mudar o alvo (primeiro, último, mais forte, mais perto) ou vender. Na fase de construção, vender devolve 100%.
+- Toca numa defesa para a melhorar (3 níveis e uma especialização à escolha), mudar o alvo (primeiro, último, mais forte, mais perto) ou vender. O painel abre em baixo, no lugar da barra de construção, sem tapar o mapa. Na fase de construção, vender devolve 100%.
 - O botão **Grito** atordoa os animais perto da caverna e tem um tempo de recarga.
 - Começas com 20 pedaços de carne. Cada animal que chega à caverna leva carne, e quando ela acaba perdes. Aguenta 20 ondas para ganhar.
 - No fim de cada onda ganhas ossos de bónus mais 5% de juros sobre o que guardaste.
