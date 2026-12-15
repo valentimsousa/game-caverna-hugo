@@ -96,7 +96,7 @@
     chefe: () => { tone(70, .9, 'sawtooth', .09, -30); noise(.8, .08, 300, 0, .7); later(150, () => tone(55, .8, 'sawtooth', .07, -20)); },
     poder: h => { noise(.4, .08, 900, 0, .6); if (h === 'alice') [0, 150, 300, 450, 600].forEach(d => later(d, () => noise(.06, .06, 2500, 0, 3))); else later(350, () => { tone(60, .5, 'sine', .14, -20); noise(.3, .1, 150, 0, .7); }); },
     trovao: () => { noise(1.2, .12, 160, 0, .5); noise(.15, .08, 2500, 0, 1); later(120, () => tone(50, .6, 'sawtooth', .05, -20)); },
-    clima: c => { if (c === 'chuva' || c === 'trovoada') noise(1.5, .05, 3500, 0, .5); else if (c === 'neve') [880, 1175, 1568].forEach((f, i) => later(i * 160, () => tone(f, .3, 'sine', .04))); else if (c === 'noite') [392, 330, 262].forEach((f, i) => later(i * 220, () => tone(f, .35, 'sine', .05))); else tone(300, .5, 'triangle', .04, 200); },
+    clima: c => { if (c === 'chuva' || c === 'trovoada') noise(1.5, .05, 3500, 0, .5); else if (c === 'neve') [880, 1175, 1568].forEach((f, i) => later(i * 160, () => tone(f, .3, 'sine', .04))); else tone(300, .5, 'triangle', .04, 200); },
     chama: () => { [0, 120, 240].forEach((d, i) => later(d, () => tone(400 + i * 90, .12, 'square', .035, 300))); },
     chefeMorto: () => { noise(.5, .1, 200, 0, .6); [392, 523, 659, 784, 1047].forEach((f, i) => later(200 + i * 110, () => tone(f, .2, 'triangle', .07))); },
     perfeita: () => [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, .14, 'triangle', .05), 250 + i * 90)),
@@ -292,7 +292,7 @@
   function showCards(L, ids) {
     paused = true;
     $('#c-nivel').textContent = 'Nível ' + L + '!';
-    const C = g.clima && g.clima !== 'sol' ? U.CLIMAS[g.clima] : null;
+    const C = g.clima && g.clima !== 'sol' ? U.CLIMAS[g.clima] || null : null;
     $('#c-clima').hidden = !C; if (C) $('#c-clima').textContent = `O tempo mudou: ${C.i} ${C.n}. ${C.d}`;
     $('#cartas').innerHTML = ids.map(id => { const c = U.CARDS.find(x => x.id === id); return `<button class="carta" data-id="${id}">${icon(cardIcon(c))}<b>${esc(c.n)}</b><small>${esc(c.d)}</small></button>`; }).join('');
     $('#cartas').querySelectorAll('.carta').forEach(b => b.onclick = () => {
@@ -618,7 +618,7 @@
     const nw = g.waves[g.wave];
     const seen = g.seen || (g.seen = new Set());
     const isNew = k => !seen.has(k) && (cfg.mode !== 'nivel' || U.ENEMIES[k].from === cfg.level);
-    const proxHtml = (g.clima && g.clima !== 'sol' ? `<button class="clima" data-c="${g.clima}" title="${U.CLIMAS[g.clima].n}">${U.CLIMAS[g.clima].i}</button>` : '') + (nw && nw.traco ? `<button class="traco t-${nw.traco}" data-tr="${nw.traco}">${U.TRACOS[nw.traco].n}</button>` : '') + (nw ? U.ENEMY_ORDER.filter(k => nw.preview[k]).map(k => `<button class="bicho${U.ENEMIES[k].boss ? ' chefe' : isNew(k) ? ' novo' : ''}" data-k="${k}" title="${U.ENEMIES[k].n}">${icon(k)}×${nw.preview[k]}</button>`).join('') : '<span>Última onda!</span>');
+    const proxHtml = (g.clima && g.clima !== 'sol' && U.CLIMAS[g.clima] ? `<button class="clima" data-c="${g.clima}" title="${U.CLIMAS[g.clima].n}">${U.CLIMAS[g.clima].i}</button>` : '') + (nw && nw.traco ? `<button class="traco t-${nw.traco}" data-tr="${nw.traco}">${U.TRACOS[nw.traco].n}</button>` : '') + (nw ? U.ENEMY_ORDER.filter(k => nw.preview[k]).map(k => `<button class="bicho${U.ENEMIES[k].boss ? ' chefe' : isNew(k) ? ' novo' : ''}" data-k="${k}" title="${U.ENEMIES[k].n}">${icon(k)}×${nw.preview[k]}</button>`).join('') : '<span>Última onda!</span>');
     if (proxHtml !== lastProx) { lastProx = proxHtml; $('#prox-lista').innerHTML = proxHtml; } // só muda quando o conteúdo muda (não estraga toques)
     if (nw && g.state === 'build') {
       const fresh = U.ENEMY_ORDER.filter(k => nw.preview[k] && isNew(k));
@@ -950,10 +950,9 @@
   }
 
   // dano: barra de vida, flash ao ser mordida, fumo e aviso quando está partida
-  // clima: chuva, neve, noite (com luz das fogueiras), seca e trovoada
-  let darkC = null;
+  // clima: chuva, neve, seca e trovoada
   function drawClima(time) {
-    const c = g.clima; if (!c || c === 'sol') return;
+    const c = g.clima; if (!c || !U.CLIMAS[c] || c === 'sol') return;
     const W = COLS * cs, H = ROWS * cs, T = time / 1000;
     if (c === 'chuva' || c === 'trovoada') {
       ctx.fillStyle = c === 'trovoada' ? 'rgba(40,45,70,.28)' : 'rgba(60,90,140,.16)'; ctx.fillRect(0, 0, W, H);
@@ -972,21 +971,6 @@
       }
     } else if (c === 'seca') {
       ctx.fillStyle = `rgba(255,130,30,${.1 + .03 * Math.sin(T * 2)})`; ctx.fillRect(0, 0, W, H);
-    } else if (c === 'noite') {
-      if (!darkC) darkC = document.createElement('canvas');
-      if (darkC.width !== canvas.width || darkC.height !== canvas.height) { darkC.width = canvas.width; darkC.height = canvas.height; }
-      const d = darkC.getContext('2d');
-      d.setTransform(1, 0, 0, 1, 0, 0); d.clearRect(0, 0, darkC.width, darkC.height); d.setTransform(dpr, 0, 0, dpr, 0, 0);
-      d.globalCompositeOperation = 'source-over'; d.fillStyle = 'rgba(8,12,40,.62)'; d.fillRect(0, 0, W, H);
-      d.globalCompositeOperation = 'destination-out';
-      const luz = (x, y, r) => { const gr = d.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(.6, 'rgba(0,0,0,.8)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = gr; d.beginPath(); d.arc(x, y, r, 0, 7); d.fill(); };
-      for (const t of g.towers) if (t.type === 'fogueira' && !t.broken) luz(px(t.c), py(t.r), cs * (2.6 + Math.sin(T * 6 + t.id) * .08));
-      luz(px(4), H, cs * 1.6);
-      ctx.drawImage(darkC, 0, 0, W, darkC.height / dpr);
-      for (const e of g.enemies) { // olhos a brilhar no escuro
-        const x = px(e.x) + e.dir * cs * .22, y = e.fly ? py(e.y) - cs * .45 : py(e.y) - cs * .15;
-        ctx.fillStyle = '#ffe866'; ctx.beginPath(); ctx.arc(x, y, cs * .05, 0, 7); ctx.arc(x + e.dir * cs * .1, y, cs * .05, 0, 7); ctx.fill();
-      }
     }
   }
   function drawWear(t, time) {

@@ -151,11 +151,10 @@
     sol: { n: 'Céu limpo', i: '☀️', d: 'Tempo calmo, sem efeitos.' },
     chuva: { n: 'Chuva', i: '🌧️', d: 'A chuva apaga as fogueiras (só 40% da força) e a lama abranda os animais 10%.' },
     neve: { n: 'Neve', i: '❄️', d: 'Animais 20% mais lentos, mas as defesas têm frio e disparam 15% mais devagar. As fogueiras aquecem: +30%.' },
-    noite: { n: 'Noite', i: '🌙', d: 'Às escuras as defesas veem 30% menos longe, exceto até 2 casas de uma fogueira acesa.' },
     seca: { n: 'Seca', i: '🌵', d: 'Fogueiras +50%, mas os animais, com sede, vêm 15% mais rápidos e mordem +25%.' },
     trovoada: { n: 'Trovoada', i: '⛈️', d: 'Caem relâmpagos ao calhas: ferem muito os animais, mas também as defesas onde caem.' }
   };
-  const CLIMA_ORDER = ['chuva', 'neve', 'noite', 'seca', 'trovoada'];
+  const CLIMA_ORDER = ['chuva', 'neve', 'seca', 'trovoada'];
   function pickClima(g) {
     if ((g.level || 1) < 2) return 'sol';
     const ops = CLIMA_ORDER.filter(c => c !== g.clima).concat(g.clima !== 'sol' ? ['sol'] : []);
@@ -163,10 +162,6 @@
   }
   const fireMul = g => g.clima === 'chuva' ? .4 : g.clima === 'neve' ? 1.3 : g.clima === 'seca' ? 1.5 : 1;
   const climaSpd = g => g.clima === 'chuva' ? .9 : g.clima === 'neve' ? .8 : g.clima === 'seca' ? 1.15 : 1;
-  function lit(g, t) { // à noite: perto de uma fogueira acesa vê-se bem
-    if (t.type === 'fogueira') return true;
-    return g.towers.some(f => f.type === 'fogueira' && !f.broken && Math.max(Math.abs(f.c - t.c), Math.abs(f.r - t.r)) <= 2);
-  }
 
   /* ---------- cartas: a cada subida de nível do modo infinito escolhes 1 de 3 ---------- */
   const CARDS = [
@@ -696,7 +691,6 @@
       if (t.type === 'fogueira') { const fm = fireMul(g); if (s.dps) s.dps *= fm; if (s.pulse) s.pulse *= fm; }
       if (g.clima === 'neve' && s.rate) s.rate *= .85;
       if (g.clima === 'neve' && s.reload) s.reload /= .85;
-      if (g.clima === 'noite' && s.range && t.type !== 'fogueira' && !lit(g, t)) s.range *= .7;
     }
     const ef = towerEff(t);
     if (ef < 1) {
