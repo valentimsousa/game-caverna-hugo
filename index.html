@@ -7,6 +7,9 @@
 <meta name="claude:search" content="Labregos é um jogo de defesa de torres pré-histórico: os animais selvagens atacam a caverna de dois irmãos e tu constróis caçadores, fogueiras, arqueiras e estacas para os travar. Os animais contornam as defesas, por isso a posição e os upgrades decidem tudo. Tem desafio do dia, desafios especiais e resultados para partilhar.">
 <meta name="description" content="Dois irmãos defendem a caverna dos animais selvagens. Constrói o labirinto, melhora as defesas e aguenta o máximo de ataques no modo infinito. Entra no top 10!">
 <meta name="theme-color" content="#2b211c">
+<!-- top 10 partilhado (Supabase): Project URL e chave publishable/anon. Vazio = placar do servidor Docker -->
+<meta name="labregos:supabase-url" content="">
+<meta name="labregos:supabase-key" content="">
 <meta property="og:title" content="Labregos">
 <meta property="og:description" content="Dois irmãos contra os animais selvagens. Até que ataque consegues chegar?">
 <meta property="og:image" content="assets/og.png">
@@ -14,7 +17,7 @@
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="css/style.css?v=29">
+<link rel="stylesheet" href="css/style.css?v=30">
 </head>
 <body>
 <div id="app">
@@ -241,9 +244,9 @@
     d.textContent = 'Erro: ' + (e.message || e) + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '');
   });
 </script>
-<script src="js/sprites.js?v=29"></script>
-<script src="js/core.js?v=29"></script>
-<script src="js/game.js?v=29"></script>
+<script src="js/sprites.js?v=30"></script>
+<script src="js/core.js?v=30"></script>
+<script src="js/game.js?v=30"></script>
 <div id="aviso-menu" role="status" aria-live="polite"></div>
 </body>
 </html>

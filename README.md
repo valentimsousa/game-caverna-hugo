@@ -81,7 +81,25 @@ Em `http://` simples na rede de casa (por exemplo `http://192.168.1.10:8082`) o 
 
 Cada endereço (o Docker em casa, o GitHub Pages, o artifact no Claude) guarda os seus próprios recordes no telemóvel. Para os levar de um para o outro: **Recordes → Copiar progresso** num lado e **Recordes → Colar progresso** no outro. Fica o melhor dos dois (recordes mais altos, mais dentes, melhorias mais altas).
 
-O **top 10 partilhado** vem do servidor Docker (`/api/placar`). O GitHub Pages só o vê se o servidor estiver num endereço **HTTPS público** (por exemplo com um Cloudflare Tunnel); nesse caso põe no `index.html`:
+### Top 10 partilhado no Supabase (recomendado)
+
+Assim o Docker, o GitHub Pages e qualquer telemóvel veem o mesmo top 10, sem precisar do servidor de casa ligado.
+
+1. Cria uma conta e um projeto grátis em [supabase.com](https://supabase.com).
+2. No projeto, abre **SQL Editor**, cola o conteúdo de [`supabase/placar.sql`](supabase/placar.sql) e carrega em **Run**.
+3. Em **Project Settings → API**, copia o **Project URL** e a chave **publishable** (ou **anon**). Esta chave é pública de propósito: só deixa ler o top 10 e enviar resultados pela função `enviar_placar`, que valida os dados e guarda só o melhor de cada nome.
+4. Põe os dois valores no `index.html`:
+
+```html
+<meta name="labregos:supabase-url" content="https://abcd1234.supabase.co">
+<meta name="labregos:supabase-key" content="sb_publishable_...">
+```
+
+No plano grátis, o Supabase pausa o projeto ao fim de uma semana sem visitas; volta a ligá-lo no painel. Sem estas etiquetas, o jogo usa o placar do servidor Docker.
+
+### Top 10 no servidor Docker
+
+O top 10 do servidor Docker (`/api/placar`). O GitHub Pages só o vê se o servidor estiver num endereço **HTTPS público** (por exemplo com um Cloudflare Tunnel); nesse caso põe no `index.html`:
 
 ```html
 <meta name="labregos:placar" content="https://placar.o-teu-dominio.pt/api/placar">

@@ -144,10 +144,14 @@
   /* ---------- placar (top 10) ----------
      1. servidor do jogo (Docker: /api/placar) -> todos os jogadores
      2. base de dados do artifact no Claude -> quem abre o jogo
-     3. senão, só neste dispositivo */
+     3. senão, só neste dispositivo
+     (com o Supabase configurado no index.html, o 1. passa a ser o Supabase) */
   // endereço do placar partilhado: por omissão o servidor Docker do próprio jogo;
   // noutro sítio (GitHub Pages) vem da etiqueta <meta name="labregos:placar"> do index.html
-  const PLACAR_URL = ((document.querySelector('meta[name="labregos:placar"]') || {}).content || '').trim() || 'api/placar';
+  const meta = n => ((document.querySelector(`meta[name="${n}"]`) || {}).content || '').trim();
+  const PLACAR_URL = meta('labregos:placar') || 'api/placar';
+  // placar no Supabase: o mesmo top 10 no Docker, no GitHub Pages e em qualquer telemóvel
+  const SUPA = { url: meta('labregos:supabase-url').replace(/\/+$/, ''), key: meta('labregos:supabase-key') };
   const Placar = (() => {
     let modo = null, db = null, uid = null;
     const limpo = n => String(n || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
@@ -161,7 +165,21 @@
       if (i >= 0) l.splice(i, 1);
       l.push(e); save.placar = ordenar(l).slice(0, 10); persist();
     }
+    async function supabase(metodo, corpo) {
+      const h = { apikey: SUPA.key, 'Content-Type': 'application/json' };
+      if (!/^sb_/.test(SUPA.key)) h.Authorization = 'Bearer ' + SUPA.key; // chaves antigas (anon) também no Authorization
+      const url = metodo === 'GET'
+        ? SUPA.url + '/rest/v1/placar?select=nome,heroi,pontos,onda,nivel,at&order=pontos.desc,at.asc&limit=10'
+        : SUPA.url + '/rest/v1/rpc/enviar_placar';
+      const body = corpo ? JSON.stringify({ p_nome: corpo.nome, p_heroi: corpo.heroi, p_pontos: corpo.pontos, p_onda: corpo.onda, p_nivel: corpo.nivel }) : undefined;
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
+      const r = await fetch(url, { method: metodo, cache: 'no-store', signal: ctl.signal, headers: h, body });
+      clearTimeout(t);
+      if (!r.ok) return null;
+      return await r.json();
+    }
     async function servidor(metodo, corpo) {
+      if (SUPA.url && SUPA.key) { try { return await supabase(metodo, corpo); } catch (e) { return null; } }
       if (!/^https?:$/.test(location.protocol)) return null;
       try {
         const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 4000);
