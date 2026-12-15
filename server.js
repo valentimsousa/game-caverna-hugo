@@ -41,12 +41,16 @@ function limitado(ip) {
   return l.length > 20;
 }
 
+// o jogo pode estar noutro endereço (por exemplo no GitHub Pages) e usar este placar
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
+
 function json(res, code, body) {
-  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.writeHead(code, Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, CORS));
   res.end(JSON.stringify(body));
 }
 
 function api(req, res) {
+  if (req.method === 'OPTIONS') { res.writeHead(204, CORS); return res.end(); }
   if (req.method === 'GET') return json(res, 200, top());
   if (req.method !== 'POST') return json(res, 405, { erro: 'método' });
   let raw = '';
@@ -55,7 +59,7 @@ function api(req, res) {
     let b; try { b = JSON.parse(raw); } catch (e) { return json(res, 400, { erro: 'json' }); }
     const heroi = b.heroi === 'alice' ? 'alice' : 'hugo', nome = limparNome(b.nome), pontos = Math.floor(+b.pontos), onda = Math.floor(+b.onda), nivel = Math.floor(+b.nivel) || 1;
     if (!nome || !(pontos >= 0 && pontos < 1e9) || !(onda >= 0 && onda < 10000)) return json(res, 400, { erro: 'dados' });
-    if (limitado(req.socket.remoteAddress)) return json(res, 429, { erro: 'calma' });
+    if (limitado(String(req.headers['cf-connecting-ip'] || req.socket.remoteAddress))) return json(res, 429, { erro: 'calma' });
     // cada nome fica só com o seu melhor resultado
     const key = nome.toLocaleLowerCase('pt-PT');
     const i = placar.findIndex(x => x.nome.toLocaleLowerCase('pt-PT') === key);

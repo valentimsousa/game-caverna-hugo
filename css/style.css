@@ -373,3 +373,8 @@ svg{display:block}
 #barra .def.tribo{position:relative}
 #barra .def.tribo::after{content:"+6%";position:absolute;top:-6px;right:-3px;background:#6fbf4a;color:var(--tinta);font-family:Nunito,sans-serif;font-weight:900;font-size:10px;padding:1px 4px;border-radius:6px;border:1.5px solid var(--tinta);line-height:1.15}
 #ficha .desc b.bom{color:#2f6e1f;font-weight:900}
+
+/* passar o progresso entre endereços / telemóveis */
+.passar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#pg-codigo{width:100%;font:13px/1.35 ui-monospace,monospace;padding:10px;border-radius:12px;border:2px solid var(--linha);background:var(--gruta2);color:var(--osso);resize:none;word-break:break-all}
+.pg-erro{color:#ff8a6a;font-weight:800;margin:0}

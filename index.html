@@ -14,7 +14,7 @@
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="css/style.css?v=28">
+<link rel="stylesheet" href="css/style.css?v=29">
 </head>
 <body>
 <div id="app">
@@ -91,7 +91,11 @@
     <div class="vista" id="v-recordes" hidden>
       <header class="topo"><h1>Recordes</h1></header>
       <div id="lista-recordes"></div>
-      <p class="nota">Os recordes ficam guardados neste dispositivo.</p>
+      <p class="nota">Os recordes ficam guardados neste dispositivo e neste endereço. Para os levar para outro endereço ou outro telemóvel, copia o progresso aqui e cola-o lá.</p>
+      <div class="passar">
+        <button class="btn contorno claro" id="b-prog-copiar">Copiar progresso</button>
+        <button class="btn contorno claro" id="b-prog-colar">Colar progresso</button>
+      </div>
     </div>
 
     <nav class="separadores">
@@ -162,6 +166,17 @@
     </div>
   </div>
 
+  <div class="veu" id="d-progresso" hidden>
+    <div class="caixa">
+      <h2 id="pg-titulo">Colar progresso</h2>
+      <p id="pg-texto">Cola aqui o código que copiaste no outro endereço ou telemóvel. Ficas com o melhor dos dois: os recordes mais altos, mais dentes e as melhorias mais altas.</p>
+      <textarea id="pg-codigo" rows="5" spellcheck="false" autocomplete="off" aria-label="Código do progresso"></textarea>
+      <p class="pg-erro" id="pg-erro" hidden></p>
+      <button class="btn fogo grande" id="b-pg-ok">Carregar</button>
+      <button class="btn contorno" id="b-pg-x">Fechar</button>
+    </div>
+  </div>
+
   <div class="veu" id="d-fim" hidden>
     <div class="caixa fim">
       <span class="etiqueta" id="f-modo"></span>
@@ -226,9 +241,9 @@
     d.textContent = 'Erro: ' + (e.message || e) + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '');
   });
 </script>
-<script src="js/sprites.js?v=28"></script>
-<script src="js/core.js?v=28"></script>
-<script src="js/game.js?v=28"></script>
+<script src="js/sprites.js?v=29"></script>
+<script src="js/core.js?v=29"></script>
+<script src="js/game.js?v=29"></script>
 <div id="aviso-menu" role="status" aria-live="polite"></div>
 </body>
 </html>

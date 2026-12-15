@@ -77,6 +77,18 @@ O jogo é uma app web instalável (PWA): tem manifesto, ícones e um service wor
 
 Em `http://` simples na rede de casa (por exemplo `http://192.168.1.10:8082`) o Chrome só cria um atalho e não guarda o jogo offline. Para instalar a sério, põe o servidor atrás de HTTPS: Cloudflare Tunnel, Caddy como proxy reverso, ou GitHub Pages (aí o placar fica só local). Dentro do artifact em claude.ai não dá para instalar.
 
+## Recordes e top 10 em vários endereços
+
+Cada endereço (o Docker em casa, o GitHub Pages, o artifact no Claude) guarda os seus próprios recordes no telemóvel. Para os levar de um para o outro: **Recordes → Copiar progresso** num lado e **Recordes → Colar progresso** no outro. Fica o melhor dos dois (recordes mais altos, mais dentes, melhorias mais altas).
+
+O **top 10 partilhado** vem do servidor Docker (`/api/placar`). O GitHub Pages só o vê se o servidor estiver num endereço **HTTPS público** (por exemplo com um Cloudflare Tunnel); nesse caso põe no `index.html`:
+
+```html
+<meta name="labregos:placar" content="https://placar.o-teu-dominio.pt/api/placar">
+```
+
+O servidor já responde a pedidos de outros endereços (CORS). Sem esta etiqueta, o jogo usa o placar do próprio endereço e, se não houver, guarda o top 10 só no telemóvel.
+
 ## Deploy
 
 São só ficheiros estáticos (HTML, CSS, JS e SVG), sem build nem dependências. Qualquer alojamento estático serve:

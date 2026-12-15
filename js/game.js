@@ -145,6 +145,9 @@
      1. servidor do jogo (Docker: /api/placar) -> todos os jogadores
      2. base de dados do artifact no Claude -> quem abre o jogo
      3. senão, só neste dispositivo */
+  // endereço do placar partilhado: por omissão o servidor Docker do próprio jogo;
+  // noutro sítio (GitHub Pages) vem da etiqueta <meta name="labregos:placar"> do index.html
+  const PLACAR_URL = ((document.querySelector('meta[name="labregos:placar"]') || {}).content || '').trim() || 'api/placar';
   const Placar = (() => {
     let modo = null, db = null, uid = null;
     const limpo = n => String(n || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
@@ -162,7 +165,7 @@
       if (!/^https?:$/.test(location.protocol)) return null;
       try {
         const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 4000);
-        const r = await fetch('api/placar', { method: metodo, cache: 'no-store', signal: ctl.signal,
+        const r = await fetch(PLACAR_URL, { method: metodo, cache: 'no-store', signal: ctl.signal,
           headers: corpo ? { 'Content-Type': 'application/json' } : {}, body: corpo ? JSON.stringify(corpo) : undefined });
         clearTimeout(t);
         if (!r.ok || !/json/.test(r.headers.get('content-type') || '')) return null;
@@ -341,6 +344,77 @@
     $('#lista-recordes').innerHTML = rows.length ? rows.map(r => `<div class="recorde"><span>${esc(r.label || r.code)}</span><b>${fmt(r.score)}</b></div>`).join('')
       : '<p class="vazio">Ainda não tens recordes. Joga o desafio do dia!</p>';
   }
+  /* ---------- passar o progresso para outro endereço ou telemóvel ----------
+     cada endereço (Docker, GitHub Pages, Claude) guarda os seus próprios recordes;
+     o código leva tudo e, ao colar, fica o melhor dos dois lados */
+  const PG = 'LABREGOS1-';
+  function codigoProgresso() {
+    const o = Object.assign({}, save); delete o.mute; delete o.helped; delete o.snap;
+    const bytes = new TextEncoder().encode(JSON.stringify(o));
+    let bin = ''; bytes.forEach(b => { bin += String.fromCharCode(b); });
+    return PG + btoa(bin);
+  }
+  function lerProgresso(txt) {
+    const t = String(txt || '').replace(/\s+/g, '');
+    const i = t.indexOf(PG); if (i < 0) return null;
+    try {
+      const bin = atob(t.slice(i + PG.length));
+      const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+      return o && typeof o === 'object' ? o : null;
+    } catch (e) { return null; }
+  }
+  function juntarProgresso(o) {
+    let n = 0;
+    for (const [k, b] of Object.entries(o.best || {})) {
+      if (!b || !isFinite(b.score)) continue;
+      const a = save.best[k];
+      if (!a || b.score > a.score) { save.best[k] = Object.assign({}, b, { stars: Math.max(b.stars || 0, a ? a.stars || 0 : 0) }); n++; }
+      else if ((b.stars || 0) > (a.stars || 0)) a.stars = b.stars;
+    }
+    save.dentes = Math.max(save.dentes | 0, o.dentes | 0);
+    for (const [k, v] of Object.entries(o.perm || {})) save.perm[k] = Math.max(save.perm[k] | 0, v | 0);
+    for (const [k, v] of Object.entries(o.levels || {})) save.levels[k] = Math.max(save.levels[k] || 0, +v || 0);
+    save.days = [...new Set([...(save.days || []), ...(Array.isArray(o.days) ? o.days : [])])];
+    if (o.lastDay && (!save.lastDay || o.lastDay > save.lastDay)) { save.lastDay = o.lastDay; save.streak = o.streak | 0; }
+    if (Array.isArray(o.placar)) {
+      const l = (save.placar || []).slice();
+      for (const e of o.placar) {
+        if (!e || !e.nome) continue;
+        const j = l.findIndex(x => x && String(x.nome).toLowerCase() === String(e.nome).toLowerCase());
+        if (j < 0) l.push(e); else if ((e.pontos || 0) > (l[j].pontos || 0)) l[j] = e;
+      }
+      save.placar = l.sort((a, b) => (b.pontos || 0) - (a.pontos || 0)).slice(0, 10);
+    }
+    if (!save.nome && o.nome) save.nome = o.nome;
+    if (!save.heroi && o.heroi) save.heroi = o.heroi;
+    persist();
+    return n;
+  }
+  function abrirProgresso(modo) {
+    const colar = modo === 'colar';
+    $('#pg-titulo').textContent = colar ? 'Colar progresso' : 'Copiar progresso';
+    $('#pg-texto').textContent = colar
+      ? 'Cola aqui o código que copiaste no outro endereço ou telemóvel. Ficas com o melhor dos dois: os recordes mais altos, mais dentes e as melhorias mais altas.'
+      : 'Não deu para copiar sozinho. Seleciona o código, copia-o e cola-o em Recordes → Colar progresso no outro endereço ou telemóvel.';
+    const ta = $('#pg-codigo'); ta.value = colar ? '' : codigoProgresso(); ta.readOnly = !colar;
+    $('#b-pg-ok').hidden = !colar; $('#pg-erro').hidden = true;
+    $('#d-progresso').hidden = false;
+    if (!colar) { ta.focus(); ta.select(); }
+  }
+  $('#b-prog-copiar').onclick = async () => {
+    if (await copy(codigoProgresso())) toast('Progresso copiado! No outro endereço, vai a Recordes → Colar progresso.', 4000, { kind: 'bom' });
+    else abrirProgresso('copiar');
+  };
+  $('#b-prog-colar').onclick = () => abrirProgresso('colar');
+  $('#b-pg-x').onclick = () => { $('#d-progresso').hidden = true; };
+  $('#b-pg-ok').onclick = () => {
+    const o = lerProgresso($('#pg-codigo').value);
+    if (!o) { const e = $('#pg-erro'); e.textContent = 'Este código não é válido. Copia-o outra vez, inteiro.'; e.hidden = false; SFX.erro(); return; }
+    const n = juntarProgresso(o);
+    $('#d-progresso').hidden = true;
+    renderRecords(); if (typeof renderProgresso === 'function') renderProgresso();
+    toast(n ? `Progresso carregado: ${n} recorde${n > 1 ? 's' : ''} novo${n > 1 ? 's' : ''}.` : 'Progresso carregado.', 3500, { kind: 'bom' });
+  };
   $('#b-dia').onclick = () => start(U.dailyConfig(todayKey()));
   $('#b-dia-partilhar').onclick = () => {
     const d = U.dailyConfig(todayKey()), b = save.best[d.code];
