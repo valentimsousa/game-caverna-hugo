@@ -77,9 +77,9 @@ O jogo é uma app web instalável (PWA): tem manifesto, ícones e um service wor
 
 Em `http://` simples na rede de casa (por exemplo `http://192.168.1.10:8082`) o Chrome só cria um atalho e não guarda o jogo offline. Para instalar a sério, põe o servidor atrás de HTTPS: Cloudflare Tunnel, Caddy como proxy reverso, ou GitHub Pages (aí o placar fica só local). Dentro do artifact em claude.ai não dá para instalar.
 
-## Recordes e top 10 em vários endereços
+## Recordes e top 10 partilhado
 
-Cada endereço (o Docker em casa, o GitHub Pages, o artifact no Claude) guarda os seus próprios recordes no telemóvel. Para os levar de um para o outro: **Recordes → Copiar progresso** num lado e **Recordes → Colar progresso** no outro. Fica o melhor dos dois (recordes mais altos, mais dentes, melhorias mais altas).
+Em **Recordes** vês o top 10 de todos os jogadores e os teus melhores resultados neste telemóvel.
 
 ### Top 10 partilhado no Supabase (recomendado)
 
