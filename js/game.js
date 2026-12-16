@@ -328,6 +328,15 @@
     return { top, enviar, reservar, fonte, pronto, mesmo, partilhado: () => modo === 'servidor' || modo === 'db' };
   })();
   // recorde feito antes de haver top 10 partilhado (ou sem rede): envia-o quando houver ligação
+  // partida interrompida da última vez (app fechada a meio): envia agora os pontos
+  Placar.pronto.then(async () => {
+    const p = save.pendente;
+    if (!p) return;
+    melhorPessoal(p); persist();
+    if (Conta.ativa) { await Conta.confirmar(); if (!Conta.dentro()) return; p.nome = Conta.nome(); }
+    const r = await Placar.enviar(p);
+    if (r && r.partilhado || !Placar.partilhado()) { if (save.pendente === p) { delete save.pendente; persist(); } }
+  });
   Placar.pronto.then(async () => {
     if (Conta.ativa || !save.nome) return;
     const meu = await Placar.reservar(save.nome);
@@ -885,12 +894,28 @@
   $('#b-vel').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; $('#b-vel').textContent = speed + '×'; };
   $('#b-pausa').onclick = () => {
     paused = true; $('#d-pausa').hidden = false;
+    $('#b-sair').textContent = cfg.mode === 'infinito' ? 'Sair (os pontos contam)' : 'Sair para o menu';
+    $('#b-recomecar').textContent = cfg.mode === 'infinito' ? 'Recomeçar (os pontos contam)' : 'Recomeçar';
     const cs2 = (g.cards || []).map(id => U.CARDS.find(c => c.id === id).n);
     $('#p-cartas').hidden = !cs2.length; $('#p-cartas').textContent = 'As tuas cartas: ' + cs2.join(', ');
   };
   $('#b-continuar').onclick = () => { $('#d-pausa').hidden = true; paused = !$('#d-cartas').hidden; };
-  $('#b-recomecar').onclick = () => start(cfg);
-  $('#b-sair').onclick = toMenu;
+  // partida do modo infinito interrompida (sair, recomeçar ou fechar a app): os pontos contam na mesma
+  function melhorPessoal(e) {
+    const prev = save.best.infinito;
+    if (!prev || e.pontos > prev.score) save.best.infinito = { score: e.pontos, stars: 0, label: 'Modo infinito', at: Date.now(), onda: e.onda };
+  }
+  function guardarParcial(fim, soLocal) {
+    if (!fim || fim.over || !cfg || cfg.mode !== 'infinito' || !(fim.score > 0)) return;
+    const e = { nome: meuNome() || 'Caçador', heroi: fim.heroi, pontos: fim.score, onda: fim.wave, nivel: fim.cfg.level };
+    if (soLocal) { save.pendente = e; persist(); return; }
+    melhorPessoal(e);
+    if (save.pendente && save.pendente.pontos <= e.pontos) delete save.pendente;
+    persist(); Placar.enviar(e);
+  }
+  $('#b-recomecar').onclick = () => { guardarParcial(g); start(cfg); };
+  $('#b-sair').onclick = () => { guardarParcial(g); toMenu(); };
+  window.addEventListener('pagehide', () => guardarParcial(g, true));
   let mira = false, miraPos = null;
   $('#b-poder').onclick = () => {
     if (!g || g.over) return;
@@ -905,7 +930,10 @@
     if (U.repairAll(g)) { refreshHud(true); if (sel) openSheet(sel); } else { toast('Faltam ossos para reparar', 0, { kind: 'erro' }); SFX.erro(); }
   };
   $('#b-grito').onclick = () => { if (g && U.grito(g)) refreshHud(true); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden && g && !g.over && g.state === 'wave') { paused = true; $('#d-pausa').hidden = false; } });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && g && !g.over) guardarParcial(g, true); // se a app for fechada, envia na próxima vez
+    if (document.hidden && g && !g.over && g.state === 'wave') { paused = true; $('#d-pausa').hidden = false; }
+  });
   document.addEventListener('keydown', e => {
     if (!g) return;
     if (e.key === ' ') { e.preventDefault(); $('#b-onda').click(); }
@@ -1229,21 +1257,6 @@
     ctx.lineDashOffset = -(time / 40 % (cs * .25));
     ctx.beginPath(); path.forEach(([c, r], i) => i ? ctx.lineTo(px(c), py(r)) : ctx.moveTo(px(c), py(r))); ctx.stroke(); ctx.restore();
 
-    // zona da caverna: aqui só cabem estacas
-    {
-      const Z = U.ZONA, ec = 4, er = ROWS - 1, forte = buildType && buildType !== 'estacas';
-      const x0 = (ec - Z) * cs + 2, y0 = (er - Z) * cs + 2, w = (2 * Z + 1) * cs - 4, h = (Z + 1) * cs + cs * .4;
-      ctx.save();
-      ctx.fillStyle = forte ? 'rgba(229,72,45,.16)' : 'rgba(168,67,42,.06)'; ctx.strokeStyle = forte ? 'rgba(200,60,30,.8)' : 'rgba(168,67,42,.35)';
-      ctx.lineWidth = forte ? 3 : 2; ctx.setLineDash([8, 7]);
-      roundRect(x0, y0, w, h, cs * .3); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
-      if (forte) {
-        ctx.font = `${Math.round(cs * .3)}px "Lilita One", Impact, sans-serif`; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-        ctx.lineWidth = 4; ctx.strokeStyle = '#2a1a12'; ctx.strokeText('Só estacas', x0 + w / 2, y0 + cs * .38);
-        ctx.fillStyle = '#ffb4a0'; ctx.fillText('Só estacas', x0 + w / 2, y0 + cs * .38);
-      }
-      ctx.restore();
-    }
     // auras das fogueiras
     for (const t of g.towers) if (t.type === 'fogueira') {
       const s = U.stats(g, t), R = s.range * cs;
@@ -1620,6 +1633,7 @@
 
   /* ---------- fim ---------- */
   function endGame() {
+    if (cfg.mode === 'infinito' && save.pendente && save.pendente.pontos <= g.score) delete save.pendente;
     const code = cfg.code, label = modeLabel(cfg);
     const prev = save.best[code];
     const isRecord = !prev || g.score > prev.score;

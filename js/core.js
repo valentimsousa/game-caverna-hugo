@@ -6,10 +6,9 @@
   const ENTRY = 4, EXIT = 12 * COLS + 4; // células (índices)
   const TOTAL_WAVES = 15; // ondas do desafio do dia, desafios e jogo livre
   const LIVES = 3;       // se passarem 3 animais, perdes
-  // à volta da caverna (2 casas) só se põem estacas: as defesas têm de apanhar os animais pelo caminho
-  const ZONA = 2;
-  function naZona(c, r) { return Math.max(Math.abs(c - EXIT % COLS), Math.abs(r - Math.floor(EXIT / COLS))) <= ZONA; }
-  const PRESSA = 1.4;    // ao cheirar a carne, os animais correm mais na zona da caverna
+  // cansaço: cada casa que um animal anda a mais do que o caminho mais curto cansa-o (mais lento e mais frágil)
+  const CANSACO_PASSO = .025, CANSACO_MAX = .4;
+  function cansaco(g, e) { return e.fly ? 0 : Math.min(CANSACO_MAX, Math.max(0, (e.walked || 0) - (g.basePath || 99)) * CANSACO_PASSO); }
   const LABIRINTO_OSSO = 1, LABIRINTO_MAX = 30, LABIRINTO_PONTOS = 10; // por cada casa a mais de caminho, no fim de cada ataque
 
   /* ---------- aleatório com semente ---------- */
@@ -569,11 +568,9 @@
   }
   function levelBonus(L) { return 60 + 15 * L; }
   function loadCarry(g, carry) {
-    let devolve = 0;
     for (const o of carry.towers || []) {
       const i = o.r * COLS + o.c, d = TOWERS[o.type];
       if (!d || g.grid[i] || g.traps[i] || i === ENTRY || i === EXIT) continue;
-      if (o.type !== 'estacas' && naZona(o.c, o.r)) { devolve += o.invested || d.cost; continue; } // já não cabe junto à caverna
       const t = { id: g.nextId++, type: o.type, c: o.c, r: o.r, lv: Math.min(o.lv || 0, d.lv.length - 1), spec: o.spec || null, cd: 0,
         invested: o.invested || d.cost, phase: 0, target: o.target || 'primeiro', buff: 0, rateBuff: 0, aim: 0 };
       t.hpMul = hpMulFor(g, o.type); t.hp = maxHpOf(t); // passar de nível repara tudo
@@ -581,7 +578,7 @@
       g.towers.push(t);
       if (computeFields(g.grid).d[ENTRY] === Infinity) { g.grid[i] = null; g.towers.pop(); } // nunca fechar o caminho
     }
-    g.bones = (carry.bones || 0) + devolve + levelBonus(g.cfg.level || 1);
+    g.bones = (carry.bones || 0) + levelBonus(g.cfg.level || 1);
     g.fields = computeFields(g.grid);
   }
 
@@ -603,7 +600,6 @@
     const i = r * COLS + c;
     if (i === ENTRY || i === EXIT) return { ok: false, why: 'A entrada e a caverna têm de ficar livres' };
     if (g.grid[i] || g.traps[i]) return { ok: false, why: 'Esta casa está ocupada' };
-    if (type !== 'estacas' && naZona(c, r)) return { ok: false, why: 'Junto à caverna só cabem estacas: apanha os animais pelo caminho' };
     const na = allowed(g, type); if (na) return { ok: false, why: na };
     if (g.bones < costOf(g, type)) return { ok: false, why: 'Faltam ossos' };
     if (TOWERS[type].kind === 'trap') return { ok: true }; // o fosso não bloqueia o caminho
@@ -829,7 +825,7 @@
       const d0 = dmg, d1 = d0 * (1 - e.armor); dmg = Math.max(d0 * .1, d1 - (e.pele || 0));
       if (e.pele && dmg < d1 * .5 && g.time - (e.tinkAt || -9) > .8) { e.tinkAt = g.time; g.events.push({ t: 'tink', x: e.x, y: e.y }); }
     }
-    e.hp -= dmg; e.hit = .12;
+    dmg *= 1 + cansaco(g, e); e.hp -= dmg; e.hit = .12;
     if (ENEMIES[e.type].mother && e.calls > 0 && e.hp > 0 && e.hp < e.maxhp * e.calls / 3) { // ferida: chama 3 crias
       e.calls--; for (let k = 0; k < 3; k++) spawnFrom(g, e, 'cria', k);
       g.events.push({ t: 'chama', x: e.x, y: e.y, type: e.type });
@@ -962,7 +958,7 @@
       }
       if (e.biting > 0) e.biting -= dt;
       e.charging = ENEMIES[e.type].charge && e.hp < e.maxhp / 2;
-      let step = e.spd * g.rules.enemySpeed * climaSpd(g) * (e.charging ? 1.6 : 1 - e.slow) * (!e.fly && naZona(Math.round(e.x), Math.round(e.y)) ? PRESSA : 1) * dt;
+      let step = e.spd * g.rules.enemySpeed * climaSpd(g) * (e.charging ? 1.6 : 1 - e.slow) * (1 - cansaco(g, e)) * dt;
       if (e.fly) {
         if (e.calls > 0 && (e.callT -= dt) <= 0 && e.y > 1) { e.calls--; e.callT = 4.5; for (let k = 0; k < 3; k++) spawnFrom(g, e, 'corvo', k); g.events.push({ t: 'chama', x: e.x, y: e.y, type: e.type }); }
         const dx = e.tx - e.x, dy = e.ty - e.y, L = Math.hypot(dx, dy);
@@ -972,7 +968,7 @@
         while (step > 0 && !e.arrived) {
           const dx = e.tc - e.x, dy = e.tr - e.y, L = Math.hypot(dx, dy);
           if (L <= step) {
-            e.x = e.tc; e.y = e.tr; step -= L;
+            e.x = e.tc; e.y = e.tr; step -= L; e.walked = (e.walked || 0) + 1;
             if (e.tr >= 13) { e.arrived = true; break; }
             const ci = e.tr * COLS + e.tc;
             if (e.type === 'mamute' && g.grid[ci] && g.grid[ci].type === 'estacas') {
@@ -1225,6 +1221,6 @@
     TRACOS, TRACO_ORDER, CHEFES, CLIMAS, CLIMA_ORDER, HEROIS, HEROI_ORDER, WAVES_PER_LEVEL, infLevelOf, infiniteConfig, rng, hashStr, dayKey, dayNumber, dailyConfig, challengeConfig, freeConfig, newGame, canPlace, place, upgrade, upgradeCost,
     PERM, permCost, CARDS, cardChoices, applyCard, gritoMax, dentesGanhos, MISSOES, dailyMissions,
     poder, poderMax, variedade,
-    specialize, sell, sellValue, maxHpOf, hpFrac, towerEff, repairCost, repair, repairAll, restaurar, RESTAURO_CADA, RESTAURO_SORTE, naZona, ZONA, PRESSA, repairAllCost, damagedTowers, TOWER_HP, stats, costOf, allowed, startWave, canCallNext, update, grito, currentPath, pathLength, previewPath, remainingCount, resultSquares, applyBuffs, computeFields
+    specialize, sell, sellValue, maxHpOf, hpFrac, towerEff, repairCost, repair, repairAll, restaurar, RESTAURO_CADA, RESTAURO_SORTE, cansaco, repairAllCost, damagedTowers, TOWER_HP, stats, costOf, allowed, startWave, canCallNext, update, grito, currentPath, pathLength, previewPath, remainingCount, resultSquares, applyBuffs, computeFields
   };
 })(typeof window !== 'undefined' ? window : globalThis);

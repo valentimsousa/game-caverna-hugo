@@ -177,11 +177,12 @@ for (const [name, bot] of [['ingénuo', naive], ['esperto', smart], ['arqueiras'
   console.log('ok  nível de prémio: tudo recuperado');
 }
 
-// zona da caverna: só estacas
+// cansaço: só depois de andar mais do que o caminho mais curto
 {
-  const g = U.newGame(U.infiniteConfig(7));
-  assert(!U.canPlace(g, 4, 10, 'cacador').ok && !U.canPlace(g, 2, 11, 'cacador').ok, 'sem defesas junto à caverna');
-  assert(U.canPlace(g, 1, 11, 'cacador').ok || g.grid[11 * U.COLS + 1], 'fora da zona pode');
-  assert(U.canPlace(g, 3, 10, 'estacas').ok || g.grid[10 * U.COLS + 3], 'estacas podem');
-  console.log('ok  zona da caverna: só estacas');
+  const g = U.newGame(U.infiniteConfig(7)), e = { walked: g.basePath, fly: false };
+  assert(U.cansaco(g, e) === 0, 'sem cansaço no caminho curto');
+  e.walked = g.basePath + 10; assert(Math.abs(U.cansaco(g, e) - .25) < 1e-9, '10 casas a mais = 25%');
+  e.walked = g.basePath + 100; assert(U.cansaco(g, e) === .4, 'máximo 40%');
+  assert(U.cansaco(g, { walked: 999, fly: true }) === 0, 'aves não se cansam');
+  console.log('ok  cansaço dos animais');
 }
