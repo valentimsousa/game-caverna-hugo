@@ -375,3 +375,19 @@ svg{display:block}
 #ficha .desc b.bom{color:#2f6e1f;font-weight:900}
 
 .nome-erro{margin:-2px 0 0;color:#c0392b;font-weight:800;font-size:14px;text-align:left}
+/* contas */
+.conta-linha{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;background:#fff3dc;border:2px solid var(--tinta);font-weight:700;color:var(--tinta);font-size:15px;text-align:left}
+.conta-linha b{font-weight:900}
+.conta-linha .btn{padding:8px 14px;font-size:15px;flex:none}
+.nome-bloco{display:grid;gap:6px}
+.caixa.conta{text-align:left}
+.caixa.conta h2{text-align:center}
+.ct-texto{margin:0;color:var(--suave);font-weight:700;font-size:15px}
+#ct-form{display:grid;gap:10px}
+.ct-campo{display:grid;gap:4px;font-weight:800;font-size:14px;color:var(--osso)}
+.ct-campo input{font:800 17px Nunito,sans-serif;padding:11px 12px;border-radius:12px;border:2.5px solid var(--tinta);background:#fffaf0;color:var(--tinta);width:100%;min-width:0}
+.ct-campo input:focus{outline:3px solid var(--fogo);outline-offset:1px}
+.btn-link{background:none;border:0;color:var(--fogo);font:800 15px Nunito,sans-serif;text-decoration:underline;cursor:pointer;padding:6px;justify-self:center}
+#ct-erro{text-align:center;color:#ff8a6a}
+#b-fim-conta{justify-self:center}
+#d-conta{z-index:8}

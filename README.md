@@ -87,15 +87,16 @@ Assim o Docker, o GitHub Pages e qualquer telemóvel veem o mesmo top 10, sem pr
 
 1. Cria uma conta e um projeto grátis em [supabase.com](https://supabase.com).
 2. No projeto, abre **SQL Editor**, cola o conteúdo de [`supabase/placar.sql`](supabase/placar.sql) e carrega em **Run**.
-3. Em **Project Settings → API**, copia o **Project URL** e a chave **publishable** (ou **anon**). Esta chave é pública de propósito: só deixa ler o top 10 e enviar resultados pela função `enviar_placar`, que valida os dados e guarda só o melhor de cada nome.
-4. Põe os dois valores no `index.html`:
+3. Em **Authentication → Sign In / Providers → Email**, desliga **Confirm email** (as contas não usam email).
+4. Em **Project Settings → API**, copia o **Project URL** e a chave **publishable** (ou **anon**). Esta chave é pública de propósito: só deixa ler o top 10 e enviar resultados pela função `enviar_placar`, que valida os dados e guarda só o melhor de cada nome.
+5. Põe os dois valores no `index.html`:
 
 ```html
 <meta name="labregos:supabase-url" content="https://abcd1234.supabase.co">
 <meta name="labregos:supabase-key" content="sb_publishable_...">
 ```
 
-**Nomes reservados:** cada nome fica do telemóvel que o usou primeiro (maiúsculas e acentos não contam: "João" e "joao" são o mesmo). Cada telemóvel guarda um segredo aleatório e o Supabase só guarda o resumo dele, por isso ninguém consegue jogar nem enviar resultados com o nome de outro: o jogo pede para escolher outro nome. Quem mudar de telemóvel ou apagar os dados do browser perde o nome; para o libertar, apaga a linha dele em **Table Editor → nomes**. O servidor Docker segue a mesma regra (guarda os nomes em `nomes.json`).
+**Contas:** para entrar no top 10 é preciso uma conta (utilizador + palavra-passe, sem email). O nome que aparece no top 10 é da conta: é único (maiúsculas e acentos não contam), funciona em qualquer telemóvel, PC ou browser, e muda-se em **Conta**. Sem conta joga-se na mesma, mas o resultado fica só nesse aparelho; no fim da partida há um botão para entrar e pôr o resultado no top 10. Quem já tinha um resultado no top 10 antes das contas herda-o ao criar a conta com o mesmo nome no mesmo telemóvel. Para as contas funcionarem, em **Authentication → Sign In / Providers → Email** desliga **Confirm email**. Uma palavra-passe esquecida muda-se no painel do Supabase, em **Authentication → Users** (o utilizador aparece como `nome@jogadores.labregos.pt`).
 
 No plano grátis, o Supabase pausa o projeto ao fim de uma semana sem visitas; volta a ligá-lo no painel. Sem estas etiquetas, o jogo usa o placar do servidor Docker.
 
