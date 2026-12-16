@@ -226,8 +226,17 @@
       return { top: await top(), partilhado };
     }
     const fonte = () => modo === 'servidor' ? 'de todos os jogadores' : modo === 'db' ? 'de quem joga aqui' : 'neste dispositivo';
-    return { top, enviar, fonte, pronto, mesmo };
+    return { top, enviar, fonte, pronto, mesmo, partilhado: () => modo === 'servidor' || modo === 'db' };
   })();
+  // recorde feito antes de haver top 10 partilhado (ou sem rede): envia-o quando houver ligação
+  Placar.pronto.then(async () => {
+    const b = save.best.infinito;
+    if (!Placar.partilhado() || !b || !save.nome || (save.recEnviado | 0) >= b.score) return;
+    const r = await Placar.enviar({ nome: save.nome, heroi: save.heroi || 'hugo', pontos: b.score, onda: b.onda || 0, nivel: U.infLevelOf(b.onda || 1) });
+    if (!r.partilhado) return;
+    save.recEnviado = b.score; persist();
+    if (!g) { $('#top10').innerHTML = topHtml(r.top, save.nome); $('#rec-top').innerHTML = topHtml(r.top, save.nome); }
+  });
   const topHtml = (l, eu) => l.length ? l.map(x => `<li class="${Placar.mesmo(x.nome, eu) ? 'eu' : ''}">${icon(HERO_SPR[x.heroi])}<span class="n">${esc(x.nome)}<small>Ataque ${x.onda} · Nível ${x.nivel}</small></span><b class="p">${fmt(x.pontos)}</b></li>`).join('')
     : '<li class="vazio">Ainda ninguém jogou. Sê o primeiro!</li>';
 
@@ -1449,6 +1458,7 @@
       $('#f-top').innerHTML = '<li class="vazio">A guardar no top 10…</li>';
       const eu = save.nome || 'Caçador', fim = g;
       Placar.enviar({ nome: eu, heroi: fim.heroi, pontos: fim.score, onda: fim.wave, nivel: fim.cfg.level }).then(r => {
+        if (r.partilhado && fim.score > (save.recEnviado | 0) && Placar.partilhado()) { save.recEnviado = fim.score; persist(); }
         if (g !== fim) return;
         $('#f-top').innerHTML = topHtml(r.top, eu);
         const pos = r.top.findIndex(x => Placar.mesmo(x.nome, eu) && x.pontos === fim.score) + 1;
