@@ -95,6 +95,8 @@ Assim o Docker, o GitHub Pages e qualquer telemóvel veem o mesmo top 10, sem pr
 <meta name="labregos:supabase-key" content="sb_publishable_...">
 ```
 
+**Nomes reservados:** cada nome fica do telemóvel que o usou primeiro (maiúsculas e acentos não contam: "João" e "joao" são o mesmo). Cada telemóvel guarda um segredo aleatório e o Supabase só guarda o resumo dele, por isso ninguém consegue jogar nem enviar resultados com o nome de outro: o jogo pede para escolher outro nome. Quem mudar de telemóvel ou apagar os dados do browser perde o nome; para o libertar, apaga a linha dele em **Table Editor → nomes**. O servidor Docker segue a mesma regra (guarda os nomes em `nomes.json`).
+
 No plano grátis, o Supabase pausa o projeto ao fim de uma semana sem visitas; volta a ligá-lo no painel. Sem estas etiquetas, o jogo usa o placar do servidor Docker.
 
 ### Top 10 no servidor Docker

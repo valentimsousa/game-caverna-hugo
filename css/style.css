@@ -374,3 +374,4 @@ svg{display:block}
 #barra .def.tribo::after{content:"+6%";position:absolute;top:-6px;right:-3px;background:#6fbf4a;color:var(--tinta);font-family:Nunito,sans-serif;font-weight:900;font-size:10px;padding:1px 4px;border-radius:6px;border:1.5px solid var(--tinta);line-height:1.15}
 #ficha .desc b.bom{color:#2f6e1f;font-weight:900}
 
+.nome-erro{margin:-2px 0 0;color:#c0392b;font-weight:800;font-size:14px;text-align:left}

@@ -17,7 +17,7 @@
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="css/style.css?v=34">
+<link rel="stylesheet" href="css/style.css?v=35">
 </head>
 <body>
 <div id="app">
@@ -35,6 +35,7 @@
           <div class="herois" id="herois" role="radiogroup" aria-labelledby="rot-heroi"></div>
           <label class="rot-nome" for="i-nome">O teu nome</label>
           <input id="i-nome" name="nome" maxlength="16" placeholder="Escreve o teu nome" enterkeyhint="go" spellcheck="false" required>
+          <p class="nome-erro" id="nome-erro" role="alert" hidden></p>
           <button class="btn fogo grande" id="b-inf-jogar" type="submit">Jogar</button>
           <p class="meu" id="inf-meu"></p>
         </form>
@@ -231,9 +232,9 @@
     d.textContent = 'Erro: ' + (e.message || e) + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '');
   });
 </script>
-<script src="js/sprites.js?v=34"></script>
-<script src="js/core.js?v=34"></script>
-<script src="js/game.js?v=34"></script>
+<script src="js/sprites.js?v=35"></script>
+<script src="js/core.js?v=35"></script>
+<script src="js/game.js?v=35"></script>
 <div id="aviso-menu" role="status" aria-live="polite"></div>
 </body>
 </html>

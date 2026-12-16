@@ -48,6 +48,8 @@
   try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { }
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { } };
   save.dentes = save.dentes | 0; save.perm = save.perm || {};
+  // segredo deste telemóvel: prova que o nome é teu no top 10 partilhado (nunca sai daqui em texto, só no envio)
+  if (!save.token) { try { save.token = Array.from(crypto.getRandomValues(new Uint8Array(20)), b => b.toString(16).padStart(2, '0')).join(''); persist(); } catch (e) { } }
 
   /* ---------- som ---------- */
   let AC = null;
@@ -168,10 +170,11 @@
     async function supabase(metodo, corpo) {
       const h = { apikey: SUPA.key, 'Content-Type': 'application/json' };
       if (!/^sb_/.test(SUPA.key)) h.Authorization = 'Bearer ' + SUPA.key; // chaves antigas (anon) também no Authorization
-      const url = metodo === 'GET'
-        ? SUPA.url + '/rest/v1/placar?select=nome,heroi,pontos,onda,nivel,at&order=pontos.desc,at.asc&limit=10'
-        : SUPA.url + '/rest/v1/rpc/enviar_placar';
-      const body = corpo ? JSON.stringify({ p_nome: corpo.nome, p_heroi: corpo.heroi, p_pontos: corpo.pontos, p_onda: corpo.onda, p_nivel: corpo.nivel }) : undefined;
+      const url = metodo === 'GET' ? SUPA.url + '/rest/v1/placar?select=nome,heroi,pontos,onda,nivel,at&order=pontos.desc,at.asc&limit=10'
+        : metodo === 'NOME' ? SUPA.url + '/rest/v1/rpc/reservar_nome' : SUPA.url + '/rest/v1/rpc/enviar_placar';
+      const body = metodo === 'NOME' ? JSON.stringify({ p_nome: corpo.nome, p_token: save.token })
+        : corpo ? JSON.stringify({ p_nome: corpo.nome, p_heroi: corpo.heroi, p_pontos: corpo.pontos, p_onda: corpo.onda, p_nivel: corpo.nivel, p_token: save.token }) : undefined;
+      if (metodo === 'NOME') metodo = 'POST';
       const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
       const r = await fetch(url, { method: metodo, cache: 'no-store', signal: ctl.signal, headers: h, body });
       clearTimeout(t);
@@ -183,8 +186,9 @@
       if (!/^https?:$/.test(location.protocol)) return null;
       try {
         const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 4000);
-        const r = await fetch(PLACAR_URL, { method: metodo, cache: 'no-store', signal: ctl.signal,
-          headers: corpo ? { 'Content-Type': 'application/json' } : {}, body: corpo ? JSON.stringify(corpo) : undefined });
+        const nome = metodo === 'NOME';
+        const r = await fetch(nome ? PLACAR_URL.replace(/placar$/, 'nome') : PLACAR_URL, { method: nome ? 'POST' : metodo, cache: 'no-store', signal: ctl.signal,
+          headers: corpo ? { 'Content-Type': 'application/json' } : {}, body: corpo ? JSON.stringify(Object.assign({}, corpo, { token: save.token })) : undefined });
         clearTimeout(t);
         if (!r.ok || !/json/.test(r.headers.get('content-type') || '')) return null;
         return await r.json();
@@ -215,7 +219,8 @@
       guardarLocal(e);
       await pronto;
       let partilhado = modo === 'local';
-      if (modo === 'servidor') partilhado = !!(await servidor('POST', e));
+      let ocupado = false;
+      if (modo === 'servidor') { const r = await servidor('POST', e); ocupado = !!(r && r.ocupado); partilhado = !!r && !ocupado; }
       if (modo === 'db' && uid) {
         try {
           const ref = db.doc('placar/' + uid), atual = await ref.get(); // cada pessoa guarda só o seu melhor
@@ -223,15 +228,25 @@
           partilhado = true;
         } catch (err) { partilhado = false; }
       }
-      return { top: await top(), partilhado };
+      return { top: await top(), partilhado, ocupado };
+    }
+    // o nome é deste telemóvel? true = sim (fica reservado), false = já é de outro jogador, null = sem ligação
+    async function reservar(nome) {
+      await pronto;
+      if (modo !== 'servidor' || !save.token) return null;
+      const r = await servidor('NOME', { nome: limpo(nome) });
+      return r === true || (r && r.ok === true) ? true : r === false || (r && r.ok === false) ? false : null;
     }
     const fonte = () => modo === 'servidor' ? 'de todos os jogadores' : modo === 'db' ? 'de quem joga aqui' : 'neste dispositivo';
-    return { top, enviar, fonte, pronto, mesmo, partilhado: () => modo === 'servidor' || modo === 'db' };
+    return { top, enviar, reservar, fonte, pronto, mesmo, partilhado: () => modo === 'servidor' || modo === 'db' };
   })();
   // recorde feito antes de haver top 10 partilhado (ou sem rede): envia-o quando houver ligação
   Placar.pronto.then(async () => {
+    if (!save.nome) return;
+    const meu = await Placar.reservar(save.nome);
+    if (meu === false) { nomeOcupado(save.nome); return; }
     const b = save.best.infinito;
-    if (!Placar.partilhado() || !b || !save.nome || (save.recEnviado | 0) >= b.score) return;
+    if (!Placar.partilhado() || !b || (save.recEnviado | 0) >= b.score) return;
     const r = await Placar.enviar({ nome: save.nome, heroi: save.heroi || 'hugo', pontos: b.score, onda: b.onda || 0, nivel: U.infLevelOf(b.onda || 1) });
     if (!r.partilhado) return;
     save.recEnviado = b.score; persist();
@@ -324,9 +339,23 @@
     ev.preventDefault();
     const inp = $('#i-nome'), nome = inp.value.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
     if (!nome) { inp.classList.remove('erro'); void inp.offsetWidth; inp.classList.add('erro'); inp.focus(); SFX.erro(); return; }
-    save.nome = nome; persist(); inp.blur();
-    start(U.infiniteConfig(desafio ? desafio.seed : undefined));
+    const bt = $('#b-inf-jogar'); if (bt.disabled) return;
+    bt.disabled = true; bt.textContent = 'A verificar o nome…';
+    // o nome fica reservado para este telemóvel; se já for de outro jogador, pede outro
+    Promise.race([Placar.reservar(nome), new Promise(r => setTimeout(() => r(null), 6000))]).then(meu => {
+      bt.disabled = false; bt.textContent = 'Jogar';
+      if (meu === false) { nomeOcupado(nome); inp.focus(); return; }
+      $('#nome-erro').hidden = true; inp.classList.remove('erro');
+      save.nome = nome; persist(); inp.blur();
+      start(U.infiniteConfig(desafio ? desafio.seed : undefined));
+    });
   });
+  function nomeOcupado(nome) {
+    const inp = $('#i-nome'), e = $('#nome-erro');
+    e.textContent = `O nome “${nome}” já é de outro jogador. Escolhe outro.`; e.hidden = false;
+    inp.classList.remove('erro'); void inp.offsetWidth; inp.classList.add('erro'); SFX.erro();
+  }
+  $('#i-nome').addEventListener('input', () => { $('#nome-erro').hidden = true; });
 
   document.querySelectorAll('.separadores button').forEach(b => b.onclick = () => showView(b.dataset.v));
 
@@ -1463,7 +1492,8 @@
         $('#f-top').innerHTML = topHtml(r.top, eu);
         const pos = r.top.findIndex(x => Placar.mesmo(x.nome, eu) && x.pontos === fim.score) + 1;
         $('#f-recorde').textContent = pos ? `Ficaste em ${pos}.º lugar no top 10 ${Placar.fonte()}!` : isRecord && prev ? 'Novo recorde pessoal!' : prev ? 'O teu recorde: ' + fmt(prev.score) : '';
-        if (!r.partilhado) $('#f-recorde').textContent += ' (o resultado ficou só neste dispositivo)';
+        if (r.ocupado) $('#f-recorde').textContent += ` (o nome “${eu}” já é de outro jogador: o resultado ficou só neste dispositivo)`;
+        else if (!r.partilhado) $('#f-recorde').textContent += ' (o resultado ficou só neste dispositivo)';
       });
     }
     $('#d-fim').hidden = false;
