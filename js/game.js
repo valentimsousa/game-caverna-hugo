@@ -229,17 +229,19 @@
       if (!r.d) { s = null; guardar(); mudou(); return; }
       if (r.d.nome !== s.nome) { s.nome = r.d.nome; guardar(); mudou(); }
     }
+    let falhaEnvio = '';
     async function enviar(e) {
       if (!s) return { semConta: true };
       const r = await rpc('enviar_placar', { p_sessao: s.sessao, p_heroi: e.heroi, p_pontos: e.pontos, p_onda: e.onda, p_nivel: e.nivel });
-      if (!r.ok || !r.d) return null;
+      if (!r.ok || !r.d) { falhaEnvio = r.status ? 'erro ' + r.status + (r.d && r.d.message ? ': ' + String(r.d.message).slice(0, 80) : '') : 'sem ligação'; return null; }
+      falhaEnvio = '';
       if (r.d.erro === 'sessao') { s = null; guardar(); mudou(); return { semConta: true }; }
       return r.d;
     }
     const ouvintes = [];
     function mudou() { ouvintes.forEach(f => { try { f(); } catch (e) { } }); }
     return { ativa, dentro: () => !!s, nome: () => (s && s.nome) || '', utilizador: () => (s && s.utilizador) || '',
-      registar, entrar, sair, mudarNome, mudarSenha, confirmar, enviar, aoMudar: f => ouvintes.push(f) };
+      registar, entrar, sair, mudarNome, mudarSenha, confirmar, enviar, falha: () => falhaEnvio, aoMudar: f => ouvintes.push(f) };
   })();
 
   const Placar = (() => {
@@ -1719,7 +1721,7 @@
           });
         }
         else if (r.ocupado) $('#f-recorde').textContent += ` (o nome “${eu}” já é de outro jogador: o resultado ficou só neste dispositivo)`;
-        else if (!r.partilhado) $('#f-recorde').textContent += ' (o resultado ficou só neste dispositivo)';
+        else if (!r.partilhado) $('#f-recorde').textContent += ' (o resultado ficou só neste dispositivo' + (Conta.ativa && Conta.falha() ? ': ' + Conta.falha() : '') + ')';
       });
   }
   function modeLabel(c) {
