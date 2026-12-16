@@ -1,5 +1,5 @@
 // Labregos: guarda o jogo para abrir sem rede. O placar (/api) nunca fica em cache.
-const CACHE = 'labregos-v38';
+const CACHE = 'labregos-v39';
 const SHELL = ['./', 'index.html', 'css/style.css', 'js/core.js', 'js/sprites.js', 'js/game.js',
   'manifest.webmanifest', 'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png'];
 

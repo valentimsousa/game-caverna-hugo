@@ -96,8 +96,8 @@
     return n;
   }
   // bónus "tudo recuperado": repara todas as defesas de graça e devolve as vidas todas
-  const RESTAURO_CADA = 3;      // no modo infinito, nos níveis 3, 6, 9…
-  const RESTAURO_SORTE = .1;    // e 10% de sorte no fim de cada ataque (a partir do 3.º), se houver estragos
+  const RESTAURO_CADA = 4;      // no modo infinito, nos níveis 4, 8, 12…
+  const RESTAURO_SORTE = .05;   // e 5% de sorte no fim de cada ataque (a partir do 3.º), se houver estragos
   function precisaRestauro(g) { return g.lives < g.maxLives || g.towers.some(t => hpFrac(t) < 1); }
   function restaurar(g, por) {
     let n = 0;
