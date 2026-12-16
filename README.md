@@ -87,16 +87,23 @@ Assim o Docker, o GitHub Pages e qualquer telemóvel veem o mesmo top 10, sem pr
 
 1. Cria uma conta e um projeto grátis em [supabase.com](https://supabase.com).
 2. No projeto, abre **SQL Editor**, cola o conteúdo de [`supabase/placar.sql`](supabase/placar.sql) e carrega em **Run**.
-3. Em **Authentication → Sign In / Providers → Email**, desliga **Confirm email** (as contas não usam email).
-4. Em **Project Settings → API**, copia o **Project URL** e a chave **publishable** (ou **anon**). Esta chave é pública de propósito: só deixa ler o top 10 e enviar resultados pela função `enviar_placar`, que valida os dados e guarda só o melhor de cada nome.
-5. Põe os dois valores no `index.html`:
+3. Em **Project Settings → API**, copia o **Project URL** e a chave **publishable** (ou **anon**). Esta chave é pública de propósito: só deixa ler o top 10 e usar as funções do jogo (criar conta, entrar, enviar resultado), que validam os dados. As tabelas das contas não se leem de fora.
+4. Põe os dois valores no `index.html`:
 
 ```html
 <meta name="labregos:supabase-url" content="https://abcd1234.supabase.co">
 <meta name="labregos:supabase-key" content="sb_publishable_...">
 ```
 
-**Contas:** para entrar no top 10 é preciso uma conta (utilizador + palavra-passe, sem email). O nome que aparece no top 10 é da conta: é único (maiúsculas e acentos não contam), funciona em qualquer telemóvel, PC ou browser, e muda-se em **Conta**. Sem conta joga-se na mesma, mas o resultado fica só nesse aparelho; no fim da partida há um botão para entrar e pôr o resultado no top 10. Quem já tinha um resultado no top 10 antes das contas herda-o ao criar a conta com o mesmo nome no mesmo telemóvel. Para as contas funcionarem, em **Authentication → Sign In / Providers → Email** desliga **Confirm email**. Uma palavra-passe esquecida muda-se no painel do Supabase, em **Authentication → Users** (o utilizador aparece como `nome@jogadores.labregos.pt`).
+**Contas:** com o Supabase ligado, é preciso entrar para jogar. Cada jogador cria uma conta com utilizador e palavra-passe (sem email, nada a configurar no Supabase). O utilizador tem de ser único (3 a 20 letras minúsculas, números, `.`, `_` ou `-`). O nome que aparece no top 10 também é único (maiúsculas e acentos não contam), muda-se em **Conta** e funciona em qualquer telemóvel, PC ou browser. As palavras-passe ficam guardadas cifradas (bcrypt) na tabela `contas`. Quem já tinha um resultado no top 10 antes das contas herda-o ao criar a conta com o mesmo nome no mesmo telemóvel.
+
+Palavra-passe esquecida: no **SQL Editor** do Supabase corre
+
+```sql
+update contas set senha = extensions.crypt('nova-senha', extensions.gen_salt('bf')) where utilizador = 'ze';
+```
+
+Para apagar uma conta ou um resultado, usa o **Table Editor** (tabelas `contas` e `placar`).
 
 No plano grátis, o Supabase pausa o projeto ao fim de uma semana sem visitas; volta a ligá-lo no painel. Sem estas etiquetas, o jogo usa o placar do servidor Docker.
 
@@ -143,7 +150,7 @@ npm start
 
 O jogo abre em http://localhost:8080 com o top 10 guardado na pasta `data/`. Num alojamento só de ficheiros estáticos, ou com duplo clique no `index.html`, o jogo funciona na mesma, mas o top 10 fica só nesse dispositivo. Como artifact no Claude, o top 10 fica na base de dados do artifact.
 
-O placar não tem contas nem verificação de batota: serve para jogar entre amigos.
+O placar do Docker não tem contas nem verificação de batota: serve para jogar entre amigos.
 
 Para a pré-visualização dos links nas redes sociais, troca `assets/og.png` em `index.html` por um URL absoluto do teu domínio.
 

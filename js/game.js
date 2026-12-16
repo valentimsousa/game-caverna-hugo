@@ -154,99 +154,92 @@
   const PLACAR_URL = meta('labregos:placar') || 'api/placar';
   // placar no Supabase: o mesmo top 10 no Docker, no GitHub Pages e em qualquer telemóvel
   const SUPA = { url: meta('labregos:supabase-url').replace(/\/+$/, ''), key: meta('labregos:supabase-key') };
-  /* ---------- contas de jogador (Supabase Auth): utilizador + palavra-passe, sem email ----------
+  /* ---------- contas de jogador: utilizador + palavra-passe, guardadas no Supabase (sem email) ----------
      o nome do top 10 é da conta, por isso é o mesmo no telemóvel, no PC e no web, e pode ser mudado */
   const Conta = (() => {
     const ativa = !!(SUPA.url && SUPA.key);
-    const CHAVE = 'labregos.conta', DOMINIO = '@jogadores.labregos.pt'; // as contas não usam email: este só serve de identificador
+    const CHAVE = 'labregos.conta';
     let s = null;
-    try { s = JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch (e) { s = null; }
+    try { s = JSON.parse(localStorage.getItem(CHAVE) || 'null'); if (s && !s.sessao) s = null; } catch (e) { s = null; }
     const guardar = () => { try { s ? localStorage.setItem(CHAVE, JSON.stringify(s)) : localStorage.removeItem(CHAVE); } catch (e) { } };
-    const limparUser = u => String(u || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9._-]/g, '');
-    async function pedir(caminho, metodo, corpo, token) {
+    async function rpc(nome, args) {
       const h = { apikey: SUPA.key, 'Content-Type': 'application/json' };
-      if (token) h.Authorization = 'Bearer ' + token; else if (!/^sb_/.test(SUPA.key)) h.Authorization = 'Bearer ' + SUPA.key;
-      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 8000);
+      if (!/^sb_/.test(SUPA.key)) h.Authorization = 'Bearer ' + SUPA.key;
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 10000);
       try {
-        const r = await fetch(SUPA.url + caminho, { method: metodo, cache: 'no-store', signal: ctl.signal, headers: h, body: corpo ? JSON.stringify(corpo) : undefined });
+        const r = await fetch(SUPA.url + '/rest/v1/rpc/' + nome, { method: 'POST', cache: 'no-store', signal: ctl.signal, headers: h, body: JSON.stringify(args || {}) });
         let d = null; try { d = await r.json(); } catch (e) { }
         return { ok: r.ok, status: r.status, d };
       } catch (e) { return { ok: false, status: 0, d: null }; } finally { clearTimeout(t); }
     }
-    function sessao(d, u) {
-      s = Object.assign(s || {}, { access: d.access_token, refresh: d.refresh_token, exp: Date.now() + Math.max(60, (d.expires_in || 3600) - 120) * 1000 });
-      if (u) s.utilizador = u;
-      guardar();
-    }
-    async function token() {
-      if (!s) return null;
-      if (Date.now() < s.exp) return s.access;
-      const r = await pedir('/auth/v1/token?grant_type=refresh_token', 'POST', { refresh_token: s.refresh });
-      if (r.ok && r.d && r.d.access_token) { sessao(r.d); return s.access; }
-      if (r.status >= 400 && r.status < 500) { s = null; guardar(); mudou(); } // sessão expirada: volta a entrar
-      return null;
-    }
-    async function rpc(nome, args) {
-      const t = await token(); if (!t) return { ok: false, status: 401, d: null };
-      return pedir('/rest/v1/rpc/' + nome, 'POST', args || {}, t);
-    }
-    const erroAuth = r => {
-      const c = r.d && (r.d.error_code || r.d.code), m = String(r.d && (r.d.msg || r.d.message || r.d.error_description) || '');
-      if (!r.status) return 'Sem ligação. Tenta outra vez.';
-      if (c === 'user_already_exists' || /already registered/i.test(m)) return 'Esse utilizador já existe. Escolhe outro ou entra.';
-      if (c === 'invalid_credentials' || /invalid login/i.test(m)) return 'Utilizador ou palavra-passe errados.';
-      if (c === 'weak_password' || /password/i.test(m)) return 'A palavra-passe tem de ter pelo menos 6 caracteres.';
-      if (c === 'email_not_confirmed' || /confirm/i.test(m)) return 'As contas ainda não estão ativas no servidor do jogo.';
-      if (r.status === 429) return 'Muitas tentativas. Espera um pouco.';
-      return 'Não deu: ' + (m || 'erro ' + r.status);
+    const ERROS = {
+      utilizador: 'O utilizador tem de ter 3 a 20 letras ou números, sem espaços.',
+      senha: 'A palavra-passe tem de ter pelo menos 6 caracteres.',
+      nome: 'Escreve o nome que aparece no top 10.',
+      existe: 'Esse utilizador já existe. Escolhe outro ou entra com ele.',
+      ocupado: 'Esse nome já é de outro jogador. Escolhe outro.',
+      credenciais: 'Utilizador ou palavra-passe errados.',
+      sessao: 'Entra outra vez na tua conta.'
     };
-    const erroNome = e => e === 'ocupado' ? 'Esse nome já é de outro jogador. Escolhe outro.' : 'Escreve um nome para o top 10.';
-    async function nomeDaConta(nome) {
-      const r = await rpc('guardar_nome', { p_utilizador: s.utilizador, p_nome: nome, p_token: save.token || '' });
-      if (!r.ok || !r.d) return { ok: false, erro: r.status ? 'Não deu para guardar o nome.' : 'Sem ligação. Tenta outra vez.' };
-      if (!r.d.ok) return { ok: false, erro: erroNome(r.d.erro) };
-      s.nome = r.d.nome; guardar(); mudou(); return { ok: true };
+    const falha = r => ({ ok: false, erro: !r.status ? 'Sem ligação. Tenta outra vez.' : r.status === 429 ? 'Muitas tentativas. Espera um pouco.' : 'O servidor do jogo não respondeu bem (erro ' + r.status + ').' });
+    function resposta(r) {
+      if (!r.ok || !r.d) return falha(r);
+      if (!r.d.ok) { if (r.d.erro === 'sessao') { s = null; guardar(); mudou(); } return { ok: false, erro: ERROS[r.d.erro] || 'Não deu.' }; }
+      return { ok: true, d: r.d };
     }
+    const userLimpo = u => String(u || '').trim().toLowerCase();
     async function registar(u, senha, nome) {
-      u = limparUser(u);
-      if (u.length < 3 || u.length > 20) return { ok: false, erro: 'O utilizador tem de ter 3 a 20 letras ou números (sem espaços).' };
-      if (String(senha || '').length < 6) return { ok: false, erro: 'A palavra-passe tem de ter pelo menos 6 caracteres.' };
-      if (!String(nome || '').trim()) return { ok: false, erro: 'Escreve o nome que aparece no top 10.' };
-      const r = await pedir('/auth/v1/signup', 'POST', { email: u + DOMINIO, password: senha });
-      if (!r.ok) return { ok: false, erro: erroAuth(r) };
-      if (!r.d || !r.d.access_token) return { ok: false, erro: 'As contas ainda não estão ativas no servidor do jogo.' };
-      sessao(r.d, u);
-      const n = await nomeDaConta(nome);
-      if (!n.ok) { mudou(); return { ok: true, nomeErro: n.erro }; } // a conta existe; falta só um nome livre
+      u = userLimpo(u);
+      if (!/^[a-z0-9._-]{3,20}$/.test(u)) return { ok: false, erro: ERROS.utilizador };
+      if (String(senha || '').length < 6) return { ok: false, erro: ERROS.senha };
+      if (!String(nome || '').trim()) return { ok: false, erro: ERROS.nome };
+      const r = resposta(await rpc('registar', { p_utilizador: u, p_senha: senha, p_nome: nome, p_aparelho: save.token || '' }));
+      if (!r.ok) return r;
+      s = { sessao: r.d.sessao, utilizador: r.d.utilizador, nome: r.d.nome }; guardar(); mudou();
       return { ok: true };
     }
     async function entrar(u, senha) {
-      u = limparUser(u);
+      u = userLimpo(u);
       if (!u || !senha) return { ok: false, erro: 'Escreve o utilizador e a palavra-passe.' };
-      const r = await pedir('/auth/v1/token?grant_type=password', 'POST', { email: u + DOMINIO, password: senha });
-      if (!r.ok || !r.d || !r.d.access_token) return { ok: false, erro: erroAuth(r) };
-      sessao(r.d, u);
-      const c = await rpc('minha_conta');
-      if (c.ok && c.d) { s.nome = c.d.nome; s.utilizador = c.d.utilizador || u; } else s.nome = null;
-      guardar(); mudou();
-      return { ok: true, semNome: !s.nome };
+      const r = resposta(await rpc('entrar', { p_utilizador: u, p_senha: senha }));
+      if (!r.ok) return r;
+      s = { sessao: r.d.sessao, utilizador: r.d.utilizador, nome: r.d.nome }; guardar(); mudou();
+      return { ok: true };
+    }
+    async function mudarNome(nome) {
+      if (!s) return { ok: false, erro: ERROS.sessao };
+      const r = resposta(await rpc('mudar_nome', { p_sessao: s.sessao, p_nome: nome, p_aparelho: save.token || '' }));
+      if (!r.ok) return r;
+      s.nome = r.d.nome; guardar(); mudou(); return { ok: true };
     }
     async function mudarSenha(senha) {
-      if (String(senha || '').length < 6) return { ok: false, erro: 'A palavra-passe tem de ter pelo menos 6 caracteres.' };
-      const t = await token(); if (!t) return { ok: false, erro: 'Entra outra vez na tua conta.' };
-      const r = await pedir('/auth/v1/user', 'PUT', { password: senha }, t);
-      return r.ok ? { ok: true } : { ok: false, erro: erroAuth(r) };
+      if (!s) return { ok: false, erro: ERROS.sessao };
+      if (String(senha || '').length < 6) return { ok: false, erro: ERROS.senha };
+      return resposta(await rpc('mudar_senha', { p_sessao: s.sessao, p_senha: senha }));
     }
     async function sair() {
-      const t = s && Date.now() < s.exp ? s.access : null;
-      s = null; guardar(); mudou();
-      if (t) pedir('/auth/v1/logout', 'POST', {}, t);
+      const t = s && s.sessao; s = null; guardar(); mudou();
+      if (t) rpc('sair', { p_sessao: t });
+    }
+    // confirma a sessão guardada (pode ter acabado, por exemplo depois de mudar a palavra-passe noutro aparelho)
+    async function confirmar() {
+      if (!s) return;
+      const r = await rpc('minha_conta', { p_sessao: s.sessao });
+      if (!r.ok || !r.status) return; // sem ligação: fica como estava
+      if (!r.d) { s = null; guardar(); mudou(); return; }
+      if (r.d.nome !== s.nome) { s.nome = r.d.nome; guardar(); mudou(); }
+    }
+    async function enviar(e) {
+      if (!s) return { semConta: true };
+      const r = await rpc('enviar_placar', { p_sessao: s.sessao, p_heroi: e.heroi, p_pontos: e.pontos, p_onda: e.onda, p_nivel: e.nivel });
+      if (!r.ok || !r.d) return null;
+      if (r.d.erro === 'sessao') { s = null; guardar(); mudou(); return { semConta: true }; }
+      return r.d;
     }
     const ouvintes = [];
     function mudou() { ouvintes.forEach(f => { try { f(); } catch (e) { } }); }
     return { ativa, dentro: () => !!s, nome: () => (s && s.nome) || '', utilizador: () => (s && s.utilizador) || '',
-      registar, entrar, sair, mudarSenha, mudarNome: n => s ? nomeDaConta(n) : Promise.resolve({ ok: false, erro: 'Entra na tua conta.' }),
-      rpc, aoMudar: f => ouvintes.push(f) };
+      registar, entrar, sair, mudarNome, mudarSenha, confirmar, enviar, aoMudar: f => ouvintes.push(f) };
   })();
 
   const Placar = (() => {
@@ -266,11 +259,7 @@
       const h = { apikey: SUPA.key, 'Content-Type': 'application/json' };
       if (!/^sb_/.test(SUPA.key)) h.Authorization = 'Bearer ' + SUPA.key; // chaves antigas (anon) também no Authorization
       if (metodo === 'NOME') return null; // com contas, o nome é da conta
-      if (metodo === 'POST') { // só com a sessão iniciada
-        if (!Conta.dentro()) return { semConta: true };
-        const r = await Conta.rpc('enviar_placar', { p_heroi: corpo.heroi, p_pontos: corpo.pontos, p_onda: corpo.onda, p_nivel: corpo.nivel });
-        return r.ok ? r.d : r.status === 401 ? { semConta: true } : null;
-      }
+      if (metodo === 'POST') return Conta.enviar(corpo); // só com a sessão iniciada
       const url = SUPA.url + '/rest/v1/placar?select=nome,heroi,pontos,onda,nivel,at&order=pontos.desc,at.asc&limit=10';
       const body = undefined;
       const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
@@ -440,21 +429,28 @@
     const linha = $('#conta-linha');
     linha.hidden = !Conta.ativa;
     if (!Conta.ativa) return;
-    const dentro = Conta.dentro() && Conta.nome();
-    $('#nome-bloco').hidden = !!dentro;
-    $('#conta-txt').innerHTML = dentro ? `A jogar como <b>${esc(Conta.nome())}</b>` : Conta.dentro() ? 'Falta escolher o teu nome' : 'Entra para ficares no top 10';
-    $('#b-conta').textContent = dentro ? 'Conta' : Conta.dentro() ? 'Escolher' : 'Entrar';
+    $('#nome-bloco').hidden = true; // com contas, o nome é o da conta
+    $('#conta-txt').innerHTML = Conta.dentro() ? `A jogar como <b>${esc(Conta.nome())}</b>` : 'Entra para jogar';
+    $('#b-conta').textContent = Conta.dentro() ? 'Conta' : 'Entrar';
+  }
+  // para jogar é preciso entrar na conta (quando há servidor de contas)
+  function precisaEntrar(depois) {
+    if (!Conta.ativa || Conta.dentro()) return false;
+    abrirConta('entrar', depois);
+    return true;
   }
 
   /* ---------- janela da conta: entrar, criar conta, mudar o nome ou a palavra-passe ---------- */
   let ctModo = 'entrar', depoisConta = null;
   function abrirConta(modo, depois) {
     ctModo = modo || (Conta.dentro() ? 'conta' : 'entrar'); depoisConta = depois || null;
+    const obrigatorio = !Conta.dentro(); // sem conta não se joga: a janela não fecha
     const reg = ctModo === 'registar', conta = ctModo === 'conta';
     $('#ct-titulo').textContent = reg ? 'Criar conta' : conta ? 'A tua conta' : 'Entrar';
-    $('#ct-texto').textContent = reg ? 'Com uma conta, o teu nome é só teu e aparece no top 10 em qualquer telemóvel ou computador. Não precisas de email.'
+    $('#ct-texto').textContent = reg ? 'Escolhe um utilizador e uma palavra-passe. O nome do top 10 é só teu e é o mesmo em qualquer telemóvel ou computador. Não precisas de email.'
       : conta ? `Utilizador: ${Conta.utilizador()}. Podes mudar o nome que aparece no top 10.`
-      : 'Entra com o teu utilizador para os teus resultados contarem no top 10.';
+      : 'Entra com o teu utilizador para jogar. É a primeira vez? Cria uma conta.';
+    $('#ct-x').hidden = obrigatorio;
     $('#ct-l-user').hidden = conta;
     $('#ct-l-nome').hidden = !(reg || conta);
     $('#ct-r-senha').textContent = conta ? 'Nova palavra-passe (só se a quiseres mudar)' : 'Palavra-passe';
@@ -481,7 +477,7 @@
   $('#b-conta').onclick = () => abrirConta(Conta.dentro() ? 'conta' : 'entrar');
   $('#ct-trocar').onclick = () => abrirConta(ctModo === 'registar' ? 'entrar' : 'registar', depoisConta);
   $('#ct-x').onclick = () => fecharConta(false);
-  $('#ct-sair').onclick = async () => { await Conta.sair(); toast('Saíste da conta.'); fecharConta(false); };
+  $('#ct-sair').onclick = async () => { await Conta.sair(); fecharConta(false); toast('Saíste da conta.'); if (Conta.ativa) abrirConta('entrar'); };
   $('#ct-form').addEventListener('submit', async ev => {
     ev.preventDefault();
     const bt = $('#ct-ok'); if (bt.disabled) return;
@@ -491,12 +487,10 @@
       if (ctModo === 'registar') {
         const r = await Conta.registar(user, senha, nome);
         if (!r.ok) return ctErro(r.erro);
-        if (r.nomeErro) { abrirConta('conta', depoisConta); $('#ct-nome').value = nome; return ctErro(r.nomeErro); }
         toast(`Conta criada! Bem-vindo, ${Conta.nome()}.`, 3000, { kind: 'bom' }); SFX.upgrade(); fecharConta(true);
       } else if (ctModo === 'entrar') {
         const r = await Conta.entrar(user, senha);
         if (!r.ok) return ctErro(r.erro);
-        if (r.semNome) { abrirConta('conta', depoisConta); return ctErro('Escolhe o nome que aparece no top 10.'); }
         toast(`Olá, ${Conta.nome()}!`, 2500, { kind: 'bom' }); SFX.upgrade(); fecharConta(true);
       } else {
         if (nome && nome !== Conta.nome()) { const r = await Conta.mudarNome(nome); if (!r.ok) return ctErro(r.erro); }
@@ -510,9 +504,7 @@
   $('#f-nome').addEventListener('submit', ev => {
     ev.preventDefault();
     // com conta: joga com o nome da conta
-    if (Conta.ativa && Conta.dentro()) {
-      if (!Conta.nome()) { abrirConta('conta'); return; }
-      $('#i-nome').blur();
+    if (Conta.ativa) { // o nome é o da conta; start() pede para entrar se for preciso e continua depois
       start(U.infiniteConfig(desafio ? desafio.seed : undefined));
       return;
     }
@@ -648,6 +640,7 @@
 
   /* ---------- começar jogo ---------- */
   function start(c) {
+    if (precisaEntrar(() => start(c))) return;
     if (c.mode === 'nivel' && !c.carry && !c.fresh && c.level > 1) {
       const snap = save.snap && save.snap[c.level];
       if (snap) c.carry = snap;
@@ -1773,6 +1766,7 @@
   }
 
   showView('v-infinito');
+  if (Conta.ativa) { if (!Conta.dentro()) abrirConta('entrar'); else Conta.confirmar().then(() => { if (!Conta.dentro()) abrirConta('entrar'); }); }
   fromHash();
   window.addEventListener('hashchange', () => { if (!g) fromHash(); });
 })();
