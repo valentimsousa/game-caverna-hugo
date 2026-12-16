@@ -376,6 +376,10 @@
 
   /* ---------- modo infinito: as ondas nunca acabam e o nível sobe sem parar o jogo ---------- */
   const WAVES_PER_LEVEL = 4;
+  // a partir do ataque 16 os animais ficam cada vez mais resistentes (cresce sem parar: o modo infinito tem de acabar)
+  const INF_RAMPA = 1.045, INF_RAMPA_DE = 16;
+  // no modo infinito, depois do nível 6 só abre mais 1 defesa por nível
+  const infMaxTowers = L => maxTowersAt(Math.min(L, 6)) + Math.max(0, L - 6);
   const infLevelOf = n => 1 + Math.floor((Math.max(1, n) - 1) / WAVES_PER_LEVEL);
   function infiniteConfig(seed) {
     const c = {
@@ -394,14 +398,14 @@
     c.types = TOWER_ORDER.filter(t => TOWERS[t].unlock <= L);
     c.enemies = ENEMY_ORDER.filter(e => ENEMIES[e].from <= L);
     c.maxLv = L >= 3 ? 2 : 1; c.specs = L >= 5;
-    c.rules.maxTowers = maxTowersAt(L);
+    c.rules.maxTowers = infMaxTowers(L);
     c.bounty = 1 / (1 + .15 * (L - 1)); // mais à frente cada animal vale menos ossos
   }
   // força de cada onda no modo infinito: os animais ficam mais resistentes e dão menos ossos
   function infWaveCfg(c, n) {
     const L = infLevelOf(n);
     const first = L > 1 && n === (L - 1) * WAVES_PER_LEVEL + 1; // os animais novos do nível só vêm a partir da 2.ª onda: dá tempo de construir a defesa nova
-    return { ...c, enemies: ENEMY_ORDER.filter(e => ENEMIES[e].from < L || (ENEMIES[e].from === L && !first)), nScale: .7, nQuad: .012, hpMul: 1 + .03 * n, wander: Math.min(.45, .12 + .012 * n) };
+    return { ...c, enemies: ENEMY_ORDER.filter(e => ENEMIES[e].from < L || (ENEMIES[e].from === L && !first)), nScale: .7, nQuad: .012, hpMul: (1 + .03 * n) * Math.pow(INF_RAMPA, Math.max(0, n - INF_RAMPA_DE)), wander: Math.min(.45, .12 + .012 * n) };
   }
   function ensureWaves(g) {
     if (isFinite(g.total)) return;
