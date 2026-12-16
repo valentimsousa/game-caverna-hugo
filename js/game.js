@@ -229,6 +229,15 @@
       if (!r.d) { s = null; guardar(); mudou(); return; }
       if (r.d.nome !== s.nome) { s.nome = r.d.nome; guardar(); mudou(); }
     }
+    // o melhor resultado da conta no top 10 (null = ainda nenhum; undefined = sem ligação)
+    async function melhor() {
+      if (!s) return undefined;
+      try {
+        const r = await fetch(SUPA.url + '/rest/v1/placar?select=pontos,onda,nivel&conta=eq.' + encodeURIComponent(s.utilizador), { cache: 'no-store', headers: { apikey: SUPA.key } });
+        if (!r.ok) return undefined;
+        const l = await r.json(); return l[0] || null;
+      } catch (e) { return undefined; }
+    }
     let falhaEnvio = '';
     async function enviar(e) {
       if (!s) return { semConta: true };
@@ -241,7 +250,7 @@
     const ouvintes = [];
     function mudou() { ouvintes.forEach(f => { try { f(); } catch (e) { } }); }
     return { ativa, dentro: () => !!s, nome: () => (s && s.nome) || '', utilizador: () => (s && s.utilizador) || '',
-      registar, entrar, sair, mudarNome, mudarSenha, confirmar, enviar, falha: () => falhaEnvio, aoMudar: f => ouvintes.push(f) };
+      registar, entrar, sair, mudarNome, mudarSenha, confirmar, enviar, melhor, falha: () => falhaEnvio, aoMudar: f => ouvintes.push(f) };
   })();
 
   const Placar = (() => {
@@ -431,7 +440,8 @@
     if (document.activeElement !== inp) inp.value = save.nome || '';
     renderConta();
     const b = save.best.infinito;
-    $('#inf-meu').textContent = b ? `O teu recorde: ${fmt(b.score)} pontos (ataque ${b.onda || '?'})` : '';
+    $('#inf-meu').textContent = !Conta.ativa && b ? `O teu recorde: ${fmt(b.score)} pontos (ataque ${b.onda || '?'})` : '';
+    if (Conta.ativa && Conta.dentro()) Conta.melhor().then(m => { if (m) $('#inf-meu').textContent = `O teu recorde: ${fmt(m.pontos)} pontos (ataque ${m.onda || '?'})`; });
     Placar.top().then(l => { $('#top10').innerHTML = topHtml(l, meuNome()); $('#top-fonte').textContent = Placar.fonte(); });
   }
   // nome com que se joga: o da conta (se tiver sessão iniciada) ou o escrito neste telemóvel
@@ -579,13 +589,33 @@
     const rows = [];
     for (const [code, b] of Object.entries(save.best)) rows.push({ code, ...b });
     rows.sort((a, b) => (b.at || 0) - (a.at || 0));
-    $('#lista-recordes').innerHTML = rows.length ? rows.map(r => `<div class="recorde"><span>${esc(r.label || r.code)}${r.onda ? `<small> · ataque ${r.onda}</small>` : ''}</span><b>${fmt(r.score)}</b></div>`).join('')
+    $('#lista-recordes').innerHTML = rows.length ? rows.map(r => `<div class="recorde" data-code="${esc(r.code)}"><span>${esc(r.label || r.code)}${r.onda ? `<small> · ataque ${r.onda}</small>` : ''}</span><b>${fmt(r.score)}</b></div>`).join('')
       : '<p class="vazio">Ainda não tens recordes. Joga uma partida!</p>';
     const h = save.historico || [];
     const quando = t => { const d = new Date(t), hoje = new Date(); return d.toDateString() === hoje.toDateString() ? 'hoje, ' + d.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' }); };
     $('#lista-ultimas').innerHTML = h.length ? h.map(r => `<div class="recorde"><span>${esc(r.label)}<small> · ${quando(r.at)}${r.onda ? ' · ataque ' + r.onda : ''}</small></span><b>${fmt(r.pontos)}</b></div>`).join('')
       : '<p class="vazio">Ainda não jogaste nenhuma partida neste aparelho.</p>';
     $('#rec-top').innerHTML = '<li class="vazio">A carregar…</li>';
+    // com conta, o recorde do modo infinito é o da conta (o deste aparelho pode ser de antes das contas)
+    $('#rec-juntar').hidden = true;
+    if (Conta.ativa && Conta.dentro()) Conta.melhor().then(m => {
+      if (m === undefined) return;
+      const linha = $('#lista-recordes [data-code="infinito"]'), loc = save.best.infinito;
+      const html = m ? `<span>Modo infinito<small> · conta ${esc(Conta.utilizador())} · ataque ${m.onda}</small></span><b>${fmt(m.pontos)}</b>` : `<span>Modo infinito<small> · conta ${esc(Conta.utilizador())}</small></span><b>—</b>`;
+      if (linha) linha.innerHTML = html; else $('#lista-recordes').insertAdjacentHTML('afterbegin', `<div class="recorde" data-code="infinito">${html}</div>`);
+      const juntados = save.juntados || {};
+      if (loc && loc.score > (m ? m.pontos : 0) && !juntados[Conta.utilizador()]) {
+        const bt = $('#rec-juntar'); bt.hidden = false;
+        bt.textContent = `Pôr na conta o recorde deste aparelho (${fmt(loc.score)})`;
+        bt.onclick = async () => {
+          bt.disabled = true;
+          const r = await Conta.enviar({ heroi: save.heroi || 'hugo', pontos: loc.score, onda: loc.onda || 0, nivel: U.infLevelOf(loc.onda || 1) });
+          bt.disabled = false;
+          if (r && r.top) { save.juntados = Object.assign({}, save.juntados, { [Conta.utilizador()]: true }); persist(); renderRecords(); }
+          else toast('Não foi possível ligar ao top 10. Tenta outra vez.', 3000, { kind: 'erro' });
+        };
+      }
+    });
     Placar.top().then(l => { $('#rec-top').innerHTML = topHtml(l, meuNome()); $('#rec-fonte').textContent = Placar.fonte(); });
   }
   $('#b-dia').onclick = () => start(U.dailyConfig(todayKey()));
