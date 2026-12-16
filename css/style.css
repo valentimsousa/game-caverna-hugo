@@ -79,6 +79,8 @@ svg{display:block}
 .nota{color:var(--apagado);font-size:14px;margin:16px 4px}
 .recorde{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:14px;background:var(--gruta2);border:1.6px solid var(--linha);margin-bottom:8px}
 .recorde span{font-weight:700;color:var(--suave)}
+.recorde small{font-weight:600;opacity:.8}
+.nota-top{margin:-4px 2px 8px;font-size:13px;color:var(--suave)}
 .recorde b{font-family:var(--titulo);font-weight:400;font-size:19px;color:var(--osso)}
 .vazio{color:var(--suave);padding:20px 6px}
 

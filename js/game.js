@@ -334,7 +334,7 @@
   Placar.pronto.then(async () => {
     const p = save.pendente;
     if (!p) return;
-    melhorPessoal(p); persist();
+    melhorPessoal(p); historico('Modo infinito (app fechada a meio)', p.pontos, p.onda); persist();
     if (Conta.ativa) { await Conta.confirmar(); if (!Conta.dentro()) return; p.nome = Conta.nome(); }
     const r = await Placar.enviar(p);
     if (r && r.partilhado || !Placar.partilhado()) { if (save.pendente === p) { delete save.pendente; persist(); } }
@@ -581,6 +581,11 @@
     rows.sort((a, b) => (b.at || 0) - (a.at || 0));
     $('#lista-recordes').innerHTML = rows.length ? rows.map(r => `<div class="recorde"><span>${esc(r.label || r.code)}${r.onda ? `<small> · ataque ${r.onda}</small>` : ''}</span><b>${fmt(r.score)}</b></div>`).join('')
       : '<p class="vazio">Ainda não tens recordes. Joga uma partida!</p>';
+    const h = save.historico || [];
+    const quando = t => { const d = new Date(t), hoje = new Date(); return d.toDateString() === hoje.toDateString() ? 'hoje, ' + d.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' }); };
+    $('#lista-ultimas').innerHTML = h.length ? h.map(r => `<div class="recorde"><span>${esc(r.label)}<small> · ${quando(r.at)}${r.onda ? ' · ataque ' + r.onda : ''}</small></span><b>${fmt(r.pontos)}</b></div>`).join('')
+      : '<p class="vazio">Ainda não jogaste nenhuma partida neste aparelho.</p>';
+    $('#rec-top').innerHTML = '<li class="vazio">A carregar…</li>';
     Placar.top().then(l => { $('#rec-top').innerHTML = topHtml(l, meuNome()); $('#rec-fonte').textContent = Placar.fonte(); });
   }
   $('#b-dia').onclick = () => start(U.dailyConfig(todayKey()));
@@ -903,6 +908,12 @@
   };
   $('#b-continuar').onclick = () => { $('#d-pausa').hidden = true; paused = !$('#d-cartas').hidden; };
   // partida do modo infinito interrompida (sair, recomeçar ou fechar a app): os pontos contam na mesma
+  // últimas partidas (todas, mesmo as que não são recorde), as mais recentes primeiro
+  function historico(label, pontos, onda) {
+    const h = (save.historico || []).filter(x => x && x.at);
+    h.unshift({ label, pontos, onda: onda || 0, at: Date.now() });
+    save.historico = h.slice(0, 15);
+  }
   function melhorPessoal(e) {
     const prev = save.best.infinito;
     if (!prev || e.pontos > prev.score) save.best.infinito = { score: e.pontos, stars: 0, label: 'Modo infinito', at: Date.now(), onda: e.onda };
@@ -911,7 +922,7 @@
     if (!fim || fim.over || !cfg || cfg.mode !== 'infinito' || !(fim.score > 0)) return;
     const e = { nome: meuNome() || 'Caçador', heroi: fim.heroi, pontos: fim.score, onda: fim.wave, nivel: fim.cfg.level };
     if (soLocal) { save.pendente = e; persist(); return; }
-    melhorPessoal(e);
+    melhorPessoal(e); historico('Modo infinito (saíste a meio)', e.pontos, e.onda);
     if (save.pendente && save.pendente.pontos <= e.pontos) delete save.pendente;
     persist(); Placar.enviar(e);
   }
@@ -1638,6 +1649,7 @@
     if (cfg.mode === 'infinito' && save.pendente && save.pendente.pontos <= g.score) delete save.pendente;
     const code = cfg.code, label = modeLabel(cfg);
     const prev = save.best[code];
+    historico(label, g.score, cfg.mode === 'infinito' ? g.wave : 0);
     const isRecord = !prev || g.score > prev.score;
     if (isRecord) save.best[code] = { score: g.score, stars: Math.max(g.stars, prev ? prev.stars : 0), label, at: Date.now() };
     else if (g.stars > prev.stars) prev.stars = g.stars;

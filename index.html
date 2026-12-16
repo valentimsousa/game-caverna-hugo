@@ -17,7 +17,7 @@
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="css/style.css?v=42">
+<link rel="stylesheet" href="css/style.css?v=43">
 </head>
 <body>
 <div id="app">
@@ -101,7 +101,10 @@
     <div class="vista" id="v-recordes" hidden>
       <header class="topo"><h1>Recordes</h1></header>
       <h3 class="sub">Top 10 <small id="rec-fonte"></small></h3>
+      <p class="nota-top">Conta o melhor resultado de cada jogador no modo infinito.</p>
       <ol class="top10" id="rec-top"><li class="vazio">A carregar…</li></ol>
+      <h3 class="sub">As tuas últimas partidas</h3>
+      <div id="lista-ultimas"></div>
       <h3 class="sub">Os teus melhores</h3>
       <div id="lista-recordes"></div>
     </div>
@@ -263,9 +266,9 @@
     d.textContent = 'Erro: ' + (e.message || e) + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '');
   });
 </script>
-<script src="js/sprites.js?v=42"></script>
-<script src="js/core.js?v=42"></script>
-<script src="js/game.js?v=42"></script>
+<script src="js/sprites.js?v=43"></script>
+<script src="js/core.js?v=43"></script>
+<script src="js/game.js?v=43"></script>
 <div id="aviso-menu" role="status" aria-live="polite"></div>
 </body>
 </html>
