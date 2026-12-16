@@ -176,3 +176,12 @@ for (const [name, bot] of [['ingénuo', naive], ['esperto', smart], ['arqueiras'
   assert(!t.broken && U.hpFrac(t) === 1 && g.lives === g.maxLives, 'tudo recuperado');
   console.log('ok  nível de prémio: tudo recuperado');
 }
+
+// zona da caverna: só estacas
+{
+  const g = U.newGame(U.infiniteConfig(7));
+  assert(!U.canPlace(g, 4, 10, 'cacador').ok && !U.canPlace(g, 2, 11, 'cacador').ok, 'sem defesas junto à caverna');
+  assert(U.canPlace(g, 1, 11, 'cacador').ok || g.grid[11 * U.COLS + 1], 'fora da zona pode');
+  assert(U.canPlace(g, 3, 10, 'estacas').ok || g.grid[10 * U.COLS + 3], 'estacas podem');
+  console.log('ok  zona da caverna: só estacas');
+}

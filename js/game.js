@@ -1229,6 +1229,21 @@
     ctx.lineDashOffset = -(time / 40 % (cs * .25));
     ctx.beginPath(); path.forEach(([c, r], i) => i ? ctx.lineTo(px(c), py(r)) : ctx.moveTo(px(c), py(r))); ctx.stroke(); ctx.restore();
 
+    // zona da caverna: aqui só cabem estacas
+    {
+      const Z = U.ZONA, ec = 4, er = ROWS - 1, forte = buildType && buildType !== 'estacas';
+      const x0 = (ec - Z) * cs + 2, y0 = (er - Z) * cs + 2, w = (2 * Z + 1) * cs - 4, h = (Z + 1) * cs + cs * .4;
+      ctx.save();
+      ctx.fillStyle = forte ? 'rgba(229,72,45,.16)' : 'rgba(168,67,42,.06)'; ctx.strokeStyle = forte ? 'rgba(200,60,30,.8)' : 'rgba(168,67,42,.35)';
+      ctx.lineWidth = forte ? 3 : 2; ctx.setLineDash([8, 7]);
+      roundRect(x0, y0, w, h, cs * .3); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+      if (forte) {
+        ctx.font = `${Math.round(cs * .3)}px "Lilita One", Impact, sans-serif`; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+        ctx.lineWidth = 4; ctx.strokeStyle = '#2a1a12'; ctx.strokeText('Só estacas', x0 + w / 2, y0 + cs * .38);
+        ctx.fillStyle = '#ffb4a0'; ctx.fillText('Só estacas', x0 + w / 2, y0 + cs * .38);
+      }
+      ctx.restore();
+    }
     // auras das fogueiras
     for (const t of g.towers) if (t.type === 'fogueira') {
       const s = U.stats(g, t), R = s.range * cs;
@@ -1547,6 +1562,7 @@
         case 'waveDone':
           if (ev.perfect) missao('perfeitas', 1); persist();
           floats.push({ txt: 'Ataque ' + ev.n + ' +' + ev.bonus, x: 4, y: 6, t: 0, life: 1.6, col: '#ffb02e' });
+          if (ev.lab) floats.push({ txt: 'Labirinto +' + ev.lab, x: 4, y: 5, t: 0, life: 1.8, col: '#9be07a' });
           if (ev.perfect) { floats.push({ txt: (ev.streak > 1 ? 'Perfeito ×' + ev.streak : 'Ataque perfeito!') + ' +' + ev.perfect, x: 4, y: 7, t: 0, life: 1.9, col: '#9be07a', big: true }); SFX.perfeita(); }
           hud = true; break;
         case 'bonus': hud = true; break;

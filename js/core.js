@@ -6,6 +6,11 @@
   const ENTRY = 4, EXIT = 12 * COLS + 4; // células (índices)
   const TOTAL_WAVES = 15; // ondas do desafio do dia, desafios e jogo livre
   const LIVES = 3;       // se passarem 3 animais, perdes
+  // à volta da caverna (2 casas) só se põem estacas: as defesas têm de apanhar os animais pelo caminho
+  const ZONA = 2;
+  function naZona(c, r) { return Math.max(Math.abs(c - EXIT % COLS), Math.abs(r - Math.floor(EXIT / COLS))) <= ZONA; }
+  const PRESSA = 1.4;    // ao cheirar a carne, os animais correm mais na zona da caverna
+  const LABIRINTO_OSSO = 1, LABIRINTO_MAX = 30, LABIRINTO_PONTOS = 10; // por cada casa a mais de caminho, no fim de cada ataque
 
   /* ---------- aleatório com semente ---------- */
   function rng(seed) {
@@ -548,6 +553,7 @@
     if (isFinite(g.total)) for (let n = 1; n <= g.total; n++) g.waves.push(makeWave(n, RW2, cfg));
     else { g.rw = RW2; g.level = 1; ensureWaves(g); }
     g.fields = computeFields(grid);
+    g.basePath = g.fields.d[ENTRY];
     applyPerm(g, cfg.perm || {});
     if (cfg.carry) loadCarry(g, cfg.carry);
     return g;
@@ -563,9 +569,11 @@
   }
   function levelBonus(L) { return 60 + 15 * L; }
   function loadCarry(g, carry) {
+    let devolve = 0;
     for (const o of carry.towers || []) {
       const i = o.r * COLS + o.c, d = TOWERS[o.type];
       if (!d || g.grid[i] || g.traps[i] || i === ENTRY || i === EXIT) continue;
+      if (o.type !== 'estacas' && naZona(o.c, o.r)) { devolve += o.invested || d.cost; continue; } // já não cabe junto à caverna
       const t = { id: g.nextId++, type: o.type, c: o.c, r: o.r, lv: Math.min(o.lv || 0, d.lv.length - 1), spec: o.spec || null, cd: 0,
         invested: o.invested || d.cost, phase: 0, target: o.target || 'primeiro', buff: 0, rateBuff: 0, aim: 0 };
       t.hpMul = hpMulFor(g, o.type); t.hp = maxHpOf(t); // passar de nível repara tudo
@@ -573,7 +581,7 @@
       g.towers.push(t);
       if (computeFields(g.grid).d[ENTRY] === Infinity) { g.grid[i] = null; g.towers.pop(); } // nunca fechar o caminho
     }
-    g.bones = (carry.bones || 0) + levelBonus(g.cfg.level || 1);
+    g.bones = (carry.bones || 0) + devolve + levelBonus(g.cfg.level || 1);
     g.fields = computeFields(g.grid);
   }
 
@@ -595,6 +603,7 @@
     const i = r * COLS + c;
     if (i === ENTRY || i === EXIT) return { ok: false, why: 'A entrada e a caverna têm de ficar livres' };
     if (g.grid[i] || g.traps[i]) return { ok: false, why: 'Esta casa está ocupada' };
+    if (type !== 'estacas' && naZona(c, r)) return { ok: false, why: 'Junto à caverna só cabem estacas: apanha os animais pelo caminho' };
     const na = allowed(g, type); if (na) return { ok: false, why: na };
     if (g.bones < costOf(g, type)) return { ok: false, why: 'Faltam ossos' };
     if (TOWERS[type].kind === 'trap') return { ok: true }; // o fosso não bloqueia o caminho
@@ -953,7 +962,7 @@
       }
       if (e.biting > 0) e.biting -= dt;
       e.charging = ENEMIES[e.type].charge && e.hp < e.maxhp / 2;
-      let step = e.spd * g.rules.enemySpeed * climaSpd(g) * (e.charging ? 1.6 : 1 - e.slow) * dt;
+      let step = e.spd * g.rules.enemySpeed * climaSpd(g) * (e.charging ? 1.6 : 1 - e.slow) * (!e.fly && naZona(Math.round(e.x), Math.round(e.y)) ? PRESSA : 1) * dt;
       if (e.fly) {
         if (e.calls > 0 && (e.callT -= dt) <= 0 && e.y > 1) { e.calls--; e.callT = 4.5; for (let k = 0; k < 3; k++) spawnFrom(g, e, 'corvo', k); g.events.push({ t: 'chama', x: e.x, y: e.y, type: e.type }); }
         const dx = e.tx - e.x, dy = e.ty - e.y, L = Math.hypot(dx, dy);
@@ -1140,9 +1149,11 @@
         let perfect = 0;
         if (aw.lost === 0) { g.perfect = (g.perfect || 0) + 1; perfect = Math.round(Math.min(30, 5 + 5 * g.perfect) * g.rules.boneMult); g.score += 50 * g.perfect; }
         else g.perfect = 0;
-        g.bones += bonus + interest + perfect; g.score += 100;
+        const extra = Math.max(0, pathLength(g) - (g.basePath || 0));
+        const lab = Math.min(LABIRINTO_MAX, Math.round(extra * LABIRINTO_OSSO * g.rules.boneMult));
+        g.bones += bonus + interest + perfect + lab; g.score += 100 + extra * LABIRINTO_PONTOS;
         g.results.push({ n: aw.n, lost: aw.lost });
-        g.events.push({ t: 'waveDone', n: aw.n, bonus: bonus + interest, perfect, streak: g.perfect });
+        g.events.push({ t: 'waveDone', n: aw.n, bonus: bonus + interest, perfect, streak: g.perfect, lab, extra });
         if (!g.sorte) g.sorte = rng((g.cfg.seed || 1) ^ 0x2c1b3c6d);
         const sorte = g.sorte(); // tira sempre um número, para o desafio do dia ser igual para todos
         if (aw.n >= 3 && g.lives > 0 && sorte < RESTAURO_SORTE && precisaRestauro(g)) restaurar(g, 'sorte');
@@ -1214,6 +1225,6 @@
     TRACOS, TRACO_ORDER, CHEFES, CLIMAS, CLIMA_ORDER, HEROIS, HEROI_ORDER, WAVES_PER_LEVEL, infLevelOf, infiniteConfig, rng, hashStr, dayKey, dayNumber, dailyConfig, challengeConfig, freeConfig, newGame, canPlace, place, upgrade, upgradeCost,
     PERM, permCost, CARDS, cardChoices, applyCard, gritoMax, dentesGanhos, MISSOES, dailyMissions,
     poder, poderMax, variedade,
-    specialize, sell, sellValue, maxHpOf, hpFrac, towerEff, repairCost, repair, repairAll, restaurar, RESTAURO_CADA, RESTAURO_SORTE, repairAllCost, damagedTowers, TOWER_HP, stats, costOf, allowed, startWave, canCallNext, update, grito, currentPath, pathLength, previewPath, remainingCount, resultSquares, applyBuffs, computeFields
+    specialize, sell, sellValue, maxHpOf, hpFrac, towerEff, repairCost, repair, repairAll, restaurar, RESTAURO_CADA, RESTAURO_SORTE, naZona, ZONA, PRESSA, repairAllCost, damagedTowers, TOWER_HP, stats, costOf, allowed, startWave, canCallNext, update, grito, currentPath, pathLength, previewPath, remainingCount, resultSquares, applyBuffs, computeFields
   };
 })(typeof window !== 'undefined' ? window : globalThis);
