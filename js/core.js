@@ -95,6 +95,17 @@
     if (n) g.events.push({ t: 'repair', all: n });
     return n;
   }
+  // bónus "tudo recuperado": repara todas as defesas de graça e devolve as vidas todas
+  const RESTAURO_CADA = 3;      // no modo infinito, nos níveis 3, 6, 9…
+  const RESTAURO_SORTE = .1;    // e 10% de sorte no fim de cada ataque (a partir do 3.º), se houver estragos
+  function precisaRestauro(g) { return g.lives < g.maxLives || g.towers.some(t => hpFrac(t) < 1); }
+  function restaurar(g, por) {
+    let n = 0;
+    for (const t of g.towers) if (hpFrac(t) < 1) { t.hp = maxHpOf(t); t.broken = false; n++; g.fx.push({ k: 'evolui', x: t.c, y: t.r, t: 0, life: 1, lv: 0 }); }
+    const vidas = g.maxLives - g.lives; g.lives = g.maxLives;
+    g.restauros = (g.restauros || 0) + 1;
+    g.events.push({ t: 'restauro', por, n, vidas });
+  }
   function hurtTower(g, t, dmg) {
     if (t.broken || t.hp == null) return;
     t.hp -= dmg * (g.rules.towerHurt ?? 1) * (g.mods ? g.mods.hurt : 1) * (g.clima === 'seca' ? 1.25 : 1); t.hurtAt = g.time; g.events.push({ t: 'bite' });
@@ -734,6 +745,7 @@
         g.level = L; setInfLevel(g.cfg, L);
         const bonus = levelBonus(L); g.bones += bonus;
         const life = g.lives < g.maxLives; if (life) g.lives++;
+        if (L % RESTAURO_CADA === 0 && precisaRestauro(g)) restaurar(g, 'nivel');
         if (g.cfg.cards) g.pendingCards = cardChoices(g);
         if (g.cfg.clima) { const c = pickClima(g); if (c !== g.clima) { g.clima = c; g.raioT = 4; g.events.push({ t: 'clima', c }); } }
         g.events.push({ t: 'level', L, bonus, life, unlocks: levelUnlocks(L), cards: g.pendingCards || null });
@@ -1131,6 +1143,9 @@
         g.bones += bonus + interest + perfect; g.score += 100;
         g.results.push({ n: aw.n, lost: aw.lost });
         g.events.push({ t: 'waveDone', n: aw.n, bonus: bonus + interest, perfect, streak: g.perfect });
+        if (!g.sorte) g.sorte = rng((g.cfg.seed || 1) ^ 0x2c1b3c6d);
+        const sorte = g.sorte(); // tira sempre um número, para o desafio do dia ser igual para todos
+        if (aw.n >= 3 && g.lives > 0 && sorte < RESTAURO_SORTE && precisaRestauro(g)) restaurar(g, 'sorte');
       }
     }
     g.active = g.active.filter(a => !a.done);
@@ -1199,6 +1214,6 @@
     TRACOS, TRACO_ORDER, CHEFES, CLIMAS, CLIMA_ORDER, HEROIS, HEROI_ORDER, WAVES_PER_LEVEL, infLevelOf, infiniteConfig, rng, hashStr, dayKey, dayNumber, dailyConfig, challengeConfig, freeConfig, newGame, canPlace, place, upgrade, upgradeCost,
     PERM, permCost, CARDS, cardChoices, applyCard, gritoMax, dentesGanhos, MISSOES, dailyMissions,
     poder, poderMax, variedade,
-    specialize, sell, sellValue, maxHpOf, hpFrac, towerEff, repairCost, repair, repairAll, repairAllCost, damagedTowers, TOWER_HP, stats, costOf, allowed, startWave, canCallNext, update, grito, currentPath, pathLength, previewPath, remainingCount, resultSquares, applyBuffs, computeFields
+    specialize, sell, sellValue, maxHpOf, hpFrac, towerEff, repairCost, repair, repairAll, restaurar, RESTAURO_CADA, RESTAURO_SORTE, repairAllCost, damagedTowers, TOWER_HP, stats, costOf, allowed, startWave, canCallNext, update, grito, currentPath, pathLength, previewPath, remainingCount, resultSquares, applyBuffs, computeFields
   };
 })(typeof window !== 'undefined' ? window : globalThis);

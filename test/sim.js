@@ -163,3 +163,16 @@ for (const [name, bot] of [['ingénuo', naive], ['esperto', smart], ['arqueiras'
   const g = play(Object.assign(U.infiniteConfig(), { perm }), smart);
   console.log('infinito esperto + melhorias máximas: onda', g.wave, 'nível', g.cfg.level);
 }
+
+// bónus "tudo recuperado": no nível 3 repara tudo e devolve as vidas
+{
+  const g = U.newGame(U.infiniteConfig(7));
+  U.place(g, 3, 5, 'cacador');
+  while (g.level < 2) { U.startWave(g); g.state = 'build'; g.active = []; }
+  const t = g.towers[0]; t.hp = 0; t.broken = true; g.lives = 1; g.events.length = 0;
+  while (g.level < 3) { U.startWave(g); g.state = 'build'; g.active = []; }
+  const ev = g.events.find(e => e.t === 'restauro');
+  assert(ev && ev.por === 'nivel', 'restauro no nível 3');
+  assert(!t.broken && U.hpFrac(t) === 1 && g.lives === g.maxLives, 'tudo recuperado');
+  console.log('ok  nível 3: tudo recuperado');
+}

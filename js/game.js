@@ -1577,6 +1577,14 @@
         }
         case 'repair': missao('reparar', ev.all || 1); SFX.reparar(); hud = true; if (ev.all) floats.push({ txt: ev.all === 1 ? 'Reparada!' : ev.all + ' reparadas!', x: 4, y: 11.6, t: 0, life: 1.2, col: '#9be07a', big: true });
           else floats.push({ txt: 'Reparada!', x: ev.c, y: ev.r - .3, t: 0, life: 1.1, col: '#9be07a' }); break;
+        case 'restauro': {
+          SFX.perfeita(); SFX.reparar(); hud = true; navigator.vibrate && navigator.vibrate([40, 40, 40]);
+          const o = [ev.n ? (ev.n === 1 ? '1 defesa reparada' : ev.n + ' defesas reparadas') : '', ev.vidas ? (ev.vidas === 1 ? '+1 vida' : '+' + ev.vidas + ' vidas') : ''].filter(Boolean).join(', ');
+          floats.push({ txt: 'Tudo recuperado!', x: 4, y: 8.5, t: 0, life: 2.2, col: '#9be07a', big: true });
+          later(ev.por === 'nivel' ? 5800 : 0, () => { if (g && !g.over) toast(`${ev.por === 'nivel' ? 'Prémio de nível' : 'Sorte! A xamã passou por cá'}: tudo recuperado (${o}).`, 4500, { kind: 'bom', icon: 'xama' }); });
+          if (sel && !$('#ficha').hidden) openSheet(sel);
+          break;
+        }
         case 'upgrade': missao('melhorar', 1); SFX.upgrade(); if (ev.txt) floats.push({ txt: ev.txt, x: ev.c, y: ev.r, t: 0, life: 1.3, col: '#ffb02e' }); break;
         case 'level': {
           const u = ev.unlocks, novo = [...u.towers.map(t => U.TOWERS[t].n), ...u.enemies.map(e => U.ENEMIES[e].n), ...u.perks];
