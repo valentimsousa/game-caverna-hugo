@@ -19,17 +19,8 @@ create policy "ler placar" on public.placar for select to anon, authenticated us
 revoke insert, update, delete on public.placar from anon, authenticated;
 grant select on public.placar to anon, authenticated;
 
--- nomes reservados por telemóvel (de antes das contas): servem para cada um herdar os seus resultados antigos
--- ao criar a conta com o mesmo nome no mesmo telemóvel. Só fica o resumo (sha256) do segredo do telemóvel.
-
-create table if not exists public.nomes (
-  chave text primary key,          -- nome em minúsculas
-  nome  text   not null,
-  dono  text   not null,           -- sha256 do segredo do telemóvel
-  at    bigint not null
-);
-alter table public.nomes enable row level security;
-revoke all on public.nomes from anon, authenticated;   -- ninguém lê nem escreve diretamente
+-- as reservas de nomes por telemóvel (de antes das contas) já não se usam
+drop table if exists public.nomes;
 
 -- nome limpo (até 16 caracteres) e a sua chave em minúsculas
 create or replace function public.nome_limpo(p text) returns text language sql immutable as $$
@@ -81,16 +72,15 @@ language sql stable security definer set search_path = public as $$
   select utilizador from sessoes where token = resumo(p_sessao) and length(coalesce(p_sessao, '')) >= 20
 $$;
 
--- o nome está livre para esta conta? 'livre', 'meu', 'adotar' (resultado antigo feito neste aparelho) ou 'ocupado'
+-- o nome está livre para esta conta? 'livre', 'meu', 'adotar' (resultado antigo, de antes das contas) ou 'ocupado'
+-- os resultados antigos ficam para a primeira conta que escolher esse nome
 create or replace function public.estado_nome(p_chave text, p_conta text, p_aparelho text) returns text
 language plpgsql stable security definer set search_path = public as $$
 declare quem text;
 begin
   select utilizador into quem from contas where chave = p_chave;
   if found then return case when quem = p_conta then 'meu' else 'ocupado' end; end if;
-  if exists (select 1 from nomes where chave = p_chave) then
-    return case when exists (select 1 from nomes where nomes.chave = p_chave and nomes.dono = resumo(p_aparelho) and length(coalesce(p_aparelho, '')) >= 20) then 'adotar' else 'ocupado' end;
-  end if;
+  if exists (select 1 from placar where chave = p_chave and conta is null) then return 'adotar'; end if;
   if exists (select 1 from placar where chave = p_chave and conta is distinct from p_conta) then return 'ocupado'; end if;
   return 'livre';
 end;
@@ -123,7 +113,6 @@ begin
         end if;
       end if;
     end if;
-    delete from nomes where chave = k;
   end if;
   update placar set chave = k, nome = n where conta = p_conta;
   return json_build_object('ok', true, 'nome', n);

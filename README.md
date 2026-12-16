@@ -95,7 +95,7 @@ Assim o Docker, o GitHub Pages e qualquer telemóvel veem o mesmo top 10, sem pr
 <meta name="labregos:supabase-key" content="sb_publishable_...">
 ```
 
-**Contas:** com o Supabase ligado, é preciso entrar para jogar. Cada jogador cria uma conta com utilizador e palavra-passe (sem email, nada a configurar no Supabase). O utilizador tem de ser único (3 a 20 letras minúsculas, números, `.`, `_` ou `-`). O nome que aparece no top 10 também é único (maiúsculas e acentos não contam), muda-se em **Conta** e funciona em qualquer telemóvel, PC ou browser. As palavras-passe ficam guardadas cifradas (bcrypt) na tabela `contas`. Quem já tinha um resultado no top 10 antes das contas herda-o ao criar a conta com o mesmo nome no mesmo telemóvel.
+**Contas:** com o Supabase ligado, é preciso entrar para jogar. Cada jogador cria uma conta com utilizador e palavra-passe (sem email, nada a configurar no Supabase). O utilizador tem de ser único (3 a 20 letras minúsculas, números, `.`, `_` ou `-`). O nome que aparece no top 10 também é único (maiúsculas e acentos não contam), muda-se em **Conta** e funciona em qualquer telemóvel, PC ou browser. As palavras-passe ficam guardadas cifradas (bcrypt) na tabela `contas`. Um resultado do top 10 de antes das contas fica para a primeira conta que escolher esse nome.
 
 Palavra-passe esquecida: no **SQL Editor** do Supabase corre
 
